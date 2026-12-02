@@ -9,3 +9,6 @@ apply:
 settings:
   android:
     namespace: com.techullurgy.howzapp.feature.users.domain.api
+
+dependencies:
+  - $libs.kotlinx.coroutines.core: exported

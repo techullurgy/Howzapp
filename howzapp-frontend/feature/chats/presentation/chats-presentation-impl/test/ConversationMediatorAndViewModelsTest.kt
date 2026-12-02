@@ -32,6 +32,7 @@ import com.techullurgy.howzapp.feature.users.domain.api.models.User
 import com.techullurgy.howzapp.feature.users.domain.api.models.UserExistType
 import com.techullurgy.howzapp.feature.users.domain.api.models.UserId
 import com.techullurgy.howzapp.feature.users.domain.api.models.UserOnlineStatus
+import com.techullurgy.howzapp.feature.users.domain.api.usecases.ObserveUserPresenceUseCase
 import com.techullurgy.howzapp.feature.users.domain.api.usecases.ObtainUserFromUserIdUseCase
 import dev.mokkery.answering.returns
 import dev.mokkery.every
@@ -106,7 +107,13 @@ class ConversationMediatorAndViewModelsTest {
             every { invoke(conversationId) } returns flowOf(emptyList())
         }
 
-        val topBarVm = ChatTopBarViewModel(obtainUser, observeConversation, mediator, conversationId)
+        val topBarVm = ChatTopBarViewModel(
+            obtainUser,
+            observeConversation,
+            mock<ObserveUserPresenceUseCase> { every { invoke(any()) } returns flowOf(UserOnlineStatus.Online) },
+            mediator,
+            conversationId
+        )
         val contentVm = ChatContentViewModel(
             obtainUser,
             observeUnread,

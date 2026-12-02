@@ -51,6 +51,7 @@ import com.techullurgy.howzapp.core.presentation.theme.icons.more_vert
 import com.techullurgy.howzapp.core.presentation.theme.icons.videocam
 import com.techullurgy.howzapp.feature.chats.presentation.impl.models.ConversationUiItem
 import com.techullurgy.howzapp.feature.chats.presentation.impl.models.OnlineStatus
+import com.techullurgy.howzapp.feature.chats.presentation.impl.screens.formatLastSeen
 import com.techullurgy.howzapp.feature.users.domain.api.models.UserOnlineStatus
 import kotlin.math.PI
 import kotlin.math.cos
@@ -138,7 +139,7 @@ internal fun ChatTopAppBar(
     val isOnline = onlineStatus == OnlineStatus.Online
 
     val subtitleText = when(onlineStatus) {
-        is OnlineStatus.LastSeen -> "Last seen at ${onlineStatus.instant}"
+        is OnlineStatus.LastSeen -> formatLastSeen(onlineStatus.instant)
         OnlineStatus.None -> null
         OnlineStatus.Online -> "Online"
         OnlineStatus.RecordingAudio -> "Recording audio..."

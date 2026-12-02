@@ -8,10 +8,15 @@ import com.techullurgy.howzapp.feature.chats.domain.api.usecases.ObserveConversa
 import com.techullurgy.howzapp.feature.chats.presentation.impl.models.ConversationUiItem
 import com.techullurgy.howzapp.feature.chats.presentation.impl.models.ParticipantInfoUiItem
 import com.techullurgy.howzapp.feature.users.domain.api.models.UserId
+import com.techullurgy.howzapp.feature.users.domain.api.usecases.ObserveUserPresenceUseCase
 import com.techullurgy.howzapp.feature.users.domain.api.usecases.ObtainUserFromUserIdUseCase
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import org.koin.core.annotation.InjectedParam
@@ -19,11 +24,13 @@ import org.koin.core.annotation.KoinViewModel
 import org.koin.core.annotation.Provided
 import org.koin.core.annotation.Scope
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @Scope(ConversationScope::class)
 @KoinViewModel
 internal class ChatTopBarViewModel(
     @Provided obtainUserFromUserIdUseCase: ObtainUserFromUserIdUseCase,
     @Provided observeConversationUseCase: ObserveConversationUseCase,
+    @Provided private val observeUserPresenceUseCase: ObserveUserPresenceUseCase,
     private val mediator: ConversationMediator,
     @InjectedParam private val conversationId: String,
 ) : ViewModel() {
@@ -55,8 +62,19 @@ internal class ChatTopBarViewModel(
             }
         }
 
+    /** In a direct chat the peer's presence is kept live while the top bar is shown. */
+    private val conversationWithPresenceFlow = conversationFlow.flatMapLatest { conversation ->
+        if (conversation is ConversationUiItem.Direct) {
+            observeUserPresenceUseCase(conversation.to.userId)
+                .map { presence -> conversation.copy(to = conversation.to.copy(onlineStatus = presence)) }
+                .onStart { emit(conversation) }
+        } else {
+            flowOf(conversation)
+        }
+    }
+
     val state: StateFlow<ChatTopBarUiState> = combine(
-        conversationFlow,
+        conversationWithPresenceFlow,
         mediator.selectedMessageIds,
         mediator.selectedMessages
     ) { conversation, selectedIds, selectedMessages ->

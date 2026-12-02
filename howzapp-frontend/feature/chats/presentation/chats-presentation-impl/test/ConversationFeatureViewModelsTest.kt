@@ -28,6 +28,8 @@ import com.techullurgy.howzapp.feature.chats.presentation.impl.screens.ChatInput
 import com.techullurgy.howzapp.feature.chats.presentation.impl.screens.ChatTopBarViewModel
 import com.techullurgy.howzapp.feature.chats.presentation.impl.screens.ConversationMediator
 import com.techullurgy.howzapp.feature.chats.presentation.impl.screens.toPendingMessageUiItems
+import com.techullurgy.howzapp.feature.users.domain.api.models.UserOnlineStatus
+import com.techullurgy.howzapp.feature.users.domain.api.usecases.ObserveUserPresenceUseCase
 import com.techullurgy.howzapp.feature.users.domain.api.usecases.ObtainUserFromUserIdUseCase
 import dev.mokkery.answering.calls
 import dev.mokkery.answering.returns
@@ -202,6 +204,9 @@ class ConversationFeatureViewModelsTest {
             obtainUserFromUserIdUseCase = mock<ObtainUserFromUserIdUseCase> { everySuspend { invoke(any()) } returns null },
             observeConversationUseCase = mock<ObserveConversationUseCase> {
                 every { invoke(conversationId) } returns flowOf(Conversation.Direct(conversationId, "u2"))
+            },
+            observeUserPresenceUseCase = mock<ObserveUserPresenceUseCase> {
+                every { invoke(any()) } returns flowOf(UserOnlineStatus.None)
             },
             mediator = mediator,
             conversationId = conversationId

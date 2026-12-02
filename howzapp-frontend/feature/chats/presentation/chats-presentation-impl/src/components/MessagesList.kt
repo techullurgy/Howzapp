@@ -90,6 +90,7 @@ internal fun ConversationMessages(
         onDeletePending = viewModel::onDeletePending,
         onIncomingMessagesSeen = viewModel::onIncomingMessagesSeen,
         onJumpToMessage = viewModel::jumpToMessage,
+        onReplyToMessage = viewModel::onReplyToMessage,
         modifier = modifier
     )
 }
@@ -110,6 +111,7 @@ internal fun MessagesList(
     onDeletePending: (outboxId: String) -> Unit = {},
     onIncomingMessagesSeen: (upToSeqNo: Long) -> Unit = {},
     onJumpToMessage: (messageId: String) -> Unit = {},
+    onReplyToMessage: (MessageUiItem) -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
 ) {
     ReportSeenIncomingMessages(listState, messages, pendingCount = pending.size, onIncomingMessagesSeen)
@@ -168,7 +170,15 @@ internal fun MessagesList(
                                 selectionMode = selectionMode,
                                 onToggleSelection = onToggleSelection
                             ) {
-                                PersonMessageRow(message, owner, anchorDirection, onJumpToMessage)
+                                // Swipe is off while selecting: taps toggle selection then.
+                                SwipeToReply(
+                                    onReply = { onReplyToMessage(message) },
+                                    enabled = !selectionMode
+                                ) {
+                                    Column(Modifier.fillMaxWidth()) {
+                                        PersonMessageRow(message, owner, anchorDirection, onJumpToMessage)
+                                    }
+                                }
                             }
                             OwnerMetadata.System -> {
                                 SystemMessageItem(
