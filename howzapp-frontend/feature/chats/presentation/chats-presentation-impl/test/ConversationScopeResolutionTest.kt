@@ -1,0 +1,86 @@
+package com.techullurgy.howzapp.feature.chats.presentation.impl.screens
+
+import com.techullurgy.howzapp.feature.chats.presentation.impl.di.ChatPresentationModule
+import com.techullurgy.howzapp.feature.chats.presentation.impl.di.conversationScopeModule
+import PlayerCommand
+import com.techullurgy.howzapp.feature.chats.presentation.impl.FakeMediaPlayer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.koin.dsl.koinApplication
+import org.koin.plugin.module.dsl.module
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ConversationScopeResolutionTest {
+
+    @BeforeTest
+    fun setUp() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
+
+    @AfterTest
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `when resolved from the conversation scope then coordinator and mediator are scoped singletons`() {
+        val koin = koinApplication {
+            module<ChatPresentationModule>()
+            modules(conversationScopeModule(playerFactory = { FakeMediaPlayer() }))
+        }.koin
+        val scope = koin.getOrCreateScope<ConversationScope>("conversation_test")
+
+        try {
+            val coordinator = scope.get<ConversationAudioCoordinator>()
+            assertSame(coordinator, scope.get<ConversationAudioCoordinator>())
+            assertSame(scope.get<ConversationMediator>(), scope.get<ConversationMediator>())
+        } finally {
+            scope.close()
+            koin.close()
+        }
+    }
+
+    @Test
+    fun `when the conversation scope closes then coordinator releases the player it holds`() {
+        val players = mutableListOf<FakeMediaPlayer>()
+        val koin = koinApplication {
+            modules(conversationScopeModule(playerFactory = { FakeMediaPlayer().also(players::add) }))
+        }.koin
+        val scope = koin.getOrCreateScope<ConversationScope>("conversation_test")
+        val coordinator = scope.get<ConversationAudioCoordinator>()
+
+        coordinator.play("voice_1", "https://cdn.example.com/v1.m4a")
+        assertTrue(coordinator.playback.value.isPlaying)
+
+        scope.close()
+
+        assertEquals(1, players.single().dispatched.count { it == PlayerCommand.Release })
+        assertNull(coordinator.activeAudioMessageId.value)
+        koin.close()
+    }
+
+    @Test
+    fun `when the conversation scope closes without playback then no player is created`() {
+        val players = mutableListOf<FakeMediaPlayer>()
+        val koin = koinApplication {
+            modules(conversationScopeModule(playerFactory = { FakeMediaPlayer().also(players::add) }))
+        }.koin
+        val scope = koin.getOrCreateScope<ConversationScope>("conversation_test")
+        scope.get<ConversationAudioCoordinator>()
+
+        scope.close()
+
+        assertTrue(players.isEmpty())
+        koin.close()
+    }
+}

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <application
         android:name="com.techullurgy.howzapp.HowzappApplication"
@@ -22,6 +23,23 @@
         <service
             android:name="com.techullurgy.howzapp.DownloadService"
             android:exported="false" />
+
+        <!--
+            Kotlin Toolchain does not merge kmp/lib manifests into the app,
+            so library androidx.startup initializers are registered here.
+        -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="com.techullurgy.howzapp.core.files.FileContextInitializer"
+                android:value="androidx.startup" />
+            <meta-data
+                android:name="MediaContextInitializer"
+                android:value="androidx.startup" />
+        </provider>
 
     </application>
 

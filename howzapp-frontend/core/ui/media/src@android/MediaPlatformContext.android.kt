@@ -1,14 +1,11 @@
 import android.content.Context
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.retain.retain
-import androidx.compose.ui.platform.LocalContext
 
-actual class MediaPlatformContext(val context: Context)
+actual class MediaPlatformContext internal constructor(val context: Context)
 
-@Composable
-actual fun retainMediaPlatformContext(): MediaPlatformContext {
-    val context = LocalContext.current.applicationContext
-    return retain {
-        MediaPlatformContext(context.applicationContext)
-    }
+/** Application-scoped, provided by [MediaContextInitializer]; one shared instance. */
+private val applicationMediaPlatformContext by lazy {
+    MediaPlatformContext(AndroidMediaContext.applicationContext)
 }
+
+actual fun mediaPlatformContext(): MediaPlatformContext = applicationMediaPlatformContext
+

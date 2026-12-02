@@ -163,7 +163,7 @@ class ConversationMediatorAndViewModelsTest {
 
     @Test
     fun `when playing second voice note then coordinator automatically stops first voice note`() = runTest {
-        val audioCoordinator = ConversationAudioCoordinator()
+        val audioCoordinator = ConversationAudioCoordinator(playerFactory = { FakeMediaPlayer() })
         val voiceA = VoiceNoteMessageViewModel(audioCoordinator, "voice_1", "https://cdn.example.com/v1.m4a")
         val voiceB = VoiceNoteMessageViewModel(audioCoordinator, "voice_2", "https://cdn.example.com/v2.m4a")
 
@@ -212,7 +212,7 @@ class ConversationMediatorAndViewModelsTest {
             }
         }
 
-        val audioCoordinator = ConversationAudioCoordinator(initialPlayerFactory = { player })
+        val audioCoordinator = ConversationAudioCoordinator(playerFactory = { player })
         val voiceVm = VoiceNoteMessageViewModel(audioCoordinator, "voice_1", "https://cdn.example.com/v1.m4a")
 
         voiceVm.togglePlayback()
@@ -244,7 +244,7 @@ class ConversationMediatorAndViewModelsTest {
         val playbackStates = mutableListOf<androidx.compose.runtime.MutableState<PlaybackState>>()
 
         val audioCoordinator = ConversationAudioCoordinator(
-            initialPlayerFactory = {
+            playerFactory = {
                 createdCount++
                 val state = mutableStateOf(PlaybackState())
                 playbackStates.add(state)
@@ -304,5 +304,94 @@ class ConversationMediatorAndViewModelsTest {
 
         audioCoordinator.release()
         job.cancel()
+    }
+
+    @Test
+    fun `when released while playing then releases player and next play creates a fresh one`() = runTest {
+        val players = mutableListOf<FakeMediaPlayer>()
+        val audioCoordinator = ConversationAudioCoordinator(playerFactory = { FakeMediaPlayer().also(players::add) })
+        val voiceVm = VoiceNoteMessageViewModel(audioCoordinator, "voice_1", "https://cdn.example.com/v1.m4a")
+        val job = launch { voiceVm.state.collect {} }
+        runCurrent()
+
+        voiceVm.togglePlayback()
+        runCurrent()
+        assertTrue(voiceVm.state.value.isPlaying)
+
+        // Messages list leaves composition
+        audioCoordinator.release()
+        runCurrent()
+        assertEquals(listOf(PlayerCommand.Release), players.single().dispatched.filter { it == PlayerCommand.Release })
+        assertFalse(voiceVm.state.value.isPlaying)
+        assertNull(audioCoordinator.activeAudioMessageId.value)
+
+        // Still usable afterwards (e.g. ViewModels retained across a configuration change)
+        voiceVm.togglePlayback()
+        runCurrent()
+        assertEquals(2, players.size)
+        assertTrue(voiceVm.state.value.isPlaying)
+
+        audioCoordinator.release()
+        job.cancel()
+    }
+
+    @Test
+    fun `when pausing or seeking a voice note that is not active then coordinator ignores it`() = runTest {
+        val player = FakeMediaPlayer()
+        val audioCoordinator = ConversationAudioCoordinator(playerFactory = { player })
+        val active = VoiceNoteMessageViewModel(audioCoordinator, "voice_1", "https://cdn.example.com/v1.m4a")
+        val other = VoiceNoteMessageViewModel(audioCoordinator, "voice_2", "https://cdn.example.com/v2.m4a")
+
+        active.play()
+        other.pause()
+        other.seekTo(5_000L)
+        active.play() // already playing: no-op
+
+        assertEquals(
+            listOf<PlayerCommand>(
+                PlayerCommand.Load(
+                    trackId = "voice_1",
+                    request = MediaRequest.Audio("https://cdn.example.com/v1.m4a"),
+                    autoPlay = true
+                )
+            ),
+            player.dispatched
+        )
+        assertEquals("voice_1", audioCoordinator.playback.value.activeMessageId)
+        assertTrue(audioCoordinator.playback.value.isPlaying)
+
+        audioCoordinator.release()
+    }
+
+    @Test
+    fun `when a voice note view model goes away then playback continues and a new one picks it up`() = runTest {
+        val player = FakeMediaPlayer()
+        val audioCoordinator = ConversationAudioCoordinator(playerFactory = { player })
+
+        val store = androidx.lifecycle.ViewModelStore()
+        val first = VoiceNoteMessageViewModel(audioCoordinator, "voice_1", "https://cdn.example.com/v1.m4a")
+        store.put("voice_1", first)
+        first.play()
+        runCurrent()
+
+        // Item scrolls out of composition: its ViewModel is cleared.
+        store.clear()
+        runCurrent()
+        assertTrue(audioCoordinator.playback.value.isPlaying)
+        assertEquals(0, player.dispatched.count { it == PlayerCommand.Release })
+
+        // Item comes back: a fresh ViewModel reflects the ongoing playback.
+        val second = VoiceNoteMessageViewModel(audioCoordinator, "voice_1", "https://cdn.example.com/v1.m4a")
+        val job = launch { second.state.collect {} }
+        runCurrent()
+        assertTrue(second.state.value.isPlaying)
+
+        second.pause()
+        runCurrent()
+        assertFalse(second.state.value.isPlaying)
+        assertEquals(PlayerCommand.Pause, player.dispatched.last())
+
+        job.cancel()
+        audioCoordinator.release()
     }
 }

@@ -3,6 +3,7 @@ package com.techullurgy.howzapp.feature.chats.di
 import com.techullurgy.howzapp.feature.chats.data.di.ChatDataModule
 import com.techullurgy.howzapp.feature.chats.domain.impl.di.ChatDomainModule
 import com.techullurgy.howzapp.feature.chats.presentation.impl.di.ChatPresentationModule
+import com.techullurgy.howzapp.feature.chats.presentation.impl.di.chatConversationScopeModule
 import com.techullurgy.howzapp.feature.chats.presentation.impl.di.chatNavigationModule
 import org.koin.core.annotation.Module
 import org.koin.dsl.koinConfiguration
@@ -19,5 +20,5 @@ internal class ChatFeatureModule
 
 val chatFeatureConfiguration = koinConfiguration {
     module<ChatFeatureModule>()
-    modules(chatNavigationModule)
+    modules(chatNavigationModule, chatConversationScopeModule)
 }

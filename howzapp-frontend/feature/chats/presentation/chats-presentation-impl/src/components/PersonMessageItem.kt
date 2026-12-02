@@ -9,8 +9,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
-import com.techullurgy.howzapp.feature.chats.presentation.impl.screens.LocalConversationKoinScope
-import com.techullurgy.howzapp.feature.chats.presentation.impl.screens.LocalConversationViewModelStoreProvider
 import com.techullurgy.howzapp.feature.chats.presentation.impl.screens.VoiceNoteMessageViewModel
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -59,34 +57,22 @@ internal fun PersonMessageItem(
             }
 
             is VoiceMessage -> {
-                val storeProvider = LocalConversationViewModelStoreProvider.current
-                val koinScope = LocalConversationKoinScope.current
-                if (storeProvider != null && koinScope != null) {
-                    val voiceOwner = rememberViewModelStoreOwner(
-                        key = "voice_${message.id}",
-                        provider = storeProvider
-                    )
-                    val voiceViewModel = koinViewModel<VoiceNoteMessageViewModel>(
-                        viewModelStoreOwner = voiceOwner,
-                        scope = koinScope,
-                        parameters = { parametersOf(message.id, message.content.media.url) }
-                    )
-                    val voiceState by voiceViewModel.state.collectAsStateWithLifecycle()
-                    VoiceMessageUiItem(
-                        item = message.content,
-                        owner = message.owner,
-                        isPlaying = voiceState.isPlaying,
-                        elapsedMs = voiceState.elapsedMs,
-                        onTogglePlay = voiceViewModel::togglePlayback,
-                        modifier = Modifier.padding(4.dp)
-                    )
-                } else {
-                    VoiceMessageUiItem(
-                        item = message.content,
-                        owner = message.owner,
-                        modifier = Modifier.padding(4.dp)
-                    )
-                }
+                // Owned by this item's composition: cleared when the item leaves, while the
+                // conversation's coordinator keeps playing.
+                val voiceOwner = rememberViewModelStoreOwner()
+                val voiceViewModel = koinViewModel<VoiceNoteMessageViewModel>(
+                    viewModelStoreOwner = voiceOwner,
+                    parameters = { parametersOf(message.id, message.content.media.url) }
+                )
+                val voiceState by voiceViewModel.state.collectAsStateWithLifecycle()
+                VoiceMessageUiItem(
+                    item = message.content,
+                    owner = message.owner,
+                    isPlaying = voiceState.isPlaying,
+                    elapsedMs = voiceState.elapsedMs,
+                    onTogglePlay = voiceViewModel::togglePlayback,
+                    modifier = Modifier.padding(4.dp)
+                )
             }
 
             is AudioMessage -> TODO()

@@ -5,44 +5,48 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import org.koin.core.annotation.InjectedParam
 import org.koin.core.annotation.KoinViewModel
+import org.koin.core.annotation.Provided
 import org.koin.core.annotation.Scope
 
+/**
+ * One voice note's view of the conversation's audio. It holds no player: it only observes
+ * [ConversationAudioCoordinator.playback] and asks the coordinator to play, pause or seek.
+ * Lives as long as the voice note item is in composition; playback continues without it.
+ */
 @Scope(ConversationScope::class)
 @KoinViewModel
 internal class VoiceNoteMessageViewModel(
-    private val audioCoordinator: ConversationAudioCoordinator,
+    @Provided private val audioCoordinator: ConversationAudioCoordinator,
     @InjectedParam private val messageId: String,
     @InjectedParam private val audioUrl: String,
 ) : ViewModel() {
 
-    val state: StateFlow<VoiceNoteUiState> = combine(
-        audioCoordinator.activeAudioMessageId,
-        audioCoordinator.isAudioPlaying,
-        audioCoordinator.audioPlaybackState
-    ) { activeId, isAudioPlaying, playback ->
-        val isThisTrack = activeId == messageId
-        VoiceNoteUiState(
-            isPlaying = isThisTrack && (playback.activeTrackId == messageId && playback.isPlaying || isAudioPlaying && playback.activeTrackId == null),
-            elapsedMs = if (isThisTrack && playback.activeTrackId == messageId) playback.currentPositionMs else 0L,
-            durationMs = if (isThisTrack && playback.activeTrackId == messageId) playback.durationMs else 0L,
+    val state: StateFlow<VoiceNoteUiState> = audioCoordinator.playback
+        .map { it.toVoiceNoteUiState() }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = audioCoordinator.playback.value.toVoiceNoteUiState()
         )
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = VoiceNoteUiState()
-    )
 
-    fun togglePlayback() {
-        audioCoordinator.togglePlayback(messageId, audioUrl)
-    }
+    fun play() = audioCoordinator.play(messageId, audioUrl)
 
-    fun seekTo(positionMs: Long) {
-        audioCoordinator.seekTo(messageId, positionMs)
-    }
+    fun pause() = audioCoordinator.pause(messageId)
+
+    fun togglePlayback() = audioCoordinator.togglePlayback(messageId, audioUrl)
+
+    fun seekTo(positionMs: Long) = audioCoordinator.seekTo(messageId, positionMs)
+
+    private fun AudioPlayback.toVoiceNoteUiState(): VoiceNoteUiState =
+        if (activeMessageId == messageId) {
+            VoiceNoteUiState(isPlaying = isPlaying, elapsedMs = positionMs, durationMs = durationMs)
+        } else {
+            VoiceNoteUiState()
+        }
 }
 
 @Immutable

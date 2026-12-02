@@ -15,6 +15,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.techullurgy.howzapp.feature.chats.presentation.impl.screens.ChatTopBarViewModel
+import com.techullurgy.howzapp.feature.chats.presentation.impl.screens.rememberConversationViewModelStoreOwner
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,6 +52,27 @@ import com.techullurgy.howzapp.feature.users.domain.api.models.UserOnlineStatus
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+
+/** Conversation top bar backed by its own [ChatTopBarViewModel]. */
+@Composable
+internal fun ConversationTopBar(
+    conversationId: String,
+    modifier: Modifier = Modifier
+) {
+    val owner = checkNotNull(rememberConversationViewModelStoreOwner(key = "top_bar")) {
+        "ConversationTopBar must be used inside the conversation screen"
+    }
+    val viewModel = koinViewModel<ChatTopBarViewModel>(
+        viewModelStoreOwner = owner,
+        parameters = { parametersOf(conversationId) }
+    )
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    ChatTopAppBar(
+        conversation = state.conversation,
+        modifier = modifier
+    )
+}
 
 @Composable
 internal fun ChatTopAppBar(

@@ -14,6 +14,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
+import androidx.paging.compose.collectAsLazyPagingItems
+import com.techullurgy.howzapp.feature.chats.presentation.impl.screens.ChatContentViewModel
+import com.techullurgy.howzapp.feature.chats.presentation.impl.screens.rememberConversationViewModelStoreOwner
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -33,6 +38,26 @@ import com.techullurgy.howzapp.feature.chats.domain.api.models.content.VideoMess
 import com.techullurgy.howzapp.feature.chats.domain.api.models.content.VoiceMessage
 import com.techullurgy.howzapp.feature.chats.presentation.impl.models.ListItem
 import com.techullurgy.howzapp.feature.chats.presentation.impl.models.OwnerMetadata
+
+/** Conversation messages backed by its own [ChatContentViewModel]. */
+@Composable
+internal fun ConversationMessages(
+    conversationId: String,
+    modifier: Modifier = Modifier
+) {
+    val owner = checkNotNull(rememberConversationViewModelStoreOwner(key = "content")) {
+        "ConversationMessages must be used inside the conversation screen"
+    }
+    val viewModel = koinViewModel<ChatContentViewModel>(
+        viewModelStoreOwner = owner,
+        parameters = { parametersOf(conversationId) }
+    )
+
+    MessagesList(
+        messages = viewModel.messages.collectAsLazyPagingItems(),
+        modifier = modifier
+    )
+}
 
 @OptIn(ExperimentalFlexBoxApi::class)
 @Composable
