@@ -10,6 +10,10 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.paging.PagingData
 import com.techullurgy.howzapp.feature.chats.domain.api.models.Conversation
 import com.techullurgy.howzapp.feature.chats.domain.api.models.content.TextMessage
+import com.techullurgy.howzapp.feature.chats.domain.api.usecases.DeleteFailedOutboxMessageUseCase
+import com.techullurgy.howzapp.feature.chats.domain.api.usecases.MarkMessagesAsReadUseCase
+import com.techullurgy.howzapp.feature.chats.domain.api.usecases.RetryFailedOutboxMessageUseCase
+import com.techullurgy.howzapp.feature.chats.domain.api.usecases.SendMessageUseCase
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.GetFirstUnreadOffsetUseCase
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.ObserveConversationOutboxMessagesUseCase
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.ObserveConversationUseCase
@@ -109,10 +113,14 @@ class ConversationMediatorAndViewModelsTest {
             observePaged,
             getFirstUnread,
             resolveOffset,
+            observeOutbox,
+            mock<RetryFailedOutboxMessageUseCase>(),
+            mock<DeleteFailedOutboxMessageUseCase>(),
+            mock<MarkMessagesAsReadUseCase>(),
             mediator,
             conversationId
         )
-        val inputVm = ChatInputViewModel(observeOutbox, mediator, conversationId)
+        val inputVm = ChatInputViewModel(mock<SendMessageUseCase>(), mediator, conversationId)
 
         val topBarJob = launch { topBarVm.state.collect {} }
         val inputJob = launch { inputVm.state.collect {} }

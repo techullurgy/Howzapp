@@ -126,11 +126,51 @@ interface ConversationMessageDao {
     suspend fun findMessage(conversationId: String, messageId: String): ConversationMessageEntity?
 
     @Query("""
-        SELECT MIN(createdAt)
+        SELECT MIN(seqNo)
         FROM ConversationMessageEntity
         WHERE conversation = :conversationId
     """)
-    suspend fun getOldestTimestamp(conversationId: String): Long?
+    suspend fun getOldestSeqNo(conversationId: String): Long?
+
+    @Query("""
+        SELECT MAX(seqNo)
+        FROM ConversationMessageEntity
+        WHERE conversation = :conversationId
+    """)
+    suspend fun getLatestSeqNo(conversationId: String): Long?
+
+    @Query("""
+        SELECT *
+        FROM ConversationMessageEntity
+        WHERE conversation = :conversationId
+        ORDER BY seqNo DESC
+        LIMIT 1
+    """)
+    suspend fun findLatestMessage(conversationId: String): ConversationMessageEntity?
+
+    @Query("""
+        SELECT *
+        FROM ConversationMessageEntity
+        WHERE conversation = :conversationId AND isRead = 0
+        ORDER BY seqNo ASC
+        LIMIT 1
+    """)
+    suspend fun findFirstUnreadMessage(conversationId: String): ConversationMessageEntity?
+
+    @Query("""
+        SELECT *
+        FROM ConversationMessageEntity
+        WHERE conversation = :conversationId AND isRead = 0 AND seqNo <= :upToSeqNo
+        ORDER BY seqNo ASC
+    """)
+    suspend fun findUnreadUpTo(conversationId: String, upToSeqNo: Long): List<ConversationMessageEntity>
+
+    @Query("""
+        UPDATE ConversationMessageEntity
+        SET isRead = 1
+        WHERE conversation = :conversationId AND isRead = 0 AND seqNo <= :upToSeqNo
+    """)
+    suspend fun markReadUpTo(conversationId: String, upToSeqNo: Long): Int
 
     @Upsert
     suspend fun upsert(message: ConversationMessageEntity)

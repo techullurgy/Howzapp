@@ -17,6 +17,10 @@ settings:
 dependencies:
   - ../../../../core/presentation
   - ../../../../core/ui/media
+  - ../../../../core/files
+  - ../../../../core/ui/filepicker
+  - ../../../../core/ui/voicerecorder
+  - ../../../../core/ui/permissions
   - ../chats-presentation-api
   - ../../domain/chats-domain-api
   - $libs.androidx.lifecycle.viewmodel.compose

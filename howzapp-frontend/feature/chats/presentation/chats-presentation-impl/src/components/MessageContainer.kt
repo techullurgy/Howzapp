@@ -31,6 +31,7 @@ import com.techullurgy.howzapp.core.presentation.components.AppIcon
 import com.techullurgy.howzapp.core.presentation.components.AppText
 import com.techullurgy.howzapp.core.presentation.theme.AppThemeProvider
 import com.techullurgy.howzapp.core.presentation.theme.icons.double_tick
+import com.techullurgy.howzapp.core.presentation.theme.icons.scheduled
 import com.techullurgy.howzapp.core.presentation.theme.icons.single_tick
 import com.techullurgy.howzapp.feature.chats.presentation.impl.models.MessageUiItem
 import com.techullurgy.howzapp.feature.chats.presentation.impl.models.OwnerMetadata
@@ -179,6 +180,13 @@ private fun MessageReceiverStatusIcon(
         modifier = Modifier.size(12.dp)
     ) {
         when(status) {
+            OwnerMetadata.MessageReceiverStatus.PENDING -> {
+                AppIcon(
+                    imageVector = scheduled,
+                    contentDescription = "Not sent yet",
+                    tint = mutedContentColor
+                )
+            }
             OwnerMetadata.MessageReceiverStatus.SENT -> {
                 AppIcon(
                     imageVector = single_tick,

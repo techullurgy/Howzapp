@@ -30,7 +30,8 @@ sealed interface OwnerMetadata {
     data object System : OwnerMetadata
 
     enum class MessageReceiverStatus {
-        SENT, RECEIVED, READ
+        /** Still in the outbox: not on the server yet. */
+        PENDING, SENT, RECEIVED, READ
     }
 
     enum class MessageReadStatus {

@@ -1,6 +1,5 @@
 package com.techullurgy.howzapp.feature.chats.domain.impl.tasks
 
-import com.techullurgy.howzapp.feature.chats.domain.api.models.Conversation
 import com.techullurgy.howzapp.feature.chats.domain.api.repositories.ConversationRepository
 import com.techullurgy.howzapp.feature.chats.domain.api.tasks.SaveMessagesToLocalDatabaseTask
 import kotlinx.coroutines.async
@@ -24,15 +23,16 @@ class ConversationsSyncWithServerTask(
             }
     }
 
+    /**
+     * Messages are stored under their conversation, so a conversation this device does not know
+     * yet is skipped. Nothing is lost: the next sync starts from the same last seqNo.
+     */
     private suspend fun syncConversation(conversationId: String) {
+        val conversation = conversationRepository.findConversation(conversationId) ?: return
         val lastMessageSeqNo = conversationRepository.obtainLastMessageSeqNo(conversationId) ?: -1L
         conversationRepository.syncConversationFromServer(conversationId, lastMessageSeqNo)
             .onSuccess { messages ->
-                saveMessagesToLocalDatabaseTask(
-                    // TODO: Conversation needs to correctly built from network response.
-                    Conversation.Direct("", ""),
-                    messages
-                )
+                if (messages.isNotEmpty()) saveMessagesToLocalDatabaseTask(conversation, messages)
             }
     }
 }

@@ -6,16 +6,25 @@ import androidx.paging.cachedIn
 import androidx.paging.insertSeparators
 import androidx.paging.map
 import com.techullurgy.howzapp.feature.chats.domain.api.models.ConversationMessage
+import com.techullurgy.howzapp.feature.chats.domain.api.usecases.DeleteFailedOutboxMessageUseCase
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.GetFirstUnreadOffsetUseCase
+import com.techullurgy.howzapp.feature.chats.domain.api.usecases.MarkMessagesAsReadUseCase
+import com.techullurgy.howzapp.feature.chats.domain.api.usecases.ObserveConversationOutboxMessagesUseCase
+import com.techullurgy.howzapp.feature.chats.domain.api.usecases.RetryFailedOutboxMessageUseCase
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.ObserveForPagedMessagesUseCase
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.ObserveUnreadMessagesCountUseCase
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.ResolveMessageOffsetUseCase
 import com.techullurgy.howzapp.feature.chats.presentation.impl.models.ListItem
 import com.techullurgy.howzapp.feature.chats.presentation.impl.models.MessageUiItem
 import com.techullurgy.howzapp.feature.chats.presentation.impl.models.OwnerMetadata
+import com.techullurgy.howzapp.feature.chats.presentation.impl.models.PendingMessageUiItem
 import com.techullurgy.howzapp.feature.users.domain.api.usecases.ObtainUserFromUserIdUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
@@ -36,6 +45,10 @@ internal class ChatContentViewModel(
     @Provided observeForPagedMessagesUseCase: ObserveForPagedMessagesUseCase,
     @Provided private val getFirstUnreadOffsetUseCase: GetFirstUnreadOffsetUseCase,
     @Provided private val resolveMessageOffsetUseCase: ResolveMessageOffsetUseCase,
+    @Provided observeConversationOutboxMessagesUseCase: ObserveConversationOutboxMessagesUseCase,
+    @Provided private val retryFailedOutboxMessageUseCase: RetryFailedOutboxMessageUseCase,
+    @Provided private val deleteFailedOutboxMessageUseCase: DeleteFailedOutboxMessageUseCase,
+    @Provided private val markMessagesAsReadUseCase: MarkMessagesAsReadUseCase,
     private val mediator: ConversationMediator,
     @InjectedParam private val conversationId: String,
 ) : ViewModel() {
@@ -43,6 +56,14 @@ internal class ChatContentViewModel(
     private val anchorOffsetFlow = MutableStateFlow<Int?>(null)
 
     val selectedMessageIds = mediator.selectedMessageIds
+
+    /** Unsent messages, newest first, shown below the sent ones. */
+    val pendingMessages: StateFlow<List<PendingMessageUiItem>> =
+        observeConversationOutboxMessagesUseCase(conversationId)
+            .map { it.toPendingMessageUiItems() }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private var lastSeenSeqNo = Long.MIN_VALUE
 
     val messages = combine(
         observeUnreadMessagesCountUseCase(conversationId),
@@ -150,7 +171,26 @@ internal class ChatContentViewModel(
         mediator.toggleMessageSelection(messageId)
     }
 
+    fun onToggleSelection(message: MessageUiItem) {
+        mediator.toggleMessageSelection(message)
+    }
+
     fun onReplyToMessage(message: MessageUiItem) {
         mediator.selectReplyTarget(message)
+    }
+
+    fun onRetryPending(outboxId: String) {
+        viewModelScope.launch { retryFailedOutboxMessageUseCase(outboxId) }
+    }
+
+    fun onDeletePending(outboxId: String) {
+        viewModelScope.launch { deleteFailedOutboxMessageUseCase(outboxId) }
+    }
+
+    /** The newest incoming message on screen; everything up to it counts as read. */
+    fun onIncomingMessagesSeen(upToSeqNo: Long) {
+        if (upToSeqNo <= lastSeenSeqNo) return
+        lastSeenSeqNo = upToSeqNo
+        viewModelScope.launch { markMessagesAsReadUseCase(conversationId, upToSeqNo) }
     }
 }

@@ -2,9 +2,14 @@ package com.techullurgy.howzapp.feature.chats.presentation.impl.screens
 
 import com.techullurgy.howzapp.feature.chats.domain.api.models.ConversationMessage
 import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageDeliveryStatus
+import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageOutboxStatus
+import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageUploadStatus
+import com.techullurgy.howzapp.feature.chats.domain.api.models.OutboxMessage
 import com.techullurgy.howzapp.feature.chats.domain.api.models.content.SystemMessage
 import com.techullurgy.howzapp.feature.chats.presentation.impl.models.MessageUiItem
 import com.techullurgy.howzapp.feature.chats.presentation.impl.models.OwnerMetadata
+import com.techullurgy.howzapp.feature.chats.presentation.impl.models.PendingMessageUiItem
+import com.techullurgy.howzapp.feature.chats.presentation.impl.models.PendingSendState
 import com.techullurgy.howzapp.feature.chats.presentation.impl.models.SenderUi
 import com.techullurgy.howzapp.feature.users.domain.api.models.User
 import com.techullurgy.howzapp.feature.users.domain.api.models.UserExistType
@@ -104,3 +109,56 @@ internal fun instantFormatToString(instant: Instant): String {
 }
 
 internal fun Instant.toLocalDateTime(): LocalDateTime = toLocalDateTime(TimeZone.currentSystemDefault())
+
+/**
+ * Outbox messages as list items, newest first (the list is reverse-laid-out). Mirrors the send
+ * order rule: once a message failed or was cancelled, every later one waits behind it.
+ */
+internal fun List<OutboxMessage>.toPendingMessageUiItems(): List<PendingMessageUiItem> {
+    var blocked = false
+    return sortedWith(compareBy<OutboxMessage>({ it.timestamp }, { it.id }))
+        .map { outbox ->
+            val state = when {
+                outbox.status == MessageOutboxStatus.FAILED -> { blocked = true; PendingSendState.Failed }
+                outbox.status == MessageOutboxStatus.CANCELLED -> { blocked = true; PendingSendState.Cancelled }
+                blocked -> PendingSendState.WaitingForEarlier
+                else -> outbox.payload.uploadStatuses.values.uploadPercentOrNull()
+                    ?.let { PendingSendState.Uploading(it) }
+                    ?: PendingSendState.Sending
+            }
+            PendingMessageUiItem(
+                outboxId = outbox.id,
+                message = MessageUiItem(
+                    id = "outbox_${outbox.id}",
+                    conversationId = outbox.conversationId.id,
+                    seqNo = Long.MAX_VALUE,
+                    owner = OwnerMetadata.Person.You(
+                        sender = SenderUi(userId = "", name = "You", color = "", profileUrl = null),
+                        deliveryStatus = OwnerMetadata.MessageReceiverStatus.PENDING
+                    ),
+                    content = outbox.payload.content,
+                    timestamp = outbox.timestamp,
+                    reactions = emptyList(),
+                    replyTo = outbox.replyTo,
+                    forwarded = false,
+                    edited = false,
+                    starred = false,
+                    deleted = false
+                ),
+                state = state
+            )
+        }
+        .asReversed()
+}
+
+/** Average progress of uploads still running, or null when none is. */
+private fun Collection<MessageUploadStatus>.uploadPercentOrNull(): Int? {
+    if (none { it is MessageUploadStatus.Initiated || it is MessageUploadStatus.Uploading }) return null
+    return map {
+        when (it) {
+            is MessageUploadStatus.Uploading -> it.progress
+            is MessageUploadStatus.Completed -> 100f
+            else -> 0f
+        }
+    }.average().toInt().coerceIn(0, 100)
+}

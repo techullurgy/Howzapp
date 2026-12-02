@@ -88,7 +88,27 @@ interface ConversationRepository {
     suspend fun isBatchUploadCompleteSuccessfully(batchId: String): Boolean
     suspend fun findMessageUploadEntry(batchId: String, uploadId: String): MessageUpload
     suspend fun upsertMessageOutboxEntry(entry: MessageOutboxEntry): MessageOutboxEntry
-    suspend fun sendMessage(conversationId: String, batchId: String, payload: MessageContent): Result<ConversationMessage>
+    suspend fun sendMessage(
+        conversationId: String,
+        batchId: String,
+        payload: MessageContent,
+        replyTo: String? = null,
+    ): Result<ConversationMessage>
+
+    /** Stores a new outbox entry and its not-yet-started uploads together. */
+    suspend fun enqueueOutboxMessage(entry: MessageOutboxEntry, uploads: List<MessageUpload>)
+
+    /** The conversation as stored locally, or null if this device does not know it yet. */
+    suspend fun findConversation(conversationId: String): Conversation?
+
+    /** Re-fetches one message from the server and stores it (e.g. after an edit). */
+    suspend fun refreshMessage(conversationId: String, seqNo: Long): Result<Unit>
+
+    /**
+     * Marks every unread incoming message up to [upToSeqNo] as read locally.
+     * @return the messages that were unread, so read receipts can be queued for them.
+     */
+    suspend fun markMessagesAsRead(conversationId: String, upToSeqNo: Long): List<ConversationMessage>
 
     /**
      * Deletes a FAILED or CANCELLED outbox entry together with its uploads, which lets the

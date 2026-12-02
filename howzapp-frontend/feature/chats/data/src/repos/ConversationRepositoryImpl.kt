@@ -25,7 +25,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import org.koin.core.annotation.Provided
 import org.koin.core.annotation.Singleton
-import kotlin.time.Clock
 
 @Singleton
 internal class ConversationRepositoryImpl(
@@ -81,16 +80,16 @@ internal class ConversationRepositoryImpl(
     override suspend fun resolveMessageOffset(conversationId: String, messageId: String): Int? {
         conversationLocalRepository.getMessageOffset(conversationId, messageId)?.let { return it }
 
-        // Fetch continuously from oldest local message downward so there is no unsynced middle gap
-        var cursor = conversationLocalRepository.getOldestTimestamp(conversationId)
-            ?: Clock.System.now().toEpochMilliseconds()
+        // Fetch continuously from the oldest local message downward so there is no unsynced gap.
+        var cursor = conversationLocalRepository.getOldestSeqNo(conversationId)
+            ?: ConversationApi.LATEST_SEQ_NO
 
         while (true) {
             val response = conversationApi.getMessagesBefore(
                 conversationId = conversationId,
-                loadKey = cursor,
+                beforeSeqNo = cursor,
                 loadSize = PAGE_SIZE
-            )
+            ).getOrElse { return null }
 
             if (response.history.isEmpty()) return null
 
@@ -104,7 +103,7 @@ internal class ConversationRepositoryImpl(
 
             if (response.history.any { it.seqNo == 1L }) return null
 
-            cursor = response.history.minOf { it.timestamp }
+            cursor = response.history.minOf { it.seqNo }
         }
     }
 
@@ -120,52 +119,43 @@ internal class ConversationRepositoryImpl(
         const val PAGE_SIZE = 60
     }
 
-    override suspend fun obtainFirstUnreadMessage(conversationId: String): ConversationMessage? {
-        TODO("Not yet implemented")
-    }
+    override suspend fun obtainFirstUnreadMessage(conversationId: String): ConversationMessage? =
+        conversationLocalRepository.findFirstUnreadMessage(conversationId)
 
     override suspend fun findMessageInConversation(
         conversationId: String,
         messageId: String
-    ): ConversationMessage? {
-        TODO("Not yet implemented")
-    }
+    ): ConversationMessage? = conversationLocalRepository.findMessage(conversationId, messageId)
 
-    override fun findIncompletedOutboxEntries(): Flow<List<MessageOutboxEntry>> {
-        TODO("Not yet implemented")
-    }
+    override fun findIncompletedOutboxEntries(): Flow<List<MessageOutboxEntry>> =
+        conversationLocalRepository.observeIncompleteOutboxEntries()
 
-    override fun findIncompletedPendingMessageAcks(): Flow<List<PendingMessageAcks>> {
-        TODO("Not yet implemented")
-    }
+    override fun findIncompletedPendingMessageAcks(): Flow<List<PendingMessageAcks>> =
+        conversationLocalRepository.observeIncompletePendingAcks()
 
     override suspend fun markOutboxEntryAsComplete(outboxId: String) {
-        TODO("Not yet implemented")
+        conversationLocalRepository.markOutboxEntryCompleted(outboxId)
     }
 
     override suspend fun markPendingMessageAckAsComplete(id: String) {
-        TODO("Not yet implemented")
+        conversationLocalRepository.markPendingAckDone(id)
     }
 
     override suspend fun isPendingAckAvailable(
         conversationId: String,
         messageId: String,
         ack: MessageAcks
-    ): Boolean {
-        TODO("Not yet implemented")
-    }
+    ): Boolean = conversationLocalRepository.isPendingAckQueued(conversationId, messageId, ack)
 
     override suspend fun savePendingMessageAck(pendingMessageAcks: PendingMessageAcks) {
-        TODO("Not yet implemented")
+        conversationLocalRepository.savePendingAck(pendingMessageAcks)
     }
 
-    override suspend fun obtainLastMessage(conversationId: String): ConversationMessage? {
-        TODO("Not yet implemented")
-    }
+    override suspend fun obtainLastMessage(conversationId: String): ConversationMessage? =
+        conversationLocalRepository.findLatestMessage(conversationId)
 
-    override suspend fun obtainLastMessageSeqNo(conversationId: String): Long? {
-        TODO("Not yet implemented")
-    }
+    override suspend fun obtainLastMessageSeqNo(conversationId: String): Long? =
+        conversationLocalRepository.getLatestSeqNo(conversationId)
 
     override suspend fun syncHandshake(): Result<List<String>> {
         return conversationApi.syncHandshake()
@@ -182,50 +172,69 @@ internal class ConversationRepositoryImpl(
         return conversationApi.sendPendingMessageAck(acks)
     }
 
-    override suspend fun findBatchInMessageUploadsPending(batchId: String): List<MessageUpload> {
-        TODO("Not yet implemented")
-    }
+    override suspend fun findBatchInMessageUploadsPending(batchId: String): List<MessageUpload> =
+        conversationLocalRepository.findUploads(batchId)
+            .filterNot { it.status is MessageUploadStatus.Completed }
 
-    override fun isBatchCancelledInMessageOutbox(batchId: String): Flow<Boolean> {
-        TODO("Not yet implemented")
-    }
+    override fun isBatchCancelledInMessageOutbox(batchId: String): Flow<Boolean> =
+        conversationLocalRepository.observeIsBatchCancelledOrDeleted(batchId)
 
     override suspend fun updateMessageUploadState(
         uploadId: String,
         updatedState: MessageUploadStatus
     ) {
-        TODO("Not yet implemented")
+        conversationLocalRepository.updateUploadStatus(uploadId, updatedState)
     }
 
     override suspend fun updateMessageOutboxStateTo(
         batchId: String,
         status: MessageOutboxStatus
     ) {
-        TODO("Not yet implemented")
+        conversationLocalRepository.updateOutboxStatus(batchId, status)
     }
 
-    override suspend fun isBatchUploadCompleteSuccessfully(batchId: String): Boolean {
-        TODO("Not yet implemented")
-    }
+    override suspend fun isBatchUploadCompleteSuccessfully(batchId: String): Boolean =
+        conversationLocalRepository.findUploads(batchId)
+            .all { it.status is MessageUploadStatus.Completed }
 
     override suspend fun findMessageUploadEntry(
         batchId: String,
         uploadId: String
-    ): MessageUpload {
-        TODO("Not yet implemented")
+    ): MessageUpload = checkNotNull(conversationLocalRepository.findUpload(batchId, uploadId)) {
+        "No upload $uploadId in batch $batchId"
     }
 
-    override suspend fun upsertMessageOutboxEntry(entry: MessageOutboxEntry): MessageOutboxEntry {
-        TODO("Not yet implemented")
-    }
+    override suspend fun upsertMessageOutboxEntry(entry: MessageOutboxEntry): MessageOutboxEntry =
+        conversationLocalRepository.upsertOutboxEntry(entry)
 
     override suspend fun sendMessage(
         conversationId: String,
         batchId: String,
-        payload: MessageContent
+        payload: MessageContent,
+        replyTo: String?,
     ): Result<ConversationMessage> {
-        return conversationApi.sendMessage(conversationId, batchId, payload)
+        return conversationApi.sendMessage(conversationId, batchId, payload, replyTo)
     }
+
+    override suspend fun enqueueOutboxMessage(entry: MessageOutboxEntry, uploads: List<MessageUpload>) {
+        conversationLocalRepository.enqueueOutboxMessage(entry, uploads)
+    }
+
+    override suspend fun findConversation(conversationId: String): Conversation? =
+        conversationLocalRepository.findConversation(conversationId)
+
+    /** History returns messages older than its key, so "before seqNo + 1" is exactly [seqNo]. */
+    override suspend fun refreshMessage(conversationId: String, seqNo: Long): Result<Unit> =
+        conversationApi.getMessagesBefore(conversationId, beforeSeqNo = seqNo + 1, loadSize = 1)
+            .map { response ->
+                response.history
+                    .filter { it.seqNo == seqNo }
+                    .map { it.toConversationMessage() }
+                    .let { conversationLocalRepository.saveMessages(it) }
+            }
+
+    override suspend fun markMessagesAsRead(conversationId: String, upToSeqNo: Long): List<ConversationMessage> =
+        conversationLocalRepository.markMessagesAsRead(conversationId, upToSeqNo)
 
     override suspend fun deleteFailedOutboxEntry(outboxId: String): Boolean {
         return conversationLocalRepository.deleteFailedOutboxEntry(outboxId)

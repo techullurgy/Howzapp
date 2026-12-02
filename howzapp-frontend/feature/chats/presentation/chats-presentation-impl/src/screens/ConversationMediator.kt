@@ -23,6 +23,10 @@ internal class ConversationMediator {
     private val _selectedMessageIds = MutableStateFlow<Set<String>>(emptySet())
     val selectedMessageIds: StateFlow<Set<String>> = _selectedMessageIds.asStateFlow()
 
+    // Selected messages whose content is known (selected from the list), for actions like reply.
+    private val _selectedMessages = MutableStateFlow<Map<String, MessageUiItem>>(emptyMap())
+    val selectedMessages: StateFlow<Map<String, MessageUiItem>> = _selectedMessages.asStateFlow()
+
     private val _scrollToMessageEvents = MutableSharedFlow<String>(extraBufferCapacity = 16)
     val scrollToMessageEvents: SharedFlow<String> = _scrollToMessageEvents.asSharedFlow()
 
@@ -38,10 +42,18 @@ internal class ConversationMediator {
         _selectedMessageIds.update { current ->
             if (messageId in current) current - messageId else current + messageId
         }
+        _selectedMessages.update { it - messageId }
+    }
+
+    fun toggleMessageSelection(message: MessageUiItem) {
+        val selected = message.id !in _selectedMessageIds.value
+        _selectedMessageIds.update { if (selected) it + message.id else it - message.id }
+        _selectedMessages.update { if (selected) it + (message.id to message) else it - message.id }
     }
 
     fun clearSelection() {
         _selectedMessageIds.value = emptySet()
+        _selectedMessages.value = emptyMap()
     }
 
     fun requestScrollToMessage(messageId: String) {

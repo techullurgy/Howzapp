@@ -10,5 +10,7 @@ data class MessageOutboxEntry(
     val timestamp: Instant,
     val payload: MessageContent,
     val status: MessageOutboxStatus,
-    val updateTime: Instant
+    val updateTime: Instant,
+    /** Server id of the message this one replies to. */
+    val replyTo: String? = null,
 )

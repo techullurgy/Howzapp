@@ -15,4 +15,5 @@ dependencies:
   - ../presentation/chats-presentation-impl
   - ../domain/chats-domain-impl
   - ../data
+  - ../../users/domain/users-domain-impl
   - $libs.kotlinx.coroutines.core

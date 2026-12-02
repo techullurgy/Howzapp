@@ -9,7 +9,7 @@ data class OutboxMessageRelation(
     @Embedded val outbox: ConversationMessageOutboxEntity,
 
     @Relation(
-        parentColumns = ["id"],
+        parentColumns = ["batchId"],
         entityColumns = ["batchId"]
     )
     val upload: List<MessageUploadsEntity>

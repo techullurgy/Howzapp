@@ -5,12 +5,24 @@ package com.techullurgy.howzapp.feature.chats.data.repos.impl
 import androidx.paging.PagingSource
 import com.techullurgy.howzapp.core.database.Database
 import com.techullurgy.howzapp.feature.chats.data.mappers.toConversation
+import com.techullurgy.howzapp.feature.chats.data.mappers.toConversationMessage
 import com.techullurgy.howzapp.feature.chats.data.mappers.toConversationMessageEntity
+import com.techullurgy.howzapp.feature.chats.data.mappers.toMessageAcksStored
+import com.techullurgy.howzapp.feature.chats.data.mappers.toMessageOutboxEntry
+import com.techullurgy.howzapp.feature.chats.data.mappers.toMessageOutboxStatusStored
+import com.techullurgy.howzapp.feature.chats.data.mappers.toMessageUpload
+import com.techullurgy.howzapp.feature.chats.data.mappers.toMessageUploadStatusStored
+import com.techullurgy.howzapp.feature.chats.data.mappers.toNewUploadEntity
+import com.techullurgy.howzapp.feature.chats.data.mappers.toOutboxEntity
+import com.techullurgy.howzapp.feature.chats.data.mappers.toPendingMessageAcks
+import com.techullurgy.howzapp.feature.chats.data.mappers.toPendingMessageAcksEntity
 import com.techullurgy.howzapp.feature.chats.data.mappers.toOutboxMessage
 import com.techullurgy.howzapp.feature.chats.data.repos.ConversationLocalRepository
 import com.techullurgy.howzapp.feature.chats.db.dao.ConversationDao
 import com.techullurgy.howzapp.feature.chats.db.dao.ConversationMessageDao
 import com.techullurgy.howzapp.feature.chats.db.dao.ConversationMessageOutboxDao
+import com.techullurgy.howzapp.feature.chats.db.dao.MessageUploadsDao
+import com.techullurgy.howzapp.feature.chats.db.dao.PendingMessageAcksDao
 import com.techullurgy.howzapp.feature.chats.db.entities.ConversationEntity
 import com.techullurgy.howzapp.feature.chats.db.entities.ConversationMessageEntity
 import com.techullurgy.howzapp.feature.chats.db.entities.DirectConversationEntity
@@ -20,6 +32,12 @@ import com.techullurgy.howzapp.feature.chats.db.models.GroupParticipantTypeStore
 import com.techullurgy.howzapp.feature.chats.domain.api.models.Conversation
 import com.techullurgy.howzapp.feature.chats.domain.api.models.ConversationMessage
 import com.techullurgy.howzapp.feature.chats.domain.api.models.GroupParticipantType
+import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageAcks
+import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageOutboxEntry
+import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageOutboxStatus
+import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageUpload
+import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageUploadStatus
+import com.techullurgy.howzapp.feature.chats.domain.api.models.PendingMessageAcks
 import com.techullurgy.howzapp.feature.chats.domain.api.models.OutboxMessage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -33,6 +51,8 @@ internal class ConversationLocalRepositoryImpl(
     @Provided private val conversationDao: ConversationDao,
     @Provided private val messageDao: ConversationMessageDao,
     @Provided private val outboxDao: ConversationMessageOutboxDao,
+    @Provided private val uploadsDao: MessageUploadsDao,
+    @Provided private val acksDao: PendingMessageAcksDao,
     @Provided private val database: Database,
 ) : ConversationLocalRepository {
     override suspend fun saveConversation(conversation: Conversation) {
@@ -113,9 +133,96 @@ internal class ConversationLocalRepositoryImpl(
         return messageDao.getMessageOffset(conversationId, messageId)
     }
 
-    override suspend fun getOldestTimestamp(conversationId: String): Long? {
-        return messageDao.getOldestTimestamp(conversationId)
+    override suspend fun getOldestSeqNo(conversationId: String): Long? =
+        messageDao.getOldestSeqNo(conversationId)
+
+    override suspend fun getLatestSeqNo(conversationId: String): Long? =
+        messageDao.getLatestSeqNo(conversationId)
+
+    override suspend fun findMessage(conversationId: String, messageId: String): ConversationMessage? =
+        messageDao.findMessage(conversationId, messageId)?.toConversationMessage()
+
+    override suspend fun findLatestMessage(conversationId: String): ConversationMessage? =
+        messageDao.findLatestMessage(conversationId)?.toConversationMessage()
+
+    override suspend fun findFirstUnreadMessage(conversationId: String): ConversationMessage? =
+        messageDao.findFirstUnreadMessage(conversationId)?.toConversationMessage()
+
+    override suspend fun findConversation(conversationId: String): Conversation? =
+        conversationDao.findConversation(conversationId)?.toConversation()
+
+    override suspend fun markMessagesAsRead(conversationId: String, upToSeqNo: Long): List<ConversationMessage> =
+        database.withWriteTransaction {
+            val unread = messageDao.findUnreadUpTo(conversationId, upToSeqNo)
+            if (unread.isNotEmpty()) messageDao.markReadUpTo(conversationId, upToSeqNo)
+            unread.map { it.toConversationMessage() }
+        }
+
+    // --- Outbox ---
+
+    override suspend fun enqueueOutboxMessage(entry: MessageOutboxEntry, uploads: List<MessageUpload>) {
+        database.withWriteTransaction {
+            outboxDao.upsert(entry.toOutboxEntity(updateTime = Clock.System.now()))
+            if (uploads.isNotEmpty()) {
+                uploadsDao.upsertAll(uploads.map { it.toNewUploadEntity(entry.conversationId) })
+            }
+        }
     }
+
+    override fun observeIncompleteOutboxEntries(): Flow<List<MessageOutboxEntry>> =
+        outboxDao.observeIncomplete()
+            .map { entries -> entries.map { it.toMessageOutboxEntry() } }
+            .distinctUntilChanged()
+
+    override suspend fun upsertOutboxEntry(entry: MessageOutboxEntry): MessageOutboxEntry {
+        val entity = entry.toOutboxEntity(updateTime = Clock.System.now())
+        outboxDao.upsert(entity)
+        return entity.toMessageOutboxEntry()
+    }
+
+    override suspend fun markOutboxEntryCompleted(outboxId: String) {
+        outboxDao.markCompleted(outboxId, Clock.System.now())
+    }
+
+    override suspend fun updateOutboxStatus(batchId: String, status: MessageOutboxStatus) {
+        outboxDao.updateStatusByBatchId(batchId, status.toMessageOutboxStatusStored(), Clock.System.now())
+    }
+
+    override fun observeIsBatchCancelledOrDeleted(batchId: String): Flow<Boolean> =
+        outboxDao.observeIsBatchCancelledOrDeleted(batchId).distinctUntilChanged()
+
+    // --- Uploads ---
+
+    override suspend fun findUploads(batchId: String): List<MessageUpload> =
+        uploadsDao.findByBatch(batchId).map { it.toMessageUpload() }
+
+    override suspend fun findUpload(batchId: String, uploadId: String): MessageUpload? =
+        uploadsDao.find(batchId, uploadId)?.toMessageUpload()
+
+    override suspend fun updateUploadStatus(uploadId: String, status: MessageUploadStatus) {
+        uploadsDao.updateStatus(uploadId, status.toMessageUploadStatusStored())
+    }
+
+    // --- Acks ---
+
+    override fun observeIncompletePendingAcks(): Flow<List<PendingMessageAcks>> =
+        acksDao.observeIncomplete()
+            .map { acks -> acks.map { it.toPendingMessageAcks() } }
+            .distinctUntilChanged()
+
+    override suspend fun savePendingAck(ack: PendingMessageAcks) {
+        acksDao.upsert(ack.toPendingMessageAcksEntity())
+    }
+
+    override suspend fun markPendingAckDone(id: String) {
+        acksDao.markDone(id)
+    }
+
+    override suspend fun isPendingAckQueued(
+        conversationId: String,
+        messageId: String,
+        ack: MessageAcks
+    ): Boolean = acksDao.exists(conversationId, messageId, ack.toMessageAcksStored())
 
     override suspend fun deleteFailedOutboxEntry(outboxId: String): Boolean {
         return outboxDao.deleteFailedOrCancelled(outboxId) > 0

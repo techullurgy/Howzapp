@@ -4,6 +4,12 @@ import androidx.paging.PagingSource
 import com.techullurgy.howzapp.feature.chats.db.entities.ConversationMessageEntity
 import com.techullurgy.howzapp.feature.chats.domain.api.models.Conversation
 import com.techullurgy.howzapp.feature.chats.domain.api.models.ConversationMessage
+import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageOutboxEntry
+import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageOutboxStatus
+import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageUpload
+import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageUploadStatus
+import com.techullurgy.howzapp.feature.chats.domain.api.models.PendingMessageAcks
+import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageAcks
 import com.techullurgy.howzapp.feature.chats.domain.api.models.OutboxMessage
 import kotlinx.coroutines.flow.Flow
 
@@ -22,7 +28,36 @@ internal interface ConversationLocalRepository {
     suspend fun hasMessages(conversationId: String): Boolean
     suspend fun getFirstUnreadOffset(conversationId: String): Int?
     suspend fun getMessageOffset(conversationId: String, messageId: String): Int?
-    suspend fun getOldestTimestamp(conversationId: String): Long?
+    suspend fun getOldestSeqNo(conversationId: String): Long?
+    suspend fun getLatestSeqNo(conversationId: String): Long?
+
+    suspend fun findMessage(conversationId: String, messageId: String): ConversationMessage?
+    suspend fun findLatestMessage(conversationId: String): ConversationMessage?
+    suspend fun findFirstUnreadMessage(conversationId: String): ConversationMessage?
+
+    suspend fun findConversation(conversationId: String): Conversation?
+
+    /** Marks unread incoming messages up to [upToSeqNo] read; returns those that were unread. */
+    suspend fun markMessagesAsRead(conversationId: String, upToSeqNo: Long): List<ConversationMessage>
+
+    // Outbox
+    suspend fun enqueueOutboxMessage(entry: MessageOutboxEntry, uploads: List<MessageUpload>)
+    fun observeIncompleteOutboxEntries(): Flow<List<MessageOutboxEntry>>
+    suspend fun upsertOutboxEntry(entry: MessageOutboxEntry): MessageOutboxEntry
+    suspend fun markOutboxEntryCompleted(outboxId: String)
+    suspend fun updateOutboxStatus(batchId: String, status: MessageOutboxStatus)
+    fun observeIsBatchCancelledOrDeleted(batchId: String): Flow<Boolean>
+
+    // Uploads
+    suspend fun findUploads(batchId: String): List<MessageUpload>
+    suspend fun findUpload(batchId: String, uploadId: String): MessageUpload?
+    suspend fun updateUploadStatus(uploadId: String, status: MessageUploadStatus)
+
+    // Acks
+    fun observeIncompletePendingAcks(): Flow<List<PendingMessageAcks>>
+    suspend fun savePendingAck(ack: PendingMessageAcks)
+    suspend fun markPendingAckDone(id: String)
+    suspend fun isPendingAckQueued(conversationId: String, messageId: String, ack: MessageAcks): Boolean
 
     /** @return true when a FAILED or CANCELLED entry was deleted. */
     suspend fun deleteFailedOutboxEntry(outboxId: String): Boolean

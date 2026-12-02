@@ -2,6 +2,7 @@ package com.techullurgy.howzapp.feature.chats.domain.impl.observers
 
 import com.techullurgy.howzapp.core.domain.AppConnectionState
 import com.techullurgy.howzapp.feature.chats.domain.api.events.ChatEvent
+import com.techullurgy.howzapp.feature.chats.domain.api.models.Conversation
 import com.techullurgy.howzapp.feature.chats.domain.api.models.ConversationId
 import com.techullurgy.howzapp.feature.chats.domain.api.models.ConversationMessage
 import com.techullurgy.howzapp.feature.chats.domain.api.models.ConversationMessageId
@@ -54,6 +55,7 @@ class DefaultConversationSyncTriggerObserverTest {
         }
         val repo = mock<ConversationRepository> {
             everySuspend { syncHandshake() } returns Result.success(listOf("conv_1"))
+            everySuspend { findConversation("conv_1") } returns Conversation.Direct("conv_1", "peer_1")
             everySuspend { obtainLastMessageSeqNo("conv_1") } returns 5L
             everySuspend { syncConversationFromServer("conv_1", 5L) } returns Result.success(emptyList())
         }
@@ -176,6 +178,7 @@ class DefaultConversationSyncTriggerObserverTest {
         }
         val repo = mock<ConversationRepository> {
             everySuspend { syncHandshake() } returns Result.success(listOf("conv_1"))
+            everySuspend { findConversation("conv_1") } returns Conversation.Direct("conv_1", "peer_1")
             everySuspend { obtainLastMessageSeqNo("conv_1") } returns 10L
             everySuspend { syncConversationFromServer("conv_1", 10L) } returns Result.success(emptyList())
         }

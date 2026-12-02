@@ -12,7 +12,7 @@ class NewMessageUpstreamTask(
      * Throws when the send fails, so the caller can retry and must not mark the entry complete.
      */
     suspend operator fun invoke(entry: MessageOutboxEntry) {
-        val sent = conversationRepository.sendMessage(entry.conversationId, entry.batchId, entry.payload)
+        val sent = conversationRepository.sendMessage(entry.conversationId, entry.batchId, entry.payload, entry.replyTo)
             .getOrThrow()
         conversationRepository.saveMessages(listOf(sent))
     }

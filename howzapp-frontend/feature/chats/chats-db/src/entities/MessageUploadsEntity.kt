@@ -6,6 +6,11 @@ import androidx.room3.Index
 import androidx.room3.PrimaryKey
 import com.techullurgy.howzapp.feature.chats.db.models.MessageUploadStatusStored
 
+/**
+ * One file of an outbox message.
+ * @property identifier the local file (PlatformFile identifier) to upload.
+ * @property status null until the upload has started.
+ */
 @Entity(
     indices = [
         Index(value = ["batchId"]),
@@ -14,7 +19,7 @@ import com.techullurgy.howzapp.feature.chats.db.models.MessageUploadStatusStored
     foreignKeys = [
         ForeignKey(
             entity = ConversationMessageOutboxEntity::class,
-            parentColumns = ["id"],
+            parentColumns = ["batchId"],
             childColumns = ["batchId"],
             onDelete = ForeignKey.CASCADE,
             onUpdate = ForeignKey.CASCADE
@@ -32,5 +37,6 @@ data class MessageUploadsEntity(
     @PrimaryKey val uploadId: String,
     val conversationId: String,
     val batchId: String,
-    val status: MessageUploadStatusStored,
+    val identifier: String,
+    val status: MessageUploadStatusStored?,
 )

@@ -19,7 +19,6 @@ import com.techullurgy.howzapp.feature.chats.db.models.MessageContentStored
 import com.techullurgy.howzapp.feature.chats.db.models.MessageReactionsStored
 import dev.mokkery.answering.calls
 import dev.mokkery.answering.returns
-import dev.mokkery.every
 import dev.mokkery.everySuspend
 import dev.mokkery.matcher.any
 import dev.mokkery.mock
@@ -143,9 +142,11 @@ class ConversationRemoteMediatorTest {
             everySuspend { saveMessages(any()) } returns Unit
         }
         val api = mock<ConversationApi> {
-            every { getMessagesBefore(conversationId, any(), 60) } returns MessageHistoryResponse(
-                conversationId = conversationId,
-                history = listOf(fakeDto(seqNo = 100L, timestampMs = 100_000L))
+            everySuspend { getMessagesBefore(conversationId, ConversationApi.LATEST_SEQ_NO, 60) } returns Result.success(
+                MessageHistoryResponse(
+                    conversationId = conversationId,
+                    history = listOf(fakeDto(seqNo = 100L, timestampMs = 100_000L))
+                )
             )
         }
         val mediator = ConversationRemoteMediator(
@@ -167,9 +168,12 @@ class ConversationRemoteMediatorTest {
             everySuspend { saveMessages(any()) } returns Unit
         }
         val api = mock<ConversationApi> {
-            every { getMessagesBefore(conversationId, 50_000L, 60) } returns MessageHistoryResponse(
-                conversationId = conversationId,
-                history = listOf(fakeDto(seqNo = 1L, timestampMs = 10_000L))
+            // Pages older than the oldest loaded item (seqNo 10).
+            everySuspend { getMessagesBefore(conversationId, 10L, 60) } returns Result.success(
+                MessageHistoryResponse(
+                    conversationId = conversationId,
+                    history = listOf(fakeDto(seqNo = 1L, timestampMs = 10_000L))
+                )
             )
         }
         val mediator = ConversationRemoteMediator(
@@ -200,22 +204,26 @@ class ConversationRemoteMediatorTest {
             everySuspend { getMessageOffset(conversationId, "msg_5") } calls {
                 if (callCount >= 2) 95 else null
             }
-            everySuspend { getOldestTimestamp(conversationId) } returns 90_000L
+            everySuspend { getOldestSeqNo(conversationId) } returns 90L
             everySuspend { saveMessages(any()) } returns Unit
         }
         val api = mock<ConversationApi> {
-            every { getMessagesBefore(conversationId, 90_000L, 60) } calls {
+            everySuspend { getMessagesBefore(conversationId, 90L, 60) } calls {
                 callCount++
-                MessageHistoryResponse(
-                    conversationId = conversationId,
-                    history = listOf(fakeDto(seqNo = 50L, timestampMs = 50_000L))
+                Result.success(
+                    MessageHistoryResponse(
+                        conversationId = conversationId,
+                        history = listOf(fakeDto(seqNo = 50L, timestampMs = 50_000L))
+                    )
                 )
             }
-            every { getMessagesBefore(conversationId, 50_000L, 60) } calls {
+            everySuspend { getMessagesBefore(conversationId, 50L, 60) } calls {
                 callCount++
-                MessageHistoryResponse(
-                    conversationId = conversationId,
-                    history = listOf(fakeDto(seqNo = 5L, timestampMs = 5_000L))
+                Result.success(
+                    MessageHistoryResponse(
+                        conversationId = conversationId,
+                        history = listOf(fakeDto(seqNo = 5L, timestampMs = 5_000L))
+                    )
                 )
             }
         }
@@ -237,9 +245,11 @@ class ConversationRemoteMediatorTest {
             everySuspend { saveMessages(any()) } returns Unit
         }
         val api = mock<ConversationApi> {
-            every { getMessagesBefore(conversationId, 50_000L, 60) } returns MessageHistoryResponse(
-                conversationId = conversationId,
-                history = emptyList()
+            everySuspend { getMessagesBefore(conversationId, 10L, 60) } returns Result.success(
+                MessageHistoryResponse(
+                    conversationId = conversationId,
+                    history = emptyList()
+                )
             )
         }
         val mediator = ConversationRemoteMediator(
@@ -267,11 +277,10 @@ class ConversationRemoteMediatorTest {
     }
 
     @Test
-    fun `when api throws exception then remoteMediator returns MediatorResult Error`() = runTest {
+    fun `when api fails then remoteMediator returns MediatorResult Error`() = runTest {
         val api = mock<ConversationApi> {
-            every { getMessagesBefore(any(), any(), any()) } calls {
-                throw RuntimeException("Network offline")
-            }
+            everySuspend { getMessagesBefore(any(), any(), any()) } returns
+                Result.failure(RuntimeException("Network offline"))
         }
         val mediator = ConversationRemoteMediator(
             conversationId = conversationId,
@@ -305,13 +314,15 @@ class ConversationRemoteMediatorTest {
     fun `when resolveMessageOffset reaches seqNo 1 without finding message then returns null`() = runTest {
         val localRepo = mock<ConversationLocalRepository> {
             everySuspend { getMessageOffset(conversationId, "missing_msg") } returns null
-            everySuspend { getOldestTimestamp(conversationId) } returns 50_000L
+            everySuspend { getOldestSeqNo(conversationId) } returns 50L
             everySuspend { saveMessages(any()) } returns Unit
         }
         val api = mock<ConversationApi> {
-            every { getMessagesBefore(conversationId, 50_000L, 60) } returns MessageHistoryResponse(
-                conversationId = conversationId,
-                history = listOf(fakeDto(seqNo = 1L, timestampMs = 1_000L))
+            everySuspend { getMessagesBefore(conversationId, 50L, 60) } returns Result.success(
+                MessageHistoryResponse(
+                    conversationId = conversationId,
+                    history = listOf(fakeDto(seqNo = 1L, timestampMs = 1_000L))
+                )
             )
         }
         val repo = ConversationRepositoryImpl(

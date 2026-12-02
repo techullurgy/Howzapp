@@ -18,9 +18,11 @@ dependencies:
   - ../chats-db
   - ../../../core/core-database
   - ../../../core/network/fileupload
+  - ../../../core/network/http
   - ../../../infra/sync/sync-api
   - $libs.androidx.paging.common
   - $libs.kotlinx.coroutines.core
 
 test-dependencies:
   - $libs.kotlinx.coroutines.test
+  - $libs.kotlinx.serialization.json

@@ -21,6 +21,9 @@ import kotlin.time.Instant
 
 class ConversationsSyncWithServerTaskTest {
 
+    private val conv1 = Conversation.Direct("conv_1", "peer_1")
+    private val conv2 = Conversation.Direct("conv_2", "peer_2")
+
     private fun message(convId: String, msgId: String, seqNo: Long) = ConversationMessage(
         id = ConversationMessageId(msgId),
         conversationId = ConversationId(convId),
@@ -38,6 +41,8 @@ class ConversationsSyncWithServerTaskTest {
 
         val repo = mock<ConversationRepository> {
             everySuspend { syncHandshake() } returns Result.success(listOf("conv_1", "conv_2"))
+            everySuspend { findConversation("conv_1") } returns conv1
+            everySuspend { findConversation("conv_2") } returns conv2
             everySuspend { obtainLastMessageSeqNo("conv_1") } returns 5L
             everySuspend { obtainLastMessageSeqNo("conv_2") } returns null
             everySuspend { syncConversationFromServer("conv_1", 5L) } returns Result.success(listOf(m1))
@@ -49,8 +54,8 @@ class ConversationsSyncWithServerTaskTest {
 
         ConversationsSyncWithServerTask(repo, saveTask).invoke()
 
-        verifySuspend(VerifyMode.exactly(1)) { saveTask.invoke(Conversation.Direct("", ""), listOf(m1)) }
-        verifySuspend(VerifyMode.exactly(1)) { saveTask.invoke(Conversation.Direct("", ""), listOf(m2)) }
+        verifySuspend(VerifyMode.exactly(1)) { saveTask.invoke(conv1, listOf(m1)) }
+        verifySuspend(VerifyMode.exactly(1)) { saveTask.invoke(conv2, listOf(m2)) }
     }
 
     @Test
@@ -73,6 +78,8 @@ class ConversationsSyncWithServerTaskTest {
 
         val repo = mock<ConversationRepository> {
             everySuspend { syncHandshake() } returns Result.success(listOf("conv_1", "conv_2"))
+            everySuspend { findConversation("conv_1") } returns conv1
+            everySuspend { findConversation("conv_2") } returns conv2
             everySuspend { obtainLastMessageSeqNo("conv_1") } returns 5L
             everySuspend { obtainLastMessageSeqNo("conv_2") } returns 10L
             everySuspend { syncConversationFromServer("conv_1", 5L) } returns Result.failure(RuntimeException("Sync error"))
@@ -84,6 +91,20 @@ class ConversationsSyncWithServerTaskTest {
 
         ConversationsSyncWithServerTask(repo, saveTask).invoke()
 
-        verifySuspend(VerifyMode.exactly(1)) { saveTask.invoke(Conversation.Direct("", ""), listOf(m2)) }
+        verifySuspend(VerifyMode.exactly(1)) { saveTask.invoke(conv2, listOf(m2)) }
+    }
+
+    @Test
+    fun `when a conversation is not known locally then it is skipped without fetching`() = runTest {
+        val repo = mock<ConversationRepository> {
+            everySuspend { syncHandshake() } returns Result.success(listOf("conv_unknown"))
+            everySuspend { findConversation("conv_unknown") } returns null
+        }
+        val saveTask = mock<SaveMessagesToLocalDatabaseTask>()
+
+        ConversationsSyncWithServerTask(repo, saveTask).invoke()
+
+        verifySuspend(VerifyMode.not) { repo.syncConversationFromServer(any(), any()) }
+        verifySuspend(VerifyMode.not) { saveTask.invoke(any(), any()) }
     }
 }

@@ -18,6 +18,10 @@ interface ConversationDao {
     @Query("""SELECT * FROM ConversationEntity WHERE id = :conversationId""")
     fun observeConversation(conversationId: String): Flow<ConversationRelation?>
 
+    @Transaction
+    @Query("""SELECT * FROM ConversationEntity WHERE id = :conversationId""")
+    suspend fun findConversation(conversationId: String): ConversationRelation?
+
     @Upsert
     suspend fun upsertConversation(conversation: ConversationEntity)
 

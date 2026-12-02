@@ -213,7 +213,7 @@ class DefaultMessageFileUploadTaskTest {
     }
 
     @Test
-    fun `when building upload requests then sets signing url Content-Length header and commit params`() = runTest {
+    fun `when building upload requests then sends the size as a query param and commits with POST`() = runTest {
         val uploads = listOf(
             MessageUpload(batchId = "batch_1", uploadId = "up_1", identifier = "/nonexistent/img_1.jpg")
         )
@@ -245,9 +245,10 @@ class DefaultMessageFileUploadTaskTest {
         assertEquals("up_1", capturedRequest?.uploadId?.id)
         assertEquals("/signing-url", capturedRequest?.initParams?.url)
         assertEquals(NetworkRequestMethod.GET, capturedRequest?.initParams?.method)
-        assertEquals(0L, capturedRequest?.initParams?.headers?.get("Content-Length"))
+        assertEquals(0L, capturedRequest?.initParams?.queryParams?.get("sizeBytes"))
+        assertEquals(null, capturedRequest?.initParams?.headers?.get("Content-Length"))
         assertEquals("/commit", capturedRequest?.commitParams?.url)
-        assertEquals(NetworkRequestMethod.GET, capturedRequest?.commitParams?.method)
+        assertEquals(NetworkRequestMethod.POST, capturedRequest?.commitParams?.method)
     }
 
     @Test

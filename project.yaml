@@ -43,6 +43,7 @@ modules:
   - howzapp-frontend/feature/chats/presentation/chats-presentation-impl
   - howzapp-frontend/feature/users/users-db
   - howzapp-frontend/feature/users/domain/users-domain-api
+  - howzapp-frontend/feature/users/domain/users-domain-impl
   - howzapp-frontend/infra/sync/sync-api
   - howzapp-frontend/infra/sync/sync-impl
   - howzapp-frontend/root/root-database

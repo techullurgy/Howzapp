@@ -15,6 +15,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import com.techullurgy.howzapp.core.presentation.theme.icons.reply
+import com.techullurgy.howzapp.core.presentation.theme.icons.close
+import androidx.compose.foundation.clickable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.techullurgy.howzapp.feature.chats.presentation.impl.screens.ChatTopBarViewModel
@@ -68,10 +71,58 @@ internal fun ConversationTopBar(
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    ChatTopAppBar(
-        conversation = state.conversation,
+    if (state.isSelectionMode) {
+        SelectionTopBar(
+            selectedCount = state.selectedCount,
+            canReply = state.canReplyToSelection,
+            onClose = viewModel::clearSelection,
+            onReply = viewModel::replyToSelection,
+            modifier = modifier
+        )
+    } else {
+        ChatTopAppBar(
+            conversation = state.conversation,
+            modifier = modifier
+        )
+    }
+}
+
+@Composable
+internal fun SelectionTopBar(
+    selectedCount: Int,
+    canReply: Boolean,
+    onClose: () -> Unit,
+    onReply: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = AppThemeProvider.colors
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
-    )
+            .fillMaxWidth()
+            .background(colors.topBarBackgroundColor)
+            .padding(horizontal = 8.dp, vertical = 12.dp)
+    ) {
+        AppIcon(
+            imageVector = close,
+            contentDescription = "Clear selection",
+            tint = colors.contentColor,
+            modifier = Modifier.clip(CircleShape).clickable(onClick = onClose).padding(8.dp)
+        )
+        AppText(
+            text = "$selectedCount",
+            style = TextStyle(color = colors.contentColor, fontSize = 20.sp, fontWeight = FontWeight.Bold),
+            modifier = Modifier.weight(1f).padding(start = 8.dp)
+        )
+        if (canReply) {
+            AppIcon(
+                imageVector = reply,
+                contentDescription = "Reply",
+                tint = colors.contentColor,
+                modifier = Modifier.clip(CircleShape).clickable(onClick = onReply).padding(8.dp)
+            )
+        }
+    }
 }
 
 @Composable

@@ -11,6 +11,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.techullurgy.howzapp.core.presentation.components.AppScaffold
 import com.techullurgy.howzapp.core.presentation.theme.AppThemeProvider
 import com.techullurgy.howzapp.feature.chats.presentation.api.screens.IConversationScreen
+import com.techullurgy.howzapp.feature.chats.presentation.impl.components.ConversationInputBar
 import com.techullurgy.howzapp.feature.chats.presentation.impl.components.ConversationMessages
 import com.techullurgy.howzapp.feature.chats.presentation.impl.components.ConversationTopBar
 import org.koin.compose.getKoin
@@ -54,6 +55,7 @@ private fun ConversationScreen(
         ) {
             AppScaffold(
                 topBar = { ConversationTopBar(conversationId) },
+                bottomBar = { ConversationInputBar(conversationId) },
                 containerColor = AppThemeProvider.colors.backgroundColor,
                 modifier = Modifier.fillMaxSize()
             ) {

@@ -6,9 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -42,6 +40,9 @@ internal fun VoiceMessageUiItem(
 ) {
     require(owner != OwnerMetadata.System)
 
+    val durationMs = item.durationSeconds * 1000L
+    val waves = remember(item.waveForm, durationMs) { item.waveForm.toWaves(durationMs) }
+
     val mediaColor = when(owner) {
         is OwnerMetadata.Person.Other -> AppThemeProvider.colors.messageCardOtherTintContentColor
         is OwnerMetadata.Person.You -> AppThemeProvider.colors.messageCardYouTintContentColor
@@ -67,7 +68,7 @@ internal fun VoiceMessageUiItem(
             WaveLayout {
                 // Waves
                 WavePattern(
-                    waves = emptyList(), // item.waveForm,
+                    waves = waves,
                     elapsed = elapsedMs.milliseconds,
                     filledWaveColor = filledWaveColor,
                     unfilledWaveColor = mediaColor,
@@ -76,7 +77,11 @@ internal fun VoiceMessageUiItem(
 
                 // Elapsed Time(When Playing) / Duration // Aligned Right
                 AppText(
-                    text = "04:55/${item.durationSeconds}",
+                    text = if (isPlaying || elapsedMs > 0) {
+                        "${formatDuration(elapsedMs)}/${formatDuration(durationMs)}"
+                    } else {
+                        formatDuration(durationMs)
+                    },
                     style = TextStyle(
                         color = mediaColor,
                         fontWeight = FontWeight.Bold
@@ -131,17 +136,13 @@ private fun WavePattern(
     unfilledWaveColor: Color,
     modifier: Modifier = Modifier
 ) {
-    val updatedElapsedTime by rememberUpdatedState(elapsed)
-
-    val upToIndex by produceState(-1, waves) {
-        val waveTimestamps = waves.map { it.first }
-        val currentElapsedTimestamp = updatedElapsedTime.inWholeMilliseconds
-
-        value = waveTimestamps.indexOfFirst { t -> t > currentElapsedTimestamp }
-            .let {
-                if(it == -1) waves.lastIndex
-                else it - 1
-            }
+    // Bars up to the playback position are filled; recomputed as elapsed changes.
+    val elapsedMs = elapsed.inWholeMilliseconds
+    val upToIndex = if (elapsedMs <= 0L) {
+        -1
+    } else {
+        waves.indexOfFirst { (timestamp, _) -> timestamp > elapsedMs }
+            .let { if (it == -1) waves.lastIndex else it - 1 }
     }
 
     Canvas(
@@ -186,4 +187,11 @@ private fun WavePattern(
             )
         }
     }
+}
+
+/** Recorded levels (0–100) as bars spread evenly over the note, with a minimum visible height. */
+internal fun List<Int>.toWaves(durationMs: Long): List<Pair<Long, Float>> {
+    if (isEmpty()) return emptyList()
+    val step = durationMs / size
+    return mapIndexed { index, level -> index * step to (level.coerceIn(0, 100) / 100f).coerceAtLeast(0.1f) }
 }

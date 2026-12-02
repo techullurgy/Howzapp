@@ -9,6 +9,7 @@ import com.techullurgy.howzapp.core.network.fileupload.UploadFileState
 import com.techullurgy.howzapp.core.network.fileupload.UploadId
 import com.techullurgy.howzapp.core.network.http.NetworkRequestMethod
 import com.techullurgy.howzapp.core.network.http.NetworkRequestParams
+import com.techullurgy.howzapp.feature.chats.data.remote.ConversationApiRoutes
 import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageOutboxEntry
 import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageUploadStatus
 import com.techullurgy.howzapp.feature.chats.domain.api.repositories.ConversationRepository
@@ -38,16 +39,16 @@ internal class DefaultMessageFileUploadTask(
             UploadFileRequest(
                 uploadId = UploadId(it.uploadId),
                 file = platformFile,
+                // The size goes in the query: a GET has no body for a Content-Length to describe.
                 initParams = NetworkRequestParams.WithoutBody(
                     method = NetworkRequestMethod.GET,
-                    url = "/signing-url",
-                    headers = mapOf(
-                        "Content-Length" to platformFile.getSize()
-                    )
+                    url = ConversationApiRoutes.MEDIA_SIGNING_URL,
+                    queryParams = mapOf("sizeBytes" to platformFile.getSize())
                 ),
+                // FileUploadClient POSTs the public url to this endpoint.
                 commitParams = NetworkRequestParams.WithoutBody(
-                    method = NetworkRequestMethod.GET,
-                    url = "/commit",
+                    method = NetworkRequestMethod.POST,
+                    url = ConversationApiRoutes.MEDIA_COMMIT,
                 )
             )
         }

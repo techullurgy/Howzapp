@@ -39,7 +39,7 @@ class OutboxFailedEntryDaoTest {
             ConversationMessageOutboxEntity(
                 id = id,
                 conversationId = "conv_1",
-                messageId = "msg_$id",
+                batchId = id,
                 timestamp = Instant.fromEpochMilliseconds(1_000L),
                 payload = MessageContentStored.TextMessageStored(id),
                 status = status,
@@ -52,6 +52,7 @@ class OutboxFailedEntryDaoTest {
                     uploadId = "up_$id",
                     conversationId = "conv_1",
                     batchId = id,
+                    identifier = "file:///tmp/$id.jpg",
                     status = MessageUploadStatusStored.Failed
                 )
             )

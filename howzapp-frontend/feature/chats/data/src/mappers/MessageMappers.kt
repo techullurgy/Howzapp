@@ -1,6 +1,8 @@
 package com.techullurgy.howzapp.feature.chats.data.mappers
 
 import com.techullurgy.howzapp.common.dto.CallTypeDto
+import com.techullurgy.howzapp.common.dto.ContactCardDto
+import com.techullurgy.howzapp.common.dto.PollOptionDto
 import com.techullurgy.howzapp.common.dto.MediaDto
 import com.techullurgy.howzapp.common.dto.MessageContentDto
 import com.techullurgy.howzapp.common.dto.MessageDeliveryStatusDto
@@ -449,20 +451,113 @@ internal fun MessageReactionDto.toMessageReaction(): MessageReaction {
 }
 
 internal fun OutboxMessageRelation.toOutboxMessage(): OutboxMessage = OutboxMessage(
+    id = outbox.id,
     conversationId = ConversationId(outbox.conversationId),
-    batchId = outbox.id,
+    batchId = outbox.batchId,
     timestamp = outbox.timestamp,
     payload = OutboxMessageContent(
         content = outbox.payload.toMessageContent(),
-        uploadStatuses = upload.associate {
-            val status: MessageUploadStatus = when(val st = it.status) {
-                MessageUploadStatusStored.Cancelled -> MessageUploadStatus.Cancelled
-                MessageUploadStatusStored.Failed -> MessageUploadStatus.Failed
-                MessageUploadStatusStored.Initiated -> MessageUploadStatus.Initiated
-                is MessageUploadStatusStored.Success -> MessageUploadStatus.Completed(st.publicUrl)
-                is MessageUploadStatusStored.Uploading -> MessageUploadStatus.Uploading(st.progress)
-            }
-            UploadId(it.uploadId) to status
-        }
-    )
+        // Uploads that have not started yet have no status to show.
+        uploadStatuses = upload
+            .mapNotNull { entity -> entity.status?.let { UploadId(entity.uploadId) to it.toMessageUploadStatus() } }
+            .toMap()
+    ),
+    status = outbox.status.toMessageOutboxStatus(),
+    replyTo = outbox.replyTo
 )
+
+/** Content as sent to the server (NewMessageRequest). */
+internal fun MessageContent.toMessageContentDto(): MessageContentDto {
+    return when(this) {
+        is AudioMessage -> MessageContentDto.AudioMessageDto(
+            media = media.toMediaDto(),
+            title = title,
+            artist = artist,
+            durationSeconds = durationSeconds
+        )
+        is CallMessage -> MessageContentDto.CallMessageDto(
+            callType = when (callType) {
+                CallType.AUDIO -> CallTypeDto.AUDIO
+                CallType.VIDEO -> CallTypeDto.VIDEO
+                CallType.MISSED_AUDIO -> CallTypeDto.MISSED_AUDIO
+                CallType.MISSED_VIDEO -> CallTypeDto.MISSED_VIDEO
+            },
+            durationSeconds = durationSeconds
+        )
+        is ContactMessage -> MessageContentDto.ContactMessageDto(
+            contact = ContactCardDto(
+                name = contact.name,
+                phoneNumber = contact.phoneNumber,
+                organization = contact.organization
+            )
+        )
+        is DocumentMessage -> MessageContentDto.DocumentMessageDto(
+            media = media.toMediaDto(),
+            fileName = fileName,
+            fileSize = fileSize,
+            mimeType = mimeType
+        )
+        is GifMessage -> MessageContentDto.GifMessageDto(media = media.toMediaDto())
+        is ImageMessage -> MessageContentDto.ImageMessageDto(
+            medias = medias.map { it.toMediaDto() },
+            caption = caption
+        )
+        is LocationMessage -> MessageContentDto.LocationMessageDto(
+            latitude = latitude,
+            longitude = longitude,
+            address = address,
+            liveDurationSeconds = liveDurationSeconds
+        )
+        is PollMessage -> MessageContentDto.PollMessageDto(
+            question = question,
+            options = options.map {
+                PollOptionDto(
+                    id = it.id,
+                    title = it.title,
+                    voters = it.voters.map { v -> v.id }
+                )
+            },
+            multipleAnswers = multipleAnswers
+        )
+        is StickerMessage -> MessageContentDto.StickerMessageDto(
+            media = media.toMediaDto(),
+            animated = animated
+        )
+        is SystemMessage -> MessageContentDto.SystemMessageDto(
+            event = when(val event = event) {
+                is SystemEvent.AdminPromoted -> SystemEventDto.AdminPromotedDto(event.userId.id)
+                is SystemEvent.AdminRemoved -> SystemEventDto.AdminRemovedDto(event.userId.id)
+                is SystemEvent.GroupIconChanged -> SystemEventDto.GroupIconChangedDto(event.iconUrl)
+                is SystemEvent.GroupNameChanged -> SystemEventDto.GroupNameChangedDto(
+                    oldName = event.oldName,
+                    newName = event.newName
+                )
+                is SystemEvent.UserJoined -> SystemEventDto.UserJoinedDto(event.userId.id)
+                is SystemEvent.UserLeft -> SystemEventDto.UserLeftDto(event.userId.id)
+            }
+        )
+        is TextMessage -> MessageContentDto.TextMessageDto(text)
+        is VideoMessage -> MessageContentDto.VideoMessageDto(
+            media = media.toMediaDto(),
+            caption = caption,
+            durationSeconds = durationSeconds
+        )
+        is VoiceMessage -> MessageContentDto.VoiceMessageDto(
+            media = media.toMediaDto(),
+            durationSeconds = durationSeconds,
+            waveForm = waveForm
+        )
+    }
+}
+
+internal fun Media.toMediaDto(): MediaDto {
+    return MediaDto(
+        id = id.id,
+        url = url,
+        thumbnailUrl = thumbnailUrl,
+        mimeType = mimeType,
+        sizeBytes = sizeBytes,
+        width = width,
+        height = height
+    )
+}

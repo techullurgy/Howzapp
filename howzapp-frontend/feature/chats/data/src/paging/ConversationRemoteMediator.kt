@@ -1,6 +1,7 @@
 package com.techullurgy.howzapp.feature.chats.data.paging
 
 import androidx.paging.ExperimentalPagingApi
+import kotlinx.coroutines.CancellationException
 import androidx.paging.LoadType
 import androidx.paging.PagingState
 import androidx.paging.RemoteMediator
@@ -9,7 +10,6 @@ import com.techullurgy.howzapp.feature.chats.data.mappers.toConversationMessage
 import com.techullurgy.howzapp.feature.chats.data.repos.ConversationApi
 import com.techullurgy.howzapp.feature.chats.data.repos.ConversationLocalRepository
 import com.techullurgy.howzapp.feature.chats.db.entities.ConversationMessageEntity
-import kotlin.time.Clock
 
 @OptIn(ExperimentalPagingApi::class)
 internal class ConversationRemoteMediator(
@@ -31,15 +31,13 @@ internal class ConversationRemoteMediator(
                 }
 
                 LoadType.REFRESH -> {
-                    // Only invoked when DB is empty (LAUNCH_INITIAL_REFRESH) or explicitly refreshed
-                    val anchorTimestamp = state.firstItemOrNull()?.createdAt?.toEpochMilliseconds()
-                        ?: Clock.System.now().toEpochMilliseconds()
-
+                    // Only invoked when DB is empty (LAUNCH_INITIAL_REFRESH) or explicitly refreshed:
+                    // load the newest page.
                     val response = conversationApi.getMessagesBefore(
                         conversationId = conversationId,
-                        loadKey = anchorTimestamp,
+                        beforeSeqNo = ConversationApi.LATEST_SEQ_NO,
                         loadSize = state.config.initialLoadSize
-                    )
+                    ).getOrThrow()
 
                     database.withWriteTransaction {
                         conversationLocalRepository.saveMessages(
@@ -57,9 +55,9 @@ internal class ConversationRemoteMediator(
 
                     val response = conversationApi.getMessagesBefore(
                         conversationId = conversationId,
-                        loadKey = lastItem.createdAt.toEpochMilliseconds(),
+                        beforeSeqNo = lastItem.seqNo,
                         loadSize = state.config.pageSize
-                    )
+                    ).getOrThrow()
 
                     database.withWriteTransaction {
                         conversationLocalRepository.saveMessages(
@@ -71,6 +69,8 @@ internal class ConversationRemoteMediator(
                     MediatorResult.Success(endOfPaginationReached = endReached)
                 }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             MediatorResult.Error(e)
         }

@@ -57,12 +57,14 @@ internal class ChatTopBarViewModel(
 
     val state: StateFlow<ChatTopBarUiState> = combine(
         conversationFlow,
-        mediator.selectedMessageIds
-    ) { conversation, selectedIds ->
+        mediator.selectedMessageIds,
+        mediator.selectedMessages
+    ) { conversation, selectedIds, selectedMessages ->
         ChatTopBarUiState(
             conversation = conversation,
             selectedCount = selectedIds.size,
-            isSelectionMode = selectedIds.isNotEmpty()
+            isSelectionMode = selectedIds.isNotEmpty(),
+            canReplyToSelection = selectedIds.size == 1 && selectedMessages.size == 1
         )
     }.stateIn(
         scope = viewModelScope,
@@ -73,11 +75,19 @@ internal class ChatTopBarViewModel(
     fun clearSelection() {
         mediator.clearSelection()
     }
+
+    /** Replies to the one selected message and leaves selection mode. */
+    fun replyToSelection() {
+        val message = mediator.selectedMessages.value.values.singleOrNull() ?: return
+        mediator.selectReplyTarget(message)
+        mediator.clearSelection()
+    }
 }
 
 @Immutable
 internal data class ChatTopBarUiState(
     val conversation: ConversationUiItem? = null,
     val selectedCount: Int = 0,
-    val isSelectionMode: Boolean = false
+    val isSelectionMode: Boolean = false,
+    val canReplyToSelection: Boolean = false,
 )
