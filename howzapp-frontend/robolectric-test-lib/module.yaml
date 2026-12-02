@@ -1,0 +1,6 @@
+product:
+  type: kmp/lib
+  platforms: [android]
+
+apply:
+  - //base.module-template.yaml

@@ -1,0 +1,36 @@
+product:
+  type: kmp/lib
+  platforms: [ android, iosArm64, iosSimulatorArm64, jvm ]
+
+apply:
+  - //ktc-templates/base.module-template.yaml
+  - //ktc-templates/common.module-template.yaml
+  - //ktc-templates/koin.module-template.yaml
+  - //ktc-templates/mokkery.module-template.yaml
+
+settings:
+  android:
+    namespace: com.techullurgy.howzapp.base.network
+  kotlin:
+    serialization: enabled
+  ktor:
+    enabled: true
+    version: 3.6.2
+
+dependencies:
+  - ../../../howzapp-common
+  - ../../core/qualifiers
+  - ../../core/network/http
+  - ../../core/network/websockets
+  - ../../core/network/fileupload
+  - $kotlin.serialization.json
+  - $libs.kotlinx.coroutines.core
+  - $ktor.client.core
+  - $ktor.client.cio
+  - $ktor.client.websockets
+  - $ktor.client.auth
+  - $ktor.client.contentNegotiation
+  - $ktor.serialization.kotlinx.json
+
+test-dependencies:
+  - $libs.kotlinx.coroutines.test

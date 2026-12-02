@@ -1,0 +1,20 @@
+product:
+  type: kmp/lib
+  platforms: [ android, iosArm64, iosSimulatorArm64, jvm ]
+
+apply:
+  - //ktc-templates/base.module-template.yaml
+  - //ktc-templates/common.module-template.yaml
+  - //ktc-templates/cmp.module-template.yaml
+
+settings:
+  android:
+    namespace: com.techullurgy.howzapp.core.ui.permissions
+
+dependencies:
+  - ../../files
+  - $libs.kotlinx.coroutines.core
+
+dependencies@android:
+  - $libs.androidx.activity.compose
+  - $libs.androidx.core.ktx

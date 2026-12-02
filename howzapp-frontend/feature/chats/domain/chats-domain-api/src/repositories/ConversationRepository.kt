@@ -1,0 +1,106 @@
+package com.techullurgy.howzapp.feature.chats.domain.api.repositories
+
+import androidx.paging.PagingData
+import com.techullurgy.howzapp.feature.chats.domain.api.models.Conversation
+import com.techullurgy.howzapp.feature.chats.domain.api.models.ConversationMessage
+import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageAcks
+import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageOutboxEntry
+import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageOutboxStatus
+import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageUpload
+import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageUploadStatus
+import com.techullurgy.howzapp.feature.chats.domain.api.models.OutboxMessage
+import com.techullurgy.howzapp.feature.chats.domain.api.models.PendingMessageAcks
+import com.techullurgy.howzapp.feature.chats.domain.api.models.content.MessageContent
+import kotlinx.coroutines.flow.Flow
+
+interface ConversationRepository {
+    suspend fun saveConversation(conversation: Conversation)
+    suspend fun saveMessages(messages: List<ConversationMessage>)
+
+    fun observeForConversation(conversationId: String): Flow<Conversation?>
+
+    fun observeForPagedMessages(
+        conversationId: String,
+        initialOffset: Int = 0
+    ): Flow<PagingData<ConversationMessage>>
+
+    suspend fun getFirstUnreadOffset(conversationId: String): Int?
+    suspend fun resolveMessageOffset(conversationId: String, messageId: String): Int?
+
+    /**
+     * where status != COMPLETE
+     */
+    fun observeForOutboxMessagesInComplete(conversationId: String): Flow<List<OutboxMessage>>
+
+    fun observeUnreadMessagesCount(conversationId: String): Flow<Int>
+
+    suspend fun obtainFirstUnreadMessage(conversationId: String): ConversationMessage?
+    suspend fun findMessageInConversation(conversationId: String, messageId: String): ConversationMessage?
+
+    /**
+     * Every outbox entry that has not been sent yet, across all conversations, including
+     * FAILED and CANCELLED ones: those block later entries of their conversation, so they must
+     * stay in this list until the user deletes them or retries them (status back to PENDING/READY).
+     * Must re-emit after every outbox write.
+     */
+    fun findIncompletedOutboxEntries() : Flow<List<MessageOutboxEntry>>
+    fun findIncompletedPendingMessageAcks(): Flow<List<PendingMessageAcks>>
+
+    suspend fun markOutboxEntryAsComplete(outboxId: String)
+    suspend fun markPendingMessageAckAsComplete(id: String)
+    suspend fun isPendingAckAvailable(
+        conversationId: String,
+        messageId: String,
+        ack: MessageAcks
+    ): Boolean
+
+    suspend fun savePendingMessageAck(pendingMessageAcks: PendingMessageAcks)
+    suspend fun obtainLastMessage(conversationId: String): ConversationMessage?
+    suspend fun obtainLastMessageSeqNo(conversationId: String): Long?
+    /**
+     * List of Conversation Ids to sync
+     */
+    suspend fun syncHandshake(): Result<List<String>>
+
+    /**
+     * List of Messages to sync from server
+     */
+    suspend fun syncConversationFromServer(conversationId: String, lastSeqId: Long): Result<List<ConversationMessage>>
+    suspend fun sendPendingMessageAck(acks: PendingMessageAcks): Result<Unit>
+
+    /**
+     * Uploads in a batch that still need uploading: every upload whose status is not Completed
+     * (never started, interrupted, failed or cancelled), so a retried batch re-uploads them.
+     */
+    suspend fun findBatchInMessageUploadsPending(batchId: String): List<MessageUpload>
+
+    fun isBatchCancelledInMessageOutbox(batchId: String): Flow<Boolean>
+    suspend fun updateMessageUploadState(
+        uploadId: String,
+        updatedState: MessageUploadStatus
+    )
+
+    suspend fun updateMessageOutboxStateTo(batchId: String, status: MessageOutboxStatus)
+
+    /**
+     * All Uploads in Batch == CompleteSuccess??
+     */
+    suspend fun isBatchUploadCompleteSuccessfully(batchId: String): Boolean
+    suspend fun findMessageUploadEntry(batchId: String, uploadId: String): MessageUpload
+    suspend fun upsertMessageOutboxEntry(entry: MessageOutboxEntry): MessageOutboxEntry
+    suspend fun sendMessage(conversationId: String, batchId: String, payload: MessageContent): Result<ConversationMessage>
+
+    /**
+     * Deletes a FAILED or CANCELLED outbox entry together with its uploads, which lets the
+     * conversation's later entries be sent.
+     * @return false when there is no FAILED or CANCELLED entry with this id (nothing deleted).
+     */
+    suspend fun deleteFailedOutboxEntry(outboxId: String): Boolean
+
+    /**
+     * Puts a FAILED or CANCELLED outbox entry back to PENDING so it is processed again, ahead of
+     * the conversation's later entries. Uploads that did not complete are uploaded again.
+     * @return false when there is no FAILED or CANCELLED entry with this id (nothing changed).
+     */
+    suspend fun retryFailedOutboxEntry(outboxId: String): Boolean
+}

@@ -1,0 +1,6 @@
+package com.techullurgy.howzapp.feature.chats.domain.api.models
+
+import kotlin.jvm.JvmInline
+
+@JvmInline
+value class ConversationId(val id: String)
