@@ -24,3 +24,13 @@ Gradle files (`settings.gradle.kts`, `build.gradle.kts`, `gradlew`, `howzapp-fro
 ### Current state
 - Active in `project.yaml`: `howzapp-common` and the `howzapp-frontend` modules.
 - `howzapp-backend` modules already have `module.yaml` files (`product: jvm/app`) but are commented out in `project.yaml` – migration pending.
+
+## Knowledge base (keep it current)
+
+Per-feature documentation lives in `knowledge-base/frontend/feature-<name>.md` (layers: ui / domain / data, API design,
+external dependencies, tests). Existing: `feature-conversation.md`, `feature-status.md`.
+
+- **Whenever you work on a feature, update its knowledge-base file in the same change if anything it describes changes**
+  (modules, use cases/tasks/observers, DB entities, API routes/DTOs, websocket events, dependencies, tests, behaviour rules).
+- Keep the matching `todo-<feature>.md` (open work) consistent with it.
+- A new feature gets a new `knowledge-base/frontend/feature-<name>.md` following the same structure.
