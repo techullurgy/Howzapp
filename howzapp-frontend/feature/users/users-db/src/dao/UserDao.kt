@@ -14,6 +14,10 @@ interface UserDao {
     @Query("SELECT * FROM UserEntity WHERE userId = :userId")
     suspend fun findUser(userId: String): UserEntity?
 
+    /** The signed-in user, if their row is stored. */
+    @Query("SELECT * FROM UserEntity WHERE userExistType = 'OWNER' LIMIT 1")
+    suspend fun findOwner(): UserEntity?
+
     @Query("SELECT lastSeenTime FROM UserEntity WHERE userId = :userId")
     suspend fun findLastSeen(userId: String): Instant?
 

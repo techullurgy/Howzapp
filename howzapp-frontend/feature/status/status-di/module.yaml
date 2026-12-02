@@ -1,0 +1,20 @@
+product:
+  type: kmp/lib
+  platforms: [ android, iosArm64, iosSimulatorArm64, jvm ]
+
+apply:
+  - //ktc-templates/base.module-template.yaml
+  - //ktc-templates/common.module-template.yaml
+  - //ktc-templates/koin.module-template.yaml
+
+settings:
+  android:
+    namespace: com.techullurgy.howzapp.feature.status.di
+
+dependencies:
+  - ../presentation/status-presentation-impl
+  - ../domain/status-domain-impl
+  - ../status-data
+  - ../../users/domain/users-domain-impl
+  - ../../users/users-data
+  - $libs.kotlinx.coroutines.core

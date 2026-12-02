@@ -41,6 +41,13 @@ modules:
   - howzapp-frontend/feature/chats/domain/chats-domain-impl
   - howzapp-frontend/feature/chats/presentation/chats-presentation-api
   - howzapp-frontend/feature/chats/presentation/chats-presentation-impl
+  - howzapp-frontend/feature/status/status-db
+  - howzapp-frontend/feature/status/status-data
+  - howzapp-frontend/feature/status/status-di
+  - howzapp-frontend/feature/status/domain/status-domain-api
+  - howzapp-frontend/feature/status/domain/status-domain-impl
+  - howzapp-frontend/feature/status/presentation/status-presentation-api
+  - howzapp-frontend/feature/status/presentation/status-presentation-impl
   - howzapp-frontend/feature/users/users-db
   - howzapp-frontend/feature/users/domain/users-domain-api
   - howzapp-frontend/feature/users/domain/users-domain-impl

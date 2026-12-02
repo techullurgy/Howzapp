@@ -2,6 +2,7 @@ package com.techullurgy.howzapp.root.di
 
 import com.techullurgy.howzapp.base.network.di.BaseNetworkModule
 import com.techullurgy.howzapp.feature.chats.di.chatFeatureConfiguration
+import com.techullurgy.howzapp.feature.status.di.statusFeatureConfiguration
 import com.techullurgy.howzapp.infra.sync.impl.di.SyncInfraModule
 import com.techullurgy.howzapp.root.database.di.MainDatabaseModule
 import kotlinx.coroutines.CoroutineScope
@@ -33,7 +34,7 @@ class HowzappKoinApp
 fun initKoin(appDeclaration: KoinAppDeclaration = {}) {
     val koinApp = startKoin<HowzappKoinApp> {
         appDeclaration()
-        includes(chatFeatureConfiguration)
+        includes(chatFeatureConfiguration, statusFeatureConfiguration)
     }
     koinApp.koin.get<SyncCoordinator>().start()
 }

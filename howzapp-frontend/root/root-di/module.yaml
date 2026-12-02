@@ -14,6 +14,8 @@ settings:
 dependencies:
   - ../../feature/chats/chats-di
   - ../../feature/chats/domain/chats-domain-api
+  - ../../feature/status/status-di
+  - ../../feature/status/domain/status-domain-api
   - ../root-database
   - ../../base/network
   - ../../infra/sync/sync-impl

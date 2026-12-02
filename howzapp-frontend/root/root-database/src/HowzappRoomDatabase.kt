@@ -19,6 +19,15 @@ import com.techullurgy.howzapp.feature.chats.db.entities.GroupConversationEntity
 import com.techullurgy.howzapp.feature.chats.db.entities.GroupConversationParticipantsCrossRef
 import com.techullurgy.howzapp.feature.chats.db.entities.MessageUploadsEntity
 import com.techullurgy.howzapp.feature.chats.db.entities.PendingMessageAcksEntity
+import com.techullurgy.howzapp.feature.status.db.converters.StatusColumnTypeConverters
+import com.techullurgy.howzapp.feature.status.db.dao.StatusDao
+import com.techullurgy.howzapp.feature.status.db.dao.StatusOutboxDao
+import com.techullurgy.howzapp.feature.status.db.dao.StatusViewReceiptDao
+import com.techullurgy.howzapp.feature.status.db.dao.StatusViewerDao
+import com.techullurgy.howzapp.feature.status.db.entities.StatusEntity
+import com.techullurgy.howzapp.feature.status.db.entities.StatusOutboxEntity
+import com.techullurgy.howzapp.feature.status.db.entities.StatusViewReceiptEntity
+import com.techullurgy.howzapp.feature.status.db.entities.StatusViewerEntity
 import com.techullurgy.howzapp.feature.users.db.dao.UserDao
 import com.techullurgy.howzapp.feature.users.db.entities.UserEntity
 
@@ -34,11 +43,16 @@ import com.techullurgy.howzapp.feature.users.db.entities.UserEntity
         ConversationMessageOutboxEntity::class,
         PendingMessageAcksEntity::class,
         MessageUploadsEntity::class,
+        StatusEntity::class,
+        StatusViewerEntity::class,
+        StatusViewReceiptEntity::class,
+        StatusOutboxEntity::class,
     ]
 )
 @ColumnTypeConverters(
     CommonColumnTypeConverters::class,
-    ConversationColumnTypeConverters::class
+    ConversationColumnTypeConverters::class,
+    StatusColumnTypeConverters::class
 )
 @ConstructedBy(HowzappDatabaseConstructor::class)
 internal abstract class HowzappRoomDatabase : RoomDatabase() {
@@ -48,6 +62,10 @@ internal abstract class HowzappRoomDatabase : RoomDatabase() {
     abstract val conversationMessageOutboxDao: ConversationMessageOutboxDao
     abstract val pendingMessageAcksDao: PendingMessageAcksDao
     abstract val messageUploadsDao: MessageUploadsDao
+    abstract val statusDao: StatusDao
+    abstract val statusViewerDao: StatusViewerDao
+    abstract val statusViewReceiptDao: StatusViewReceiptDao
+    abstract val statusOutboxDao: StatusOutboxDao
 }
 
 @Suppress("KotlinNoActualForExpect", "NO_ACTUAL_FOR_EXPECT")
