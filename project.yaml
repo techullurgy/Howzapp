@@ -36,6 +36,7 @@ modules:
   - howzapp-frontend/core/ui/camera
   - howzapp-frontend/core/ui/media
   - howzapp-frontend/core/ui/permissions
+  - howzapp-frontend/core/ui/videoeditor
   - howzapp-frontend/core/ui/voicerecorder
   - howzapp-frontend/core/utils
   - howzapp-frontend/feature/chats/chats-db
