@@ -1,5 +1,8 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages
 
+import com.techullurgy.howzapp.feature.chats.domain.api.models.content.MessageReactionEmojis
+import com.techullurgy.howzapp.feature.chats.domain.api.usecases.ToggleMessageReactionUseCase
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.model.MessageUiItem
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.DeleteFailedOutboxMessageUseCase
@@ -22,6 +25,7 @@ import org.koin.core.annotation.Scope
 internal class MessageInteractionsViewModel(
     @Provided private val retryFailedOutboxMessageUseCase: RetryFailedOutboxMessageUseCase,
     @Provided private val deleteFailedOutboxMessageUseCase: DeleteFailedOutboxMessageUseCase,
+    @Provided private val toggleMessageReactionUseCase: ToggleMessageReactionUseCase,
     private val mediator: ConversationMediator,
 ) : ViewModel() {
 
@@ -35,6 +39,14 @@ internal class MessageInteractionsViewModel(
                 mediator.toggleMessageSelection(event.message)
             }
             is MessageEvent.LongPressed -> mediator.toggleMessageSelection(event.message)
+            // While selecting, a double tap is just a tap; otherwise it toggles the user's like.
+            is MessageEvent.DoubleTapped -> if (selectedMessageIds.value.isNotEmpty()) {
+                mediator.toggleMessageSelection(event.message)
+            } else if (event.message.canBeReactedTo()) {
+                viewModelScope.launch {
+                    toggleMessageReactionUseCase(event.message.conversationId, event.message.id, MessageReactionEmojis.LIKE)
+                }
+            }
             is MessageEvent.SwipedToReply -> mediator.selectReplyTarget(event.message)
             is MessageEvent.ReplyQuoteClicked -> mediator.requestScrollToMessage(event.replyToMessageId)
             is MessageEvent.RetryPendingClicked -> viewModelScope.launch {
@@ -45,4 +57,7 @@ internal class MessageInteractionsViewModel(
             }
         }
     }
+
+    /** Only stored, not deleted messages: an unsent one (`outbox_…`) has no server copy to react to yet. */
+    private fun MessageUiItem.canBeReactedTo(): Boolean = !deleted && !id.startsWith("outbox_")
 }

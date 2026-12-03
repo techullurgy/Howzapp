@@ -2,6 +2,8 @@
 
 package com.techullurgy.howzapp.feature.chats.data.repos
 
+import com.techullurgy.howzapp.feature.chats.domain.api.models.PendingMessageReaction
+import com.techullurgy.howzapp.feature.chats.domain.api.models.content.MessageReaction
 import androidx.paging.ExperimentalPagingApi
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
@@ -154,6 +156,26 @@ internal class ConversationRepositoryImpl(
 
     override suspend fun savePendingMessageAck(pendingMessageAcks: PendingMessageAcks) {
         conversationLocalRepository.savePendingAck(pendingMessageAcks)
+    }
+
+    override suspend fun updateMessageReactions(
+        conversationId: String,
+        messageId: String,
+        reactions: List<MessageReaction>
+    ): Boolean = conversationLocalRepository.updateMessageReactions(conversationId, messageId, reactions)
+
+    override suspend fun savePendingMessageReaction(reaction: PendingMessageReaction) {
+        conversationLocalRepository.savePendingReaction(reaction)
+    }
+
+    override fun findIncompletedPendingMessageReactions(): Flow<List<PendingMessageReaction>> =
+        conversationLocalRepository.observeIncompletePendingReactions()
+
+    override suspend fun sendPendingMessageReaction(reaction: PendingMessageReaction): Result<Unit> =
+        conversationApi.sendMessageReaction(reaction)
+
+    override suspend fun markPendingMessageReactionAsComplete(id: String) {
+        conversationLocalRepository.markPendingReactionDone(id)
     }
 
     override suspend fun obtainLastMessage(conversationId: String): ConversationMessage? =

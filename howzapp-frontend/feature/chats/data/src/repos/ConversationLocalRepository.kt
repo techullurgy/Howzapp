@@ -1,5 +1,7 @@
 package com.techullurgy.howzapp.feature.chats.data.repos
 
+import com.techullurgy.howzapp.feature.chats.domain.api.models.PendingMessageReaction
+import com.techullurgy.howzapp.feature.chats.domain.api.models.content.MessageReaction
 import androidx.paging.PagingSource
 import com.techullurgy.howzapp.feature.chats.db.entities.ConversationMessageEntity
 import com.techullurgy.howzapp.feature.chats.domain.api.models.Conversation
@@ -59,6 +61,12 @@ internal interface ConversationLocalRepository {
     fun observeIncompletePendingAcks(): Flow<List<PendingMessageAcks>>
     suspend fun savePendingAck(ack: PendingMessageAcks)
     suspend fun markPendingAckDone(id: String)
+    /** Replaces a message's reactions; false when the message is not stored. */
+    suspend fun updateMessageReactions(conversationId: String, messageId: String, reactions: List<MessageReaction>): Boolean
+    fun observeIncompletePendingReactions(): Flow<List<PendingMessageReaction>>
+    suspend fun savePendingReaction(reaction: PendingMessageReaction)
+    suspend fun markPendingReactionDone(id: String)
+
     suspend fun isPendingAckQueued(conversationId: String, messageId: String, ack: MessageAcks): Boolean
 
     /** @return true when a FAILED or CANCELLED entry was deleted. */

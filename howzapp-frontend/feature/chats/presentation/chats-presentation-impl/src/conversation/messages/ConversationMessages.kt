@@ -7,7 +7,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
-import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.rememberConversationViewModelStoreOwner
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.ConversationComponentScope
+import androidx.lifecycle.ViewModelStoreOwner
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -21,16 +22,25 @@ internal fun ConversationMessages(
     conversationId: String,
     modifier: Modifier = Modifier
 ) {
-    val contentOwner = checkNotNull(rememberConversationViewModelStoreOwner(key = "content")) {
-        "ConversationMessages must be used inside the conversation screen"
+    ConversationComponentScope(key = "content") { contentOwner ->
+        ConversationComponentScope(key = "interactions") { interactionsOwner ->
+            ConversationMessages(conversationId, contentOwner, interactionsOwner, modifier)
+        }
     }
+}
+
+@Composable
+private fun ConversationMessages(
+    conversationId: String,
+    contentOwner: ViewModelStoreOwner,
+    interactionsOwner: ViewModelStoreOwner,
+    modifier: Modifier
+) {
     val viewModel = koinViewModel<ChatContentViewModel>(
         viewModelStoreOwner = contentOwner,
         parameters = { parametersOf(conversationId) }
     )
-    val interactions = koinViewModel<MessageInteractionsViewModel>(
-        viewModelStoreOwner = checkNotNull(rememberConversationViewModelStoreOwner(key = "interactions"))
-    )
+    val interactions = koinViewModel<MessageInteractionsViewModel>(viewModelStoreOwner = interactionsOwner)
     val pending by viewModel.pendingMessages.collectAsStateWithLifecycle()
     val selectedIds by interactions.selectedMessageIds.collectAsStateWithLifecycle()
     val onMessageEvent = remember(interactions) { interactions::onEvent }

@@ -67,8 +67,13 @@ Put a new file in the package of the area it belongs to; a new area gets a new p
   no message → "No messages yet". Time label = `HH:mm` today, "Yesterday", "3 Dec", "3 Dec 2023" (`formatListTimestamp`).
 - **Screen scoping** (`ConversationScreenImpl.kt`): one `ViewModelStoreProvider` per conversation
   (`rememberViewModelStoreProvider(key = conversationId)`); every component takes its own
-  `ViewModelStoreOwner` from it (`rememberConversationViewModelStoreOwner(key)`), so the screen never
-  knows which ViewModels exist. A Koin `ConversationScope` is held by `ConversationScopeHolder` (a
+  `ViewModelStoreOwner` from it inside `ConversationComponentScope(key)` (`"top_bar"`, `"content"`,
+  `"interactions"`, `"input"`), so the screen never knows which ViewModels exist. The scope also wraps the
+  component in `SaveableStateProvider(key)` of the screen's `rememberSaveableStateHolder()`
+  (`LocalConversationSaveableStateHolder`), which gives it its own `LocalSavedStateRegistryOwner`: without it all
+  components shared the screen's registry, where `SavedStateHandle`s are filed by ViewModel key only, so the input
+  draft was lost on process death (or restored into another component). Covered by `ConversationComponentScopeTest`
+  (fails without the wrapper). Message item ViewModels already get a registry per item from `LazyColumn`. A Koin `ConversationScope` is held by `ConversationScopeHolder` (a
   ViewModel in the same provider) so it survives configuration changes and closes only when the screen
   leaves. Scaffold = `ConversationTopBar` + `ConversationMessages` + `ConversationInputBar`.
 - **Atomic UI:** each part has its own ViewModel (`@KoinViewModel`, `@Scope(ConversationScope::class)`,
@@ -77,7 +82,10 @@ Put a new file in the package of the area it belongs to; a new area gets a new p
     (`insertSeparators`), pending (outbox) messages, marks messages read, scroll-to-first-unread /
     to-message offsets (it follows the mediator's scroll requests).
   - `ChatInputViewModel` — draft text, reply target, sends text / images / document / voice via
-    `SendMessageUseCase`; clears draft only after the enqueue succeeded.
+    `SendMessageUseCase`; clears draft only after the enqueue succeeded. The draft is a `TextFieldState`
+    (`draft`) saved in the ViewModel's `SavedStateHandle` (key `draft`, `TextFieldState.Saver`), so it survives
+    rotation and process death; `ChatInputBar`'s `BasicTextField(state = draft)` edits it directly and
+    `ChatInputUiState.hasDraftText` is derived with `snapshotFlow`.
   - `ChatTopBarViewModel` — conversation header (direct peer with live presence, or group), selection
     mode, reply-to-selection.
   - `MessageInteractionsViewModel` — handles `MessageEvent`s, the gestures/actions every message shares
@@ -88,11 +96,17 @@ Put a new file in the package of the area it belongs to; a new area gets a new p
   component ViewModels — reply target, selected messages, scroll-to-message events, and navigation
   requests (`ConversationNavigationRequest.OpenVideo`) that the screen turns into `onOpenVideo`.
 - **Message events (how a message's events reach a ViewModel):**
-  - *Whole-message* events — `MessageEvent.Tapped / LongPressed / SwipedToReply / ReplyQuoteClicked /
+  - *Whole-message* events — `MessageEvent.Tapped / LongPressed / DoubleTapped / SwipedToReply / ReplyQuoteClicked /
     RetryPendingClicked / DeletePendingClicked` — are sent to `LocalMessageEvents`, provided by
     `ConversationMessages` with `MessageInteractionsViewModel::onEvent`. It decides what they mean (long-press
-    selects, a tap toggles selection only while something is selected, swipe sets the reply target, quote
-    asks the list to jump, retry/delete call the outbox use cases), keeping cross-message state in the mediator.
+    selects, a tap toggles selection only while something is selected, double tap toggles the user's ❤️ like —
+    or acts as a tap while selecting, and does nothing on unsent (`outbox_…`) or deleted messages — swipe sets the
+    reply target, quote asks the list to jump, retry/delete call the outbox use cases), keeping cross-message
+    state in the mediator. Because `SelectableMessage` listens for double taps, a single tap on the bubble fires
+    only after the double-tap timeout (content taps such as play or open video are unaffected).
+  - **Reactions display:** `MessageReactionsBadge` under the bubble (`PersonMessageItem`): reactions grouped by
+    emoji (`toReactionCounts`, most used first), up to 3 emojis plus the total when more than one person reacted.
+    The like appears at once because the use case writes the message row first (optimistic).
     `MessagesList` therefore takes no event callbacks (only `onIncomingMessagesSeen`, which is list-level).
     A new gesture on every message (e.g. double-tap to like) = one `MessageEvent` case + its handling.
   - *Content* events go to the item's own ViewModel: each type with behaviour has `XxxMessageUiState`,
@@ -159,6 +173,7 @@ Models (`chats-domain-api/models`): `Conversation` (`Direct(to)` / `Group(title,
 `ConversationMessage` (+ `MessageContent` sealed: Text, Image, Video, Voice, Audio, Document, Gif, Sticker,
 Location, Contact, Poll, Call, System), `MessageDraft` (Text/Images/Video/Document/Voice, each with
 `replyTo`), `MessageOutboxEntry`, `OutboxMessage`, `MessageUpload(+Status)`, `PendingMessageAcks`,
+`PendingMessageReaction` (emoji null = removed, `createdAt` orders sending), `MessageReaction` + `MessageReactionEmojis.LIKE` (❤️),
 `MessageAcks` (`DeliveryReceipt`, `ReadReceipt`), `MessageDeliveryStatus` (SENT/DELIVERED/READ).
 
 **Use cases (user-initiated)** — interface in api, `Default*` in impl:
@@ -170,6 +185,7 @@ Location, Contact, Poll, Call, System), `MessageDraft` (Text/Images/Video/Docume
 | `ObserveConversationUseCase`, `ObserveConversationOutboxMessagesUseCase`, `ObserveUnreadMessagesCountUseCase` | reactive reads |
 | `GetFirstUnreadOffsetUseCase`, `ResolveMessageOffsetUseCase` | scroll anchors |
 | `MarkMessagesAsReadUseCase` | marks incoming messages read up to a seqNo and queues one `ReadReceipt` per newly read message |
+| `ToggleMessageReactionUseCase(conversationId, messageId, emoji)` | one reaction per user: adds `emoji` (replacing the user's other reaction) or removes it if it is already theirs; writes the message's reactions locally first, then queues a `PendingMessageReaction`; returns the user's reaction afterwards, null when removed or not possible (unknown/deleted message, signed-in user not stored — needs the users `OWNER` row via `ObtainOwnerUserUseCase`) |
 | `RetryFailedOutboxMessageUseCase`, `DeleteFailedOutboxMessageUseCase` | only for FAILED/CANCELLED entries; return false otherwise |
 | `DownloadMediaUseCase(conversationId, media)` | queues a received media (also the retry); false when the platform cannot download or the url is not http(s); relative path `<conversation>/<mediaId>.<ext>` (`MediaFiles`) |
 | `CancelMediaDownloadUseCase`, `ObserveMediaDownloadUseCase` | cancel/forget; `Flow<MediaDownloadStatus>` (NotDownloaded, Unsupported, Queued, Downloading, Downloaded(absolute local path, only while the file exists), Failed) |
@@ -192,6 +208,8 @@ sync from last seqNo, skips conversations unknown locally), `MessageUpdatesHandl
 - `MediaDownloadObserver`: subscribes to `FileDownloader.updates` (progress written only per 2 % step), then `reconcile()`s outcomes that happened while the app was not running; active rows the downloader no longer knows become FAILED.
 - `PendingMessageAcksUpstreamObserver`: sends pending acks (`bufferUniqueSequential` by id) when connected,
   marks done on success.
+- `PendingMessageReactionsUpstreamObserver`: same for reaction changes — oldest first (`createdAt`), one by one,
+  marked done on success; every toggle is its own row so the server ends with the latest state.
 
 ### 2.3 Data
 
@@ -225,9 +243,10 @@ message; one Room flow re-emits on any change of conversations/messages. `Conver
   - `ConversationMessageOutboxEntity` (unique `batchId`; status PENDING/READY/FAILED/CANCELLED; `replyTo`),
     `MessageUploadsEntity` (FK cascade to outbox by `batchId` and to conversation),
     `MediaDownloadEntity` (mediaId PK, status QUEUED/DOWNLOADING/DOWNLOADED/FAILED, progress, **relative** path; FK cascade to conversation; no row = not downloaded), `MediaDownloadSettingsEntity` (single row, no row = AUTOMATIC),
-    `PendingMessageAcksEntity` (`isDone`).
-  - DAOs: `ConversationDao`, `ConversationMessageDao` (PagingSource), `ConversationMessageOutboxDao`,
-    `MessageUploadsDao`, `PendingMessageAcksDao`, `MediaDownloadDao`, `MediaDownloadSettingsDao`. Converters: `ConversationColumnTypeConverters`.
+    `PendingMessageAcksEntity` (`isDone`), `PendingMessageReactionEntity` (id, conversationId, messageId, nullable
+    `emoji`, `createdAt` epoch ms, `isDone`; index `(isDone, createdAt)`).
+  - DAOs: `ConversationDao`, `ConversationMessageDao` (PagingSource, `updateReactions`), `ConversationMessageOutboxDao`,
+    `MessageUploadsDao`, `PendingMessageAcksDao`, `PendingMessageReactionDao`, `MediaDownloadDao`, `MediaDownloadSettingsDao`. Converters: `ConversationColumnTypeConverters`.
 
 ### 2.4 Media downloads & `core/download`
 
@@ -267,6 +286,7 @@ Timestamps are epoch milliseconds. Route constants: `feature/chats/data/src/remo
 | `POST /api/v1/conversations/messages/history` | `MessageHistoryRequest(conversationId, keySeqNo, loadSize)` → `MessageHistoryResponse(history)` | older than `keySeqNo`, newest first; `Long.MAX_VALUE` = newest page |
 | `POST /api/v1/conversations/messages` | `NewMessageRequest(conversationId, localBatchId, messageContent, replyTo?)` → `NewMessageResponse(originalMessage, localBatchId)` | server must de-duplicate on `localBatchId` |
 | `POST /api/v1/conversations/messages/acks` | `MessageAckRequest(conversationId, messageId, type DELIVERED/READ)` → empty | |
+| `POST /api/v1/conversations/messages/reactions` | `MessageReactionRequest(conversationId, messageId, emoji?)` → empty | sets the caller's single reaction; `emoji` null removes it. **Not on the backend yet** (it has `AddReactionForMessageUseCase`/`RemoveReactionForMessageUseCase` but no route) |
 | `POST /api/v1/sync/handshake` | none → `SyncHandshakeResponse(conversations)` | ids that have something to sync |
 | `POST /api/v1/sync/conversation` | `SyncConversationRequest(conversationId, lastSeqNo, loadSize)` → `SyncConversationResponse(messages, pendingSyncDto)` | client pages until short page; `pendingSyncDto` ignored |
 | `GET /signing-url?sizeBytes=` | → `{presignedUrl, publicUrl}` | then S3 `PUT` (via `KtorFileUploadClient`) |
@@ -317,7 +337,7 @@ Versions: `libs.versions.toml` (repo root); references `$libs.<alias>`.
 
 Common `test` source sets (run on JVM/desktop; some also on iOS simulator): `core/download` (paths, fake/unsupported downloader), domain-impl (`DefaultObtainVideoMessageUseCaseTest`, `DefaultObserveConversationSummariesUseCaseTest`; media files, download use cases, observer reconcile/progress, auto download; sync, observers,
 ordered outbox send, converter, mark-read, send use case), data (`ConversationSummaryMappersTest`; API, mediator, mappers/local repo, upload task,
-sync manager, event mappers), presentation (`VideoMessagePlayerViewModelTest`, `VideoSourceTest`, `VideoDownloadSourceOfTruthTest`, `VideoMessageUiTest`; `ConversationListMappersTest`, `ConversationListViewModelTest`, `ConversationListUiTest`; `MediaDownloadViewModelTest`, `MediaDownloadUiTest` per media component and state, `MessageInteractionsViewModelTest`, `MessageItemViewModelsTest` (video open/outbox, voice+audio sharing the player), `MessageEventsUiTest` (gestures leave the list as events), ViewModels, mediator, scope holder/resolution, UI tests for
+sync manager, event mappers), presentation (`VideoMessagePlayerViewModelTest`, `VideoSourceTest`, `VideoDownloadSourceOfTruthTest`, `VideoMessageUiTest`; `ConversationListMappersTest`, `ConversationListViewModelTest`, `ConversationListUiTest`; `MediaDownloadViewModelTest`, `MediaDownloadUiTest` per media component and state, `MessageInteractionsViewModelTest`, `MessageItemViewModelsTest` (video open/outbox, voice+audio sharing the player), `MessageEventsUiTest` (gestures incl. double tap leave the list as events; reaction badge), double-tap handling in `MessageInteractionsViewModelTest`; domain `DefaultToggleMessageReactionUseCaseTest`, `DefaultPendingMessageReactionsUpstreamObserverTest`; data `MessageReactionDataTest`; DAO `MessageReactionsDaoTest`, ViewModels, mediator, scope holder/resolution, UI tests for
 messages list, image item, swipe + presence, whole feature). DAO tests: `root-database/test@jvm/test/outbox/*` and `root-database/test/test/media/MediaDownloadDaoTest.kt`. The Android `DownloadManager` and iOS `URLSession` actuals only compile in CI here and need manual verification (download, cancel, kill app mid-download then relaunch, 404, airplane mode).
 Koin tip: don't use `KoinIsolatedContext` / `koinApplication` in new presentation tests of this module: the compiler plugin then validates scoped lookups of the existing tests and fails; use `LocalMediaDownloads` (see `MediaDownloadTestSupport.kt`).
 Run e.g. `kotlin test -m chats-domain-impl -p jvm`.

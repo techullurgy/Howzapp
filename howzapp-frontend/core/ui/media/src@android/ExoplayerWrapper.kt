@@ -12,7 +12,6 @@ import androidx.media3.exoplayer.ExoPlayer
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
@@ -54,11 +53,11 @@ class ExoPlayerWrapper(
             volume = if (config.startMuted) 0f else 1f
         }
 
-    private val _events = MutableSharedFlow<NativePlayerEvent>(
+    override val events: SharedFlow<NativePlayerEvent>
+        field = MutableSharedFlow<NativePlayerEvent>(
         extraBufferCapacity = 32,
         onBufferOverflow = BufferOverflow.DROP_OLDEST
     )
-    override val events: SharedFlow<NativePlayerEvent> = _events.asSharedFlow()
 
     override val currentPositionMs: Long
         get() = nativePlayer.currentPosition.coerceAtLeast(0L)
@@ -87,7 +86,7 @@ class ExoPlayerWrapper(
         override fun onPlayerError(error: PlaybackException) {
             val gen = activeGenerationId.load()
             if (gen < 0) return
-            _events.tryEmit(NativePlayerEvent.Error(generationId = gen, error = mapError(error)))
+            events.tryEmit(NativePlayerEvent.Error(generationId = gen, error = mapError(error)))
         }
     }
 
@@ -105,7 +104,7 @@ class ExoPlayerWrapper(
                     nativePlayer.playWhenReady = command.autoPlay
                     nativePlayer.prepare()
                 }.onFailure { throwable ->
-                    _events.tryEmit(
+                    events.tryEmit(
                         NativePlayerEvent.Error(
                             generationId = command.generationId,
                             error = PlayerError.Unknown(throwable.message ?: "Failed to load media")
@@ -156,7 +155,7 @@ class ExoPlayerWrapper(
         }
         val duration = nativePlayer.duration.takeIf { it != C.TIME_UNSET } ?: 0L
 
-        _events.tryEmit(
+        events.tryEmit(
             NativePlayerEvent.StateChanged(
                 generationId = gen,
                 status = status,

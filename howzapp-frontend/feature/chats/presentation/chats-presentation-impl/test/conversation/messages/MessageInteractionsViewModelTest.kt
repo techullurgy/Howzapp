@@ -1,5 +1,7 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages
 
+import com.techullurgy.howzapp.feature.chats.domain.api.usecases.ToggleMessageReactionUseCase
+import com.techullurgy.howzapp.feature.chats.domain.api.models.content.MessageReactionEmojis
 import com.techullurgy.howzapp.feature.chats.domain.api.models.content.TextMessage
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.DeleteFailedOutboxMessageUseCase
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.RetryFailedOutboxMessageUseCase
@@ -43,10 +45,17 @@ class MessageInteractionsViewModelTest {
 
     private val retry = mock<RetryFailedOutboxMessageUseCase> { everySuspend { invoke(any()) } returns true }
     private val delete = mock<DeleteFailedOutboxMessageUseCase> { everySuspend { invoke(any()) } returns true }
+    private val liked = mutableListOf<Pair<String, String>>()
+    private val toggleReaction = object : ToggleMessageReactionUseCase {
+        override suspend fun invoke(conversationId: String, messageId: String, emoji: String): String? {
+            liked += messageId to emoji
+            return emoji
+        }
+    }
     private val mediator = ConversationMediator()
-    private val viewModel = MessageInteractionsViewModel(retry, delete, mediator)
+    private val viewModel = MessageInteractionsViewModel(retry, delete, toggleReaction, mediator)
 
-    private fun message(id: String) = MessageUiItem(
+    private fun message(id: String, deleted: Boolean = false) = MessageUiItem(
         id = id,
         conversationId = "conv_1",
         seqNo = 1L,
@@ -58,8 +67,35 @@ class MessageInteractionsViewModelTest {
         forwarded = false,
         edited = false,
         starred = false,
-        deleted = false
+        deleted = deleted
     )
+
+    @Test
+    fun `when a message is double-tapped then the user's like on it is toggled`() = runTest {
+        viewModel.onEvent(MessageEvent.DoubleTapped(message("m1")))
+        runCurrent()
+
+        assertEquals(listOf("m1" to MessageReactionEmojis.LIKE), liked)
+    }
+
+    @Test
+    fun `when an unsent or deleted message is double-tapped then nothing is liked`() = runTest {
+        viewModel.onEvent(MessageEvent.DoubleTapped(message("outbox_1")))
+        viewModel.onEvent(MessageEvent.DoubleTapped(message("m1", deleted = true)))
+        runCurrent()
+
+        assertEquals(emptyList(), liked)
+    }
+
+    @Test
+    fun `when messages are being selected then a double tap toggles selection instead of liking`() = runTest {
+        viewModel.onEvent(MessageEvent.LongPressed(message("m1")))
+        viewModel.onEvent(MessageEvent.DoubleTapped(message("m2")))
+        runCurrent()
+
+        assertEquals(setOf("m1", "m2"), viewModel.selectedMessageIds.value)
+        assertEquals(emptyList(), liked)
+    }
 
     @Test
     fun `when nothing is selected then a tap does not select`() {

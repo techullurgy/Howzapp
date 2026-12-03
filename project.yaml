@@ -17,7 +17,7 @@ modules:
   - howzapp-frontend/app/desktopApp
   - howzapp-frontend/app/iosApp
   - howzapp-frontend/base/network
-  # - howzapp-frontend/base/session
+  - howzapp-frontend/base/base-session
   - howzapp-frontend/core/core-database
   - howzapp-frontend/core/core-navigation
   - howzapp-frontend/core/domain

@@ -8,7 +8,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.techullurgy.howzapp.core.ui.filepicker.FilePickerType
 import com.techullurgy.howzapp.core.ui.filepicker.rememberFilePickerLauncher
 import com.techullurgy.howzapp.core.ui.filepicker.rememberMultipleFilePickerLauncher
-import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.rememberConversationViewModelStoreOwner
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.ConversationComponentScope
+import androidx.lifecycle.ViewModelStoreOwner
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -18,9 +19,18 @@ internal fun ConversationInputBar(
     conversationId: String,
     modifier: Modifier = Modifier
 ) {
-    val owner = checkNotNull(rememberConversationViewModelStoreOwner(key = "input")) {
-        "ConversationInputBar must be used inside the conversation screen"
+    ConversationComponentScope(key = "input") { owner ->
+        ConversationInputBar(conversationId, owner, modifier)
     }
+}
+
+/** The composer, bound to its ViewModel in the component's [owner]. */
+@Composable
+private fun ConversationInputBar(
+    conversationId: String,
+    owner: ViewModelStoreOwner,
+    modifier: Modifier
+) {
     val viewModel = koinViewModel<ChatInputViewModel>(
         viewModelStoreOwner = owner,
         parameters = { parametersOf(conversationId) }
@@ -36,7 +46,7 @@ internal fun ConversationInputBar(
 
     ChatInputBar(
         state = state,
-        onDraftChanged = viewModel::onDraftChanged,
+        draft = viewModel.draft,
         onSendText = viewModel::onSendText,
         onPickImages = imagePicker::launch,
         onPickDocument = documentPicker::launch,

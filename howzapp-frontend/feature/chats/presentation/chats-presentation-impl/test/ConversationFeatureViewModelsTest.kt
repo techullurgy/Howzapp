@@ -1,5 +1,8 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl
 
+import androidx.lifecycle.SavedStateHandle
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.paging.PagingData
 import com.techullurgy.howzapp.feature.chats.domain.api.models.Conversation
 import com.techullurgy.howzapp.feature.chats.domain.api.models.ConversationId
@@ -88,6 +91,12 @@ class ConversationFeatureViewModelsTest {
 
     // --- Composer ---
 
+    /** Types into the draft the way the text field does, then lets snapshot observers see it. */
+    private fun ChatInputViewModel.type(text: String) {
+        draft.setTextAndPlaceCursorAtEnd(text)
+        Snapshot.sendApplyNotifications()
+    }
+
     @Test
     fun `when text is sent then the draft and reply clear after it is queued with the reply id`() = runTest {
         val sent = mutableListOf<MessageDraft>()
@@ -95,11 +104,11 @@ class ConversationFeatureViewModelsTest {
             everySuspend { invoke(any(), any()) } calls { sent += it.args[1] as MessageDraft; "out_1" }
         }
         val mediator = ConversationMediator()
-        val vm = ChatInputViewModel(send, mediator, conversationId)
+        val vm = ChatInputViewModel(send, mediator, conversationId, SavedStateHandle())
         val job = launch { vm.state.collect {} }
 
         mediator.selectReplyTarget(message("msg_7"))
-        vm.onDraftChanged("Hello")
+        vm.type("Hello")
         runCurrent()
         assertTrue(vm.state.value.canSendText)
 
@@ -107,7 +116,10 @@ class ConversationFeatureViewModelsTest {
         runCurrent()
 
         assertEquals(listOf<MessageDraft>(MessageDraft.Text("Hello", replyTo = "msg_7")), sent)
-        assertEquals("", vm.state.value.draftText)
+        assertEquals("", vm.draft.text.toString())
+        Snapshot.sendApplyNotifications() // the cleared draft reaches the state's snapshotFlow
+        runCurrent()
+        assertFalse(vm.state.value.canSendText)
         assertNull(vm.state.value.replyTo)
         job.cancel()
     }
@@ -117,14 +129,14 @@ class ConversationFeatureViewModelsTest {
         val send = mock<SendMessageUseCase> {
             everySuspend { invoke(any(), any()) } calls { throw IllegalStateException("disk full") }
         }
-        val vm = ChatInputViewModel(send, ConversationMediator(), conversationId)
+        val vm = ChatInputViewModel(send, ConversationMediator(), conversationId, SavedStateHandle())
         val job = launch { vm.state.collect {} }
 
-        vm.onDraftChanged("Hello")
+        vm.type("Hello")
         vm.onSendText()
         runCurrent()
 
-        assertEquals("Hello", vm.state.value.draftText)
+        assertEquals("Hello", vm.draft.text.toString())
         assertNotNull(vm.state.value.error)
         vm.onDismissError()
         runCurrent()
@@ -135,9 +147,9 @@ class ConversationFeatureViewModelsTest {
     @Test
     fun `when the draft is blank then nothing is sent`() = runTest {
         val send = mock<SendMessageUseCase>()
-        val vm = ChatInputViewModel(send, ConversationMediator(), conversationId)
+        val vm = ChatInputViewModel(send, ConversationMediator(), conversationId, SavedStateHandle())
 
-        vm.onDraftChanged("   ")
+        vm.type("   ")
         vm.onSendText()
         runCurrent()
 

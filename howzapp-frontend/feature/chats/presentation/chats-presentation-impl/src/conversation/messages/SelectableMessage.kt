@@ -19,8 +19,8 @@ import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.mess
 import com.techullurgy.howzapp.feature.chats.presentation.impl.preview.ChatPreview
 
 /**
- * The bubble's whole-message gestures and its selected highlight. It only reports taps and
- * long-presses; what they mean (select, toggle selection) is decided by the event handler.
+ * The bubble's whole-message gestures and its selected highlight. It only reports taps, double taps
+ * and long-presses; what they mean (select, toggle selection) is decided by the event handler.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -28,6 +28,7 @@ internal fun SelectableMessage(
     selected: Boolean,
     onTap: () -> Unit,
     onLongPress: () -> Unit,
+    onDoubleTap: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val highlight = if (selected) {
@@ -41,7 +42,8 @@ internal fun SelectableMessage(
             .then(highlight)
             .combinedClickable(
                 onClick = onTap,
-                onLongClick = onLongPress
+                onLongClick = onLongPress,
+                onDoubleClick = onDoubleTap
             ),
         content = content
     )
@@ -57,7 +59,7 @@ private class SelectablePreviewProvider : PreviewParameterProvider<Boolean> {
 private fun SelectableMessagePreview(@PreviewParameter(SelectablePreviewProvider::class) selected: Boolean) {
     AppPreview {
         val message = ChatPreview.message(TextMessage(ChatPreview.shortText))
-        SelectableMessage(selected = selected, onTap = {}, onLongPress = {}) {
+        SelectableMessage(selected = selected, onTap = {}, onLongPress = {}, onDoubleTap = {}) {
             PersonMessageItem(message, AnchorDirection.LEFT)
         }
     }

@@ -23,6 +23,8 @@ import com.techullurgy.howzapp.feature.chats.db.entities.MediaDownloadEntity
 import com.techullurgy.howzapp.feature.chats.db.entities.MediaDownloadSettingsEntity
 import com.techullurgy.howzapp.feature.chats.db.entities.MessageUploadsEntity
 import com.techullurgy.howzapp.feature.chats.db.entities.PendingMessageAcksEntity
+import com.techullurgy.howzapp.feature.chats.db.entities.PendingMessageReactionEntity
+import com.techullurgy.howzapp.feature.chats.db.dao.PendingMessageReactionDao
 import com.techullurgy.howzapp.feature.status.db.converters.StatusColumnTypeConverters
 import com.techullurgy.howzapp.feature.status.db.dao.StatusDao
 import com.techullurgy.howzapp.feature.status.db.dao.StatusOutboxDao
@@ -46,6 +48,7 @@ import com.techullurgy.howzapp.feature.users.db.entities.UserEntity
         ConversationMessageEntity::class,
         ConversationMessageOutboxEntity::class,
         PendingMessageAcksEntity::class,
+        PendingMessageReactionEntity::class,
         MessageUploadsEntity::class,
         MediaDownloadEntity::class,
         MediaDownloadSettingsEntity::class,
@@ -67,6 +70,7 @@ internal abstract class HowzappRoomDatabase : RoomDatabase() {
     abstract val conversationMessageDao: ConversationMessageDao
     abstract val conversationMessageOutboxDao: ConversationMessageOutboxDao
     abstract val pendingMessageAcksDao: PendingMessageAcksDao
+    abstract val pendingMessageReactionDao: PendingMessageReactionDao
     abstract val messageUploadsDao: MessageUploadsDao
     abstract val mediaDownloadDao: MediaDownloadDao
     abstract val mediaDownloadSettingsDao: MediaDownloadSettingsDao

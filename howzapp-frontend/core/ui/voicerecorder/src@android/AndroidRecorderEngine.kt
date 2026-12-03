@@ -10,7 +10,6 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.io.File
@@ -43,11 +42,11 @@ class AndroidRecorderEngine(private val context: Context) : NativeRecorderEngine
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    private val _events = MutableSharedFlow<NativeRecorderEvent>(
+    override val events: SharedFlow<NativeRecorderEvent>
+        field = MutableSharedFlow<NativeRecorderEvent>(
         extraBufferCapacity = 32,
         onBufferOverflow = BufferOverflow.DROP_OLDEST
     )
-    override val events: SharedFlow<NativeRecorderEvent> = _events.asSharedFlow()
 
     private var recorder: MediaRecorder? = null
     private var amplitudeJob: Job? = null
@@ -102,7 +101,7 @@ class AndroidRecorderEngine(private val context: Context) : NativeRecorderEngine
                 start()
             }
 
-            _events.tryEmit(
+            events.tryEmit(
                 NativeRecorderEvent.Started(
                     sessionId = command.sessionId,
                     outputFilePath = command.outputFilePath
@@ -112,12 +111,12 @@ class AndroidRecorderEngine(private val context: Context) : NativeRecorderEngine
 
         } catch (e: SecurityException) {
             silentlyReleaseRecorder()
-            _events.tryEmit(
+            events.tryEmit(
                 NativeRecorderEvent.Error(command.sessionId, RecorderError.PermissionDenied())
             )
         } catch (e: Exception) {
             silentlyReleaseRecorder()
-            _events.tryEmit(
+            events.tryEmit(
                 NativeRecorderEvent.Error(
                     command.sessionId,
                     RecorderError.SetupFailed(e.message ?: "MediaRecorder setup failed")
@@ -130,9 +129,9 @@ class AndroidRecorderEngine(private val context: Context) : NativeRecorderEngine
         try {
             recorder?.pause()
             stopAmplitudePolling()
-            _events.tryEmit(NativeRecorderEvent.Paused)
+            events.tryEmit(NativeRecorderEvent.Paused)
         } catch (e: Exception) {
-            _events.tryEmit(
+            events.tryEmit(
                 NativeRecorderEvent.Error(
                     currentSessionId,
                     RecorderError.Unknown(e.message ?: "Pause failed")
@@ -145,9 +144,9 @@ class AndroidRecorderEngine(private val context: Context) : NativeRecorderEngine
         try {
             recorder?.resume()
             startAmplitudePolling(currentSessionId)
-            _events.tryEmit(NativeRecorderEvent.Resumed)
+            events.tryEmit(NativeRecorderEvent.Resumed)
         } catch (e: Exception) {
-            _events.tryEmit(
+            events.tryEmit(
                 NativeRecorderEvent.Error(
                     currentSessionId,
                     RecorderError.Unknown(e.message ?: "Resume failed")
@@ -165,10 +164,10 @@ class AndroidRecorderEngine(private val context: Context) : NativeRecorderEngine
         try {
             recorder?.apply { stop(); release() }
             recorder = null
-            _events.tryEmit(NativeRecorderEvent.Stopped)
+            events.tryEmit(NativeRecorderEvent.Stopped)
         } catch (e: Exception) {
             silentlyReleaseRecorder()
-            _events.tryEmit(
+            events.tryEmit(
                 NativeRecorderEvent.Error(
                     currentSessionId,
                     RecorderError.IoError(e.message ?: "Stop failed")
@@ -186,7 +185,7 @@ class AndroidRecorderEngine(private val context: Context) : NativeRecorderEngine
         if (path != null) {
             runCatching { File(path).delete() }
         }
-        _events.tryEmit(NativeRecorderEvent.Cancelled)
+        events.tryEmit(NativeRecorderEvent.Cancelled)
     }
 
     private fun handleRelease() {
@@ -209,7 +208,7 @@ class AndroidRecorderEngine(private val context: Context) : NativeRecorderEngine
                 delay(100L)
                 val raw = recorder?.maxAmplitude ?: 0
                 val normalised = (raw / 32_768f).coerceIn(0f, 1f)
-                _events.tryEmit(
+                events.tryEmit(
                     NativeRecorderEvent.AmplitudeSnapshot(
                         sessionId = sessionId,
                         amplitude = normalised

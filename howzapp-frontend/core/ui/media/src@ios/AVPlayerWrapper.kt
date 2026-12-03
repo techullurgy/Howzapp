@@ -11,7 +11,6 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import platform.AVFAudio.*
 import platform.AVFoundation.*
 import platform.CoreMedia.*
@@ -33,11 +32,11 @@ class AVPlayerWrapper(
         muted = config.startMuted
     }
 
-    private val _events = MutableSharedFlow<NativePlayerEvent>(
+    override val events: SharedFlow<NativePlayerEvent>
+        field = MutableSharedFlow<NativePlayerEvent>(
         extraBufferCapacity = 32,
         onBufferOverflow = BufferOverflow.DROP_OLDEST
     )
-    override val events: SharedFlow<NativePlayerEvent> = _events.asSharedFlow()
 
     override val currentPositionMs: Long
         get() = nativePlayer.currentTime().toMillis()
@@ -66,7 +65,7 @@ class AVPlayerWrapper(
 //            val gen = activeGenerationId.load()
 //            if (gen >= 0) {
 //                emitStateIfChanged()
-//                _events.tryEmit(NativePlayerEvent.PositionChanged(gen, currentPositionMs, bufferedPositionMs))
+//                events.tryEmit(NativePlayerEvent.PositionChanged(gen, currentPositionMs, bufferedPositionMs))
 //            }
 //        }
 //    }
@@ -150,7 +149,7 @@ class AVPlayerWrapper(
         }
 
         val asset = runCatching { assetProvider.createAsset(command.request) }.getOrElse { throwable ->
-            _events.tryEmit(
+            events.tryEmit(
                 NativePlayerEvent.Error(
                     generationId = command.generationId,
                     error = PlayerError.Unknown(throwable.message ?: "Failed to create asset")
@@ -228,7 +227,7 @@ class AVPlayerWrapper(
         if (itemStatus == AVPlayerItemStatusFailed) {
             stateWatcherJob?.cancel()
             val msg = item?.error?.localizedDescription ?: "AVPlayer playback failed"
-            _events.tryEmit(NativePlayerEvent.Error(generationId = gen, error = PlayerError.Unknown(msg)))
+            events.tryEmit(NativePlayerEvent.Error(generationId = gen, error = PlayerError.Unknown(msg)))
             return
         }
 
@@ -256,7 +255,7 @@ class AVPlayerWrapper(
 
         if (snapshot != lastSnapshot) {
             lastSnapshot = snapshot
-            _events.tryEmit(snapshot)
+            events.tryEmit(snapshot)
         }
     }
 

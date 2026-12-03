@@ -2,6 +2,12 @@
 
 package com.techullurgy.howzapp.feature.chats.data.repos.impl
 
+import com.techullurgy.howzapp.feature.chats.db.dao.PendingMessageReactionDao
+import com.techullurgy.howzapp.feature.chats.domain.api.models.PendingMessageReaction
+import com.techullurgy.howzapp.feature.chats.domain.api.models.content.MessageReaction
+import com.techullurgy.howzapp.feature.chats.data.mappers.toMessageReactionsStored
+import com.techullurgy.howzapp.feature.chats.data.mappers.toPendingMessageReaction
+import com.techullurgy.howzapp.feature.chats.data.mappers.toPendingMessageReactionEntity
 import androidx.paging.PagingSource
 import com.techullurgy.howzapp.core.database.Database
 import com.techullurgy.howzapp.feature.chats.data.mappers.toConversation
@@ -55,6 +61,7 @@ internal class ConversationLocalRepositoryImpl(
     @Provided private val outboxDao: ConversationMessageOutboxDao,
     @Provided private val uploadsDao: MessageUploadsDao,
     @Provided private val acksDao: PendingMessageAcksDao,
+    @Provided private val reactionsDao: PendingMessageReactionDao,
     @Provided private val database: Database,
 ) : ConversationLocalRepository {
     override suspend fun saveConversation(conversation: Conversation) {
@@ -231,6 +238,27 @@ internal class ConversationLocalRepositoryImpl(
         messageId: String,
         ack: MessageAcks
     ): Boolean = acksDao.exists(conversationId, messageId, ack.toMessageAcksStored())
+
+    // --- Reactions ---
+
+    override suspend fun updateMessageReactions(
+        conversationId: String,
+        messageId: String,
+        reactions: List<MessageReaction>
+    ): Boolean = messageDao.updateReactions(conversationId, messageId, reactions.toMessageReactionsStored()) > 0
+
+    override fun observeIncompletePendingReactions(): Flow<List<PendingMessageReaction>> =
+        reactionsDao.observeIncomplete()
+            .map { reactions -> reactions.map { it.toPendingMessageReaction() } }
+            .distinctUntilChanged()
+
+    override suspend fun savePendingReaction(reaction: PendingMessageReaction) {
+        reactionsDao.upsert(reaction.toPendingMessageReactionEntity())
+    }
+
+    override suspend fun markPendingReactionDone(id: String) {
+        reactionsDao.markDone(id)
+    }
 
     override suspend fun deleteFailedOutboxEntry(outboxId: String): Boolean {
         return outboxDao.deleteFailedOrCancelled(outboxId) > 0

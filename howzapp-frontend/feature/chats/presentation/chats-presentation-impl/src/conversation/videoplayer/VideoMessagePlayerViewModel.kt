@@ -13,7 +13,6 @@ import com.techullurgy.howzapp.feature.chats.domain.api.usecases.ObserveMediaDow
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.ObtainVideoMessageUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -41,8 +40,8 @@ internal class VideoMessagePlayerViewModel(
     private val playerFactory: () -> MediaPlayerWrapper = ::createVideoPlayer,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow<VideoPlayerUiState>(VideoPlayerUiState.Loading)
-    val state: StateFlow<VideoPlayerUiState> = _state.asStateFlow()
+    val state: StateFlow<VideoPlayerUiState>
+        field = MutableStateFlow<VideoPlayerUiState>(VideoPlayerUiState.Loading)
 
     /** The player, or null while loading and where video cannot be played. */
     var player: MediaPlayerWrapper? = null
@@ -59,7 +58,7 @@ internal class VideoMessagePlayerViewModel(
     private suspend fun open() {
         val video = obtainVideoMessageUseCase(conversationId, messageId)
         if (video == null) {
-            _state.value = VideoPlayerUiState.NotFound
+            state.value = VideoPlayerUiState.NotFound
             return
         }
         media = video.media
@@ -67,7 +66,7 @@ internal class VideoMessagePlayerViewModel(
         request = resolveVideoSource(video.media, status)
         player = runCatching(playerFactory).getOrNull()
 
-        _state.value = VideoPlayerUiState.Ready(
+        state.value = VideoPlayerUiState.Ready(
             media = video.media,
             caption = video.caption,
             durationSeconds = video.durationSeconds,
@@ -97,7 +96,7 @@ internal class VideoMessagePlayerViewModel(
         if (request?.isOnDevice == true && !fellBackToUrl) {
             fellBackToUrl = true
             request = MediaRequest.Video(media.url)
-            (_state.value as? VideoPlayerUiState.Ready)?.let { _state.value = it.copy(playsFromDevice = false) }
+            (state.value as? VideoPlayerUiState.Ready)?.let { state.value = it.copy(playsFromDevice = false) }
             load()
         }
     }

@@ -16,4 +16,5 @@ dependencies:
   - ../root/root-di
   - ../root/root-navigation
   - ../feature/chats/presentation/chats-presentation-api
+  - ../feature/status/presentation/status-presentation-api
   - $libs.kotlinx.coroutines.core

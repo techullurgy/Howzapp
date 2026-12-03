@@ -18,5 +18,6 @@ dependencies:
   - ../../feature/status/domain/status-domain-api
   - ../root-database
   - ../../base/network
+  - ../../base/base-session
   - ../../infra/sync/sync-impl
   - $libs.kotlinx.coroutines.core

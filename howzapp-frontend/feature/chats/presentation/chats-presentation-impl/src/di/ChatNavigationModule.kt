@@ -1,5 +1,6 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl.di
 
+import com.techullurgy.howzapp.core.navigation.TopLevelDestination
 import com.techullurgy.howzapp.feature.chats.presentation.api.ChatRoute
 import com.techullurgy.howzapp.feature.chats.presentation.api.screens.IConversationListScreen
 import com.techullurgy.howzapp.feature.chats.presentation.api.screens.IConversationScreen
@@ -13,7 +14,8 @@ import org.koin.dsl.navigation3.navigation
 
 @OptIn(KoinExperimentalAPI::class)
 val chatNavigationModule = module {
-    navigation<ChatRoute.ConversationListRoute> {
+    // The Chats tab.
+    navigation<ChatRoute.ConversationListRoute>(metadata = TopLevelDestination.applyAsDestination()) {
         val navigator = koinInject<Navigator<AppNavKey>>()
         get<IConversationListScreen>().invoke(
             onOpenConversation = { navigator.navigate(ChatRoute.ConversationRoute(it)) }

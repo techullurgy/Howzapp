@@ -1,5 +1,6 @@
 package com.techullurgy.howzapp.root.di
 
+import com.techullurgy.howzapp.base.session.di.SessionModule
 import com.techullurgy.howzapp.base.network.di.BaseNetworkModule
 import com.techullurgy.howzapp.feature.chats.di.chatFeatureConfiguration
 import com.techullurgy.howzapp.feature.status.di.statusFeatureConfiguration
@@ -19,6 +20,7 @@ import org.koin.plugin.module.dsl.startKoin
     includes = [
         MainDatabaseModule::class,
         BaseNetworkModule::class,
+        SessionModule::class,
         SyncInfraModule::class,
     ]
 )

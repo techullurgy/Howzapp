@@ -14,6 +14,9 @@ internal object ConversationApiRoutes {
     /** POST MessageAckRequest → empty body */
     const val MESSAGE_ACK = "/api/v1/conversations/messages/acks"
 
+    /** POST MessageReactionRequest → empty body */
+    const val MESSAGE_REACTION = "/api/v1/conversations/messages/reactions"
+
     /** POST (no body) → SyncHandshakeResponse */
     const val SYNC_HANDSHAKE = "/api/v1/sync/handshake"
 

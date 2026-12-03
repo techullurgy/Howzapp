@@ -1,5 +1,6 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl.conversation
 
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -63,9 +64,13 @@ private fun ConversationScreen(
         }
     }
 
+    // Gives each component its own saved state (see ConversationComponentScope).
+    val componentStates = rememberSaveableStateHolder()
+
     UnboundKoinScope(scope = scopeHolder.scope) {
         CompositionLocalProvider(
             LocalConversationViewModelStoreProvider provides storeProvider,
+            LocalConversationSaveableStateHolder provides componentStates,
         ) {
             AppScaffold(
                 topBar = { ConversationTopBar(conversationId) },

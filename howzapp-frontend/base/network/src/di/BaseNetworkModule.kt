@@ -2,6 +2,7 @@
 
 package com.techullurgy.howzapp.base.network.di
 
+import com.techullurgy.howzapp.base.network.system.SystemNetworkModule
 import com.techullurgy.howzapp.base.network.websockets.KtorWebSocketManager
 import com.techullurgy.howzapp.common.json.HttpJson
 import com.techullurgy.howzapp.common.websocket.ClientToServer
@@ -21,7 +22,7 @@ import org.koin.core.annotation.Module
 import org.koin.core.annotation.Named
 import org.koin.core.annotation.Singleton
 
-@Module(includes = [HttpClientModule::class, SafeNetworkRequestModule::class])
+@Module(includes = [HttpClientModule::class, SafeNetworkRequestModule::class, SystemNetworkModule::class])
 @ComponentScan("com.techullurgy.howzapp.base.network")
 class BaseNetworkModule {
 

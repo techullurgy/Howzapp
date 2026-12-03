@@ -3,9 +3,8 @@ package com.techullurgy.howzapp.root.database
 import androidx.room3.withReadTransaction
 import androidx.room3.withWriteTransaction
 import com.techullurgy.howzapp.core.database.Database
-import org.koin.core.annotation.Singleton
 
-@Singleton(binds = [Database::class])
+/** Room transactions behind [Database]; provided by `MainDatabaseModule`. */
 internal class HowzappDatabaseImpl internal constructor(
     private val howzappRoomDatabase: HowzappRoomDatabase
 ): Database {

@@ -18,7 +18,6 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import platform.AVFAudio.*
@@ -55,11 +54,11 @@ class IosRecorderEngine : NativeRecorderEngine {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    private val _events = MutableSharedFlow<NativeRecorderEvent>(
+    override val events: SharedFlow<NativeRecorderEvent>
+        field = MutableSharedFlow<NativeRecorderEvent>(
         extraBufferCapacity = 32,
         onBufferOverflow = BufferOverflow.DROP_OLDEST
     )
-    override val events: SharedFlow<NativeRecorderEvent> = _events.asSharedFlow()
 
     private var recorder: AVAudioRecorder? = null
     private var amplitudeJob: Job? = null
@@ -108,7 +107,7 @@ class IosRecorderEngine : NativeRecorderEngine {
                 val r = AVAudioRecorder(uRL = url, settings = settings, error = errorPtr.ptr)
                 val err = errorPtr.value
                 if (err != null) {
-                    _events.tryEmit(
+                    events.tryEmit(
                         NativeRecorderEvent.Error(
                             command.sessionId,
                             RecorderError.SetupFailed(err.localizedDescription)
@@ -122,7 +121,7 @@ class IosRecorderEngine : NativeRecorderEngine {
             newRecorder.meteringEnabled = true
 
             if (!newRecorder.prepareToRecord()) {
-                _events.tryEmit(
+                events.tryEmit(
                     NativeRecorderEvent.Error(
                         command.sessionId,
                         RecorderError.SetupFailed("AVAudioRecorder.prepareToRecord() failed")
@@ -132,7 +131,7 @@ class IosRecorderEngine : NativeRecorderEngine {
             }
 
             if (!newRecorder.record()) {
-                _events.tryEmit(
+                events.tryEmit(
                     NativeRecorderEvent.Error(
                         command.sessionId,
                         RecorderError.SetupFailed("AVAudioRecorder.record() failed — check microphone permission")
@@ -142,7 +141,7 @@ class IosRecorderEngine : NativeRecorderEngine {
             }
 
             recorder = newRecorder
-            _events.tryEmit(
+            events.tryEmit(
                 NativeRecorderEvent.Started(
                     sessionId = command.sessionId,
                     outputFilePath = command.outputFilePath
@@ -153,7 +152,7 @@ class IosRecorderEngine : NativeRecorderEngine {
 
         } catch (e: Exception) {
             silentlyReleaseRecorder()
-            _events.tryEmit(
+            events.tryEmit(
                 NativeRecorderEvent.Error(
                     command.sessionId,
                     RecorderError.SetupFailed(e.message ?: "Unknown setup error")
@@ -167,13 +166,13 @@ class IosRecorderEngine : NativeRecorderEngine {
         recorder?.pause()
         amplitudeJob?.cancel()
         amplitudeJob = null
-        _events.tryEmit(NativeRecorderEvent.Paused)
+        events.tryEmit(NativeRecorderEvent.Paused)
     }
 
     private fun handleResume() {
         recorder?.record()
         startAmplitudePolling(currentSessionId)
-        _events.tryEmit(NativeRecorderEvent.Resumed)
+        events.tryEmit(NativeRecorderEvent.Resumed)
     }
 
     /**
@@ -185,7 +184,7 @@ class IosRecorderEngine : NativeRecorderEngine {
         recorder?.stop()
         recorder = null
         deactivateAudioSession()
-        _events.tryEmit(NativeRecorderEvent.Stopped)
+        events.tryEmit(NativeRecorderEvent.Stopped)
     }
 
     private fun handleCancel() {
@@ -194,7 +193,7 @@ class IosRecorderEngine : NativeRecorderEngine {
         recorder?.deleteRecording()   // AVAudioRecorder deletes the output file
         recorder = null
         deactivateAudioSession()
-        _events.tryEmit(NativeRecorderEvent.Cancelled)
+        events.tryEmit(NativeRecorderEvent.Cancelled)
     }
 
     private fun handleRelease() {
@@ -220,7 +219,7 @@ class IosRecorderEngine : NativeRecorderEngine {
                 // 10^(0/20) = 1.0  (max signal)
                 // 10^(-160/20) ≈ 0  (silence)
                 val normalised = 10f.pow(db / 20f).coerceIn(0f, 1f)
-                _events.tryEmit(
+                events.tryEmit(
                     NativeRecorderEvent.AmplitudeSnapshot(
                         sessionId = sessionId,
                         amplitude = normalised

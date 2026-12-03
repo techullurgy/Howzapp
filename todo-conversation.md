@@ -19,6 +19,10 @@ The client follows the `howzapp-common` DTOs; the backend still has its own shap
       discriminator `type`: `chat.sync_trigger`, `chat.message_updated`,
       `chat.delivery_receipt_required`, `chat.read_receipt_required` (timestamps in epoch ms).
       The backend's `processIncomingFrame` is still empty.
+- [ ] **Reactions** — client sends `POST /api/v1/conversations/messages/reactions` with `MessageReactionRequest(conversationId,
+      messageId, emoji?)` (null = remove; one reaction per user). Backend has `Add/RemoveReactionForMessageUseCase` and
+      `MessageReactionType` (Like/Unlike/Love) but no route; it must map the emoji, and push the change to the other
+      participants (it already queues a `MESSAGE_UPDATE` inbox action, which the client re-fetches).
 - [ ] **Presence** — client calls `POST /presence/query` (`PresenceQueryRequest` → `PresenceQueryResponse`,
       route in `feature/users/users-data/src/remote/PresenceApi.kt`).
   - [ ] Gateway must route `/presence/query` to user-service (no service prefix in the path).
@@ -36,10 +40,19 @@ The client follows the `howzapp-common` DTOs; the backend still has its own shap
 
 - [ ] HTTP client base URL (relative routes don't resolve today; also affects `/signing-url`).
 - [ ] Token loading/refresh in `base/network/src/http/AuthConfigurer.kt` (`TODO()`).
-- [ ] A `UserSessionPreferences` implementation (none exists; `SyncManagerImpl` depends on it).
+- [x] `UserSessionPreferences`: `DataStoreUserSessionPreferences` in `base/base-session` (Preferences DataStore 1.3.0;
+      Android `files/datastore/`, desktop `~/.howzapp/`, iOS Documents; file `session.preferences_pb`), included in `RootDiModule`.
+  - [ ] Nothing writes it yet: the sign-in flow must call `setAuthInfo(...)`, and `AuthConfigurer` should read tokens from it.
+  - [ ] Tokens are stored unencrypted; move them to the Android Keystore / iOS Keychain (or encrypt the file) before release.
+- [x] `SystemNetworkObserver` (online/offline for sync): `base/network` `SystemNetworkModule` — Android `ConnectivityManager`
+      default-network callback (internet + validated; `ACCESS_NETWORK_STATE` in the manifest), iOS `NWPathMonitor`, desktop polls
+      network interfaces every 5 s (`PollingSystemNetworkObserver`). Android/iOS actuals are compiled only: verify on devices
+      (airplane mode, Wi-Fi ↔ mobile, captive portal).
 - [ ] WebSocket URL in `infra/sync/sync-impl/src/SyncManagerImpl.kt` (`"ws://...."` placeholder).
-- [ ] Make `ChatRoute.ConversationListRoute` reachable (add it to the navigation `PolymorphicModuleInstaller`, e.g. as the start route / a tab); the list screen and its tap → `ConversationRoute` navigation are built. Also navigation into `IConversationScreen` and include `chatFeatureConfiguration` where the app starts Koin
-      (it already includes the users domain/data modules).
+- [x] Bottom tabs wired (`shared/App.kt`): Chats → `ChatRoute.ConversationListRoute` (start), Status →
+      `StatusRoute.StatusEntryListRoute`, Calls → `CallsRoute` placeholder in `root-navigation`. Tab entries carry
+      `TopLevelDestination.applyAsDestination()`; `ChatRoute`/`StatusRoute` are registered for back-stack saving.
+      `chatFeatureConfiguration` is already included by `initKoin`.
 - [ ] Something must populate conversations and users locally (conversation list / contacts feature),
       including the signed-in user's `OWNER` row — "You" vs others depends on it.
 - [ ] Room schema is still version 1 with no migrations; wipe dev databases after the recent schema
@@ -75,6 +88,10 @@ The client follows the `howzapp-common` DTOs; the backend still has its own shap
       player instance is owned by the route's ViewModel (not by `remember`), so changing scene full ↔ mini keeps playing without a restart.
 
 - [ ] Video player: verify on device (stream, play downloaded file, fallback from a broken file, download from the player and from the bubble); desktop has no video playback; no landscape/fullscreen handling, speed or gestures yet.
+
+- [ ] Reactions: a sync that lands before the server confirmed a like overwrites the message row and briefly hides it
+      (until the confirmed message arrives); no "who reacted" sheet, no reaction picker (only double-tap ❤️), and the badge
+      does not mark the user's own reaction. A failed send is retried only after the next reconnect.
 
 ## 4. Tests still missing
 

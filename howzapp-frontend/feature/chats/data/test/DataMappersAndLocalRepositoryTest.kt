@@ -218,6 +218,7 @@ class DataMappersAndLocalRepositoryTest {
             outboxDao = outboxDao,
             uploadsDao = uploadsDao,
             acksDao = mock<PendingMessageAcksDao>(),
+            reactionsDao = mock(),
             database = PassThroughDatabase
         )
 
@@ -258,7 +259,7 @@ class DataMappersAndLocalRepositoryTest {
             everySuspend { markReadUpTo(any(), any()) } calls { updates++; 2 }
         }
         val local = ConversationLocalRepositoryImpl(
-            mock(), messageDao, mock(), mock(), mock(), PassThroughDatabase
+            mock(), messageDao, mock(), mock(), mock(), mock(), PassThroughDatabase
         )
 
         assertEquals(listOf(4L, 5L), local.markMessagesAsRead("conv_1", 5).map { it.seqNo })

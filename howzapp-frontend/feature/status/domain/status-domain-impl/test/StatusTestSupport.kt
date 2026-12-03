@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.TestCoroutineScheduler
@@ -184,13 +183,13 @@ internal class FakeStatusRepository : StatusRepository {
 internal class FakeStatusSyncManager(
     initial: AppConnectionState = AppConnectionState.Connected,
 ) : StatusSyncManager {
-    private val _connection = MutableStateFlow(initial)
-    override val connectionState: StateFlow<AppConnectionState> = _connection.asStateFlow()
+    override val connectionState: StateFlow<AppConnectionState>
+        field = MutableStateFlow(initial)
 
-    private val _events = MutableSharedFlow<StatusEvent.Incoming>(extraBufferCapacity = 16)
-    override val events: Flow<StatusEvent.Incoming> = _events
+    override val events: Flow<StatusEvent.Incoming>
+        field = MutableSharedFlow<StatusEvent.Incoming>(extraBufferCapacity = 16)
 
-    fun setConnection(state: AppConnectionState) { _connection.value = state }
+    fun setConnection(state: AppConnectionState) { connectionState.value = state }
 
-    fun emit(event: StatusEvent.Incoming) { _events.tryEmit(event) }
+    fun emit(event: StatusEvent.Incoming) { events.tryEmit(event) }
 }

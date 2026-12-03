@@ -1,5 +1,8 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.input
 
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,7 +45,8 @@ import com.techullurgy.howzapp.feature.chats.presentation.impl.preview.ChatPrevi
 @Composable
 internal fun ChatInputBar(
     state: ChatInputUiState,
-    onDraftChanged: (String) -> Unit,
+    /** The draft's text, owned by the caller's ViewModel; the text field edits it directly. */
+    draft: TextFieldState,
     onSendText: () -> Unit,
     onPickImages: () -> Unit,
     onPickDocument: () -> Unit,
@@ -104,19 +108,18 @@ internal fun ChatInputBar(
                 IconAction(attach, "Attach") { showAttachMenu = !showAttachMenu }
 
                 BasicTextField(
-                    value = state.draftText,
-                    onValueChange = onDraftChanged,
+                    state = draft,
                     textStyle = TextStyle(color = colors.contentColor, fontSize = 16.sp),
                     cursorBrush = SolidColor(colors.contentColor),
-                    maxLines = 5,
-                    decorationBox = { inner ->
+                    lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 5),
+                    decorator = { inner ->
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(20.dp))
                                 .background(colors.backgroundColor)
                                 .padding(horizontal = 12.dp, vertical = 10.dp)
                         ) {
-                            if (state.draftText.isEmpty()) {
+                            if (draft.text.isEmpty()) {
                                 AppText(
                                     text = if (state.replyTo != null) "Reply" else "Message",
                                     style = TextStyle(color = colors.messageCardOtherMutedContentColor, fontSize = 16.sp)
@@ -140,23 +143,29 @@ internal fun ChatInputBar(
     }
 }
 
-private class ChatInputPreviewProvider : PreviewParameterProvider<ChatInputUiState> {
+private data class ChatInputPreviewState(val draft: String, val state: ChatInputUiState)
+
+private class ChatInputPreviewProvider : PreviewParameterProvider<ChatInputPreviewState> {
     override val values = sequenceOf(
-        ChatInputUiState(),
-        ChatInputUiState(draftText = "Typing a message…"),
-        ChatInputUiState(draftText = "Replying to this", replyTo = ChatPreview.message(TextMessage(ChatPreview.longText))),
-        ChatInputUiState(draftText = "Sending…", isSending = true),
-        ChatInputUiState(draftText = "Could not send", error = "The message could not be queued."),
+        ChatInputPreviewState("", ChatInputUiState()),
+        ChatInputPreviewState("Typing a message…", ChatInputUiState(hasDraftText = true)),
+        ChatInputPreviewState(
+            "Replying to this",
+            ChatInputUiState(hasDraftText = true, replyTo = ChatPreview.message(TextMessage(ChatPreview.longText)))
+        ),
+        ChatInputPreviewState("Sending…", ChatInputUiState(hasDraftText = true, isSending = true)),
+        ChatInputPreviewState("Could not send", ChatInputUiState(hasDraftText = true, error = "The message could not be queued.")),
     )
 }
 
 @Preview
 @Composable
-private fun ChatInputBarPreview(@PreviewParameter(ChatInputPreviewProvider::class) state: ChatInputUiState) {
+private fun ChatInputBarPreview(@PreviewParameter(ChatInputPreviewProvider::class) preview: ChatInputPreviewState) {
     AppPreview {
         ChatInputBar(
-            state = state,
-            onDraftChanged = {},
+            state = preview.state,
+            // Previews only: in the app the draft comes from ChatInputViewModel.
+            draft = rememberTextFieldState(preview.draft),
             onSendText = {},
             onPickImages = {},
             onPickDocument = {},

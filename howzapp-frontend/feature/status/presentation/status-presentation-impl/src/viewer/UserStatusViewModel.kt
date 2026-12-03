@@ -55,8 +55,8 @@ internal class UserStatusViewModel(
     private var isActive = false
     private var needsStart = true
 
-    private val _events = Channel<UserStatusEvent>(Channel.BUFFERED)
-    val events: Flow<UserStatusEvent> = _events.receiveAsFlow()
+    private val eventsChannel = Channel<UserStatusEvent>(Channel.BUFFERED)
+    val events: Flow<UserStatusEvent> = eventsChannel.receiveAsFlow()
 
     val state: StateFlow<UserStatusUiState> = combine(
         user,
@@ -86,7 +86,7 @@ internal class UserStatusViewModel(
         isActive = true
         needsStart = true
         statuses.value?.let { positionAtStart(it) }
-        if (loaded.value && statuses.value == null) _events.trySend(UserStatusEvent.NextUser)
+        if (loaded.value && statuses.value == null) eventsChannel.trySend(UserStatusEvent.NextUser)
     }
 
     fun onDeactivated() {
@@ -99,7 +99,7 @@ internal class UserStatusViewModel(
         val index = items.indexOfFirst { it.id == currentItemId.value }
         if (index < 0) return
         if (index < items.lastIndex) currentItemId.value = items[index + 1].id
-        else _events.trySend(UserStatusEvent.NextUser)
+        else eventsChannel.trySend(UserStatusEvent.NextUser)
     }
 
     /** Tap on the left: the previous status, or the previous user before the first one. */
@@ -108,7 +108,7 @@ internal class UserStatusViewModel(
         val index = items.indexOfFirst { it.id == currentItemId.value }
         if (index < 0) return
         if (index > 0) currentItemId.value = items[index - 1].id
-        else _events.trySend(UserStatusEvent.PreviousUser)
+        else eventsChannel.trySend(UserStatusEvent.PreviousUser)
     }
 
     /** Plays the showing status again from its start (there is no previous user to go to). */
@@ -123,7 +123,7 @@ internal class UserStatusViewModel(
 
         if (updated == null) {
             currentItemId.value = null
-            if (isActive) _events.trySend(UserStatusEvent.NextUser)
+            if (isActive) eventsChannel.trySend(UserStatusEvent.NextUser)
             return
         }
 

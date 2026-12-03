@@ -14,7 +14,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -41,11 +40,11 @@ internal class DownloadManagerFileDownloader(
 
     private val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
     private val mutex = Mutex()
-    private val _updates = MutableSharedFlow<DownloadUpdate>(extraBufferCapacity = 64)
     private var poller: Job? = null
 
     override val isSupported: Boolean = true
-    override val updates: Flow<DownloadUpdate> = _updates.asSharedFlow()
+    override val updates: Flow<DownloadUpdate>
+        field = MutableSharedFlow<DownloadUpdate>(extraBufferCapacity = 64)
 
     init {
         ContextCompat.registerReceiver(
@@ -67,11 +66,11 @@ internal class DownloadManagerFileDownloader(
                 val platformId = try {
                     manager.enqueue(request.toPlatformRequest())
                 } catch (e: Exception) {
-                    _updates.tryEmit(DownloadUpdate(request.id, e.toFailure()))
+                    updates.tryEmit(DownloadUpdate(request.id, e.toFailure()))
                     return@withLock
                 }
                 registry.put(request.id, DownloadRegistry.Entry(platformId, request.relativePath))
-                _updates.tryEmit(DownloadUpdate(request.id, DownloadState.Queued))
+                updates.tryEmit(DownloadUpdate(request.id, DownloadState.Queued))
             }
             startPolling()
         }
@@ -82,7 +81,7 @@ internal class DownloadManagerFileDownloader(
             mutex.withLock {
                 val entry = registry.remove(id) ?: return@withLock
                 manager.remove(entry.platformId) // also deletes the partial file
-                _updates.tryEmit(DownloadUpdate(id, DownloadState.Cancelled))
+                updates.tryEmit(DownloadUpdate(id, DownloadState.Cancelled))
             }
         }
     }
@@ -162,9 +161,9 @@ internal class DownloadManagerFileDownloader(
         }.filter { update ->
             // While polling only changes are worth reporting; reconcile reports everything.
             !emit || update.state.isFinished || lastReported[update.id] != update.state
-        }.also { updates ->
-            updates.forEach { lastReported[it.id] = it.state }
-            if (emit) updates.forEach { _updates.tryEmit(it) }
+        }.also { changed ->
+            changed.forEach { lastReported[it.id] = it.state }
+            if (emit) changed.forEach { updates.tryEmit(it) }
         }
     }
 

@@ -44,6 +44,33 @@ external dependencies, tests). Existing: `feature-conversation.md`, `feature-sta
 - When you add or change a component, add/update its preview states in the same change.
 
 
+## Kotlin style
+
+- No `_name` backing properties. Expose mutable state through an **explicit backing field** (stable in Kotlin 2.4, no flag):
+  ```kotlin
+  val state: StateFlow<UiState>
+      field = MutableStateFlow(UiState())
+  ```
+  Inside the class `state` is the `MutableStateFlow` (`state.value = …`, `state.update { … }`, `events.tryEmit(…)`); outside it is
+  the declared read-only type. Works for `override val` too. Watch for locals/lambda parameters with the same name, which now
+  hide the property.
+- Where the field type is not a subtype of the exposed type (a `Channel` exposed as `receiveAsFlow()`), keep a separate private
+  property with a descriptive name (`eventsChannel`), never `_events`. Lazily built values use `by lazy` (e.g. the icons).
+
+## Text fields
+
+- Always use the `TextFieldState` overloads (`BasicTextField(state = …)`, `TextField(state = …)`); never `value` / `onValueChange`.
+- The `TextFieldState` is owned by the component's own ViewModel and saved in its `SavedStateHandle`
+  (`savedStateHandle.saveable(key = …, saver = TextFieldState.Saver) { TextFieldState() }`, `@OptIn(SavedStateHandleSaveableApi::class)`),
+  so it survives configuration changes and process death. The stateless composable takes it as a `TextFieldState` parameter;
+  the ViewModel reads `state.text` and derives UI flags with `snapshotFlow`. `rememberTextFieldState` only in previews/tests.
+  Example: `ChatInputViewModel.draft` → `ChatInputBar(draft = …)`.
+- A ViewModel in a `ViewModelStoreProvider` child scope only gets its `SavedStateHandle` saved, and kept apart from other
+  scopes, if that scope has its own `LocalSavedStateRegistryOwner`: the provider's owners otherwise share the screen's
+  registry, where handles are filed by ViewModel key only (they are then lost on process death, or restored into another
+  scope). Wrap each scoped component in `rememberSaveableStateHolder().SaveableStateProvider(key)` — in chats use
+  `ConversationComponentScope(key)`; lazy list items already get one per item key.
+
 ## Presentation module layout
 
 In `*-presentation-impl`, group by screen/area (one package = one folder, tests mirror it), not by file type: e.g. `conversation.input`,

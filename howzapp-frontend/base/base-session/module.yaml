@@ -5,7 +5,16 @@ product:
 apply:
   - //ktc-templates/base.module-template.yaml
   - //ktc-templates/common.module-template.yaml
+  - //ktc-templates/koin.module-template.yaml
 
 settings:
   android:
     namespace: com.techullurgy.howzapp.base.session
+
+dependencies:
+  - ../../core/session: exported
+  - $libs.androidx.datastore.preferences.core
+  - $libs.kotlinx.coroutines.core
+
+test-dependencies:
+  - $libs.kotlinx.coroutines.test

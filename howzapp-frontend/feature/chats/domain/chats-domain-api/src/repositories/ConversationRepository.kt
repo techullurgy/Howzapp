@@ -1,5 +1,7 @@
 package com.techullurgy.howzapp.feature.chats.domain.api.repositories
 
+import com.techullurgy.howzapp.feature.chats.domain.api.models.PendingMessageReaction
+import com.techullurgy.howzapp.feature.chats.domain.api.models.content.MessageReaction
 import androidx.paging.PagingData
 import com.techullurgy.howzapp.feature.chats.domain.api.models.Conversation
 import com.techullurgy.howzapp.feature.chats.domain.api.models.ConversationMessage
@@ -59,6 +61,14 @@ interface ConversationRepository {
     ): Boolean
 
     suspend fun savePendingMessageAck(pendingMessageAcks: PendingMessageAcks)
+
+    /** Replaces a stored message's reactions; false when the message is not stored. */
+    suspend fun updateMessageReactions(conversationId: String, messageId: String, reactions: List<MessageReaction>): Boolean
+    suspend fun savePendingMessageReaction(reaction: PendingMessageReaction)
+    /** Unsent reaction changes in the order they were made; re-emits after every write. */
+    fun findIncompletedPendingMessageReactions(): Flow<List<PendingMessageReaction>>
+    suspend fun sendPendingMessageReaction(reaction: PendingMessageReaction): Result<Unit>
+    suspend fun markPendingMessageReactionAsComplete(id: String)
     suspend fun obtainLastMessage(conversationId: String): ConversationMessage?
     suspend fun obtainLastMessageSeqNo(conversationId: String): Long?
     /**

@@ -8,7 +8,6 @@ import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.Conv
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.item.MessageItemViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import org.koin.core.annotation.InjectedParam
 import org.koin.core.annotation.KoinViewModel
 import org.koin.core.annotation.Scope
@@ -36,8 +35,8 @@ internal class VideoMessageViewModel(
     @InjectedParam private val messageId: String,
 ) : ViewModel(), MessageItemViewModel<VideoMessageUiState, VideoMessageEvent> {
 
-    private val _state = MutableStateFlow(VideoMessageUiState(canOpen = !messageId.startsWith(OUTBOX_ID_PREFIX)))
-    override val state: StateFlow<VideoMessageUiState> = _state.asStateFlow()
+    override val state: StateFlow<VideoMessageUiState>
+        field = MutableStateFlow(VideoMessageUiState(canOpen = !messageId.startsWith(OUTBOX_ID_PREFIX)))
 
     override fun onEvent(event: VideoMessageEvent) {
         when (event) {

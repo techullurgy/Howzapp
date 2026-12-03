@@ -1,5 +1,11 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.input
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
+import androidx.lifecycle.viewmodel.compose.saveable
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -26,28 +32,37 @@ import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.mode
 /**
  * The composer: draft text, reply target and sending. Each send queues an outbox entry; the
  * draft and reply are cleared only once that succeeded, so nothing typed is lost on failure.
+ *
+ * The draft is a [TextFieldState] owned here and kept in the [SavedStateHandle], so it survives
+ * configuration changes (with the ViewModel) and process death (through saved state); the text
+ * field edits it directly.
  */
+@OptIn(SavedStateHandleSaveableApi::class)
 @Scope(ConversationScope::class)
 @KoinViewModel
 internal class ChatInputViewModel(
     @Provided private val sendMessageUseCase: SendMessageUseCase,
     private val mediator: ConversationMediator,
     @InjectedParam private val conversationId: String,
+    savedStateHandle: SavedStateHandle,
     private val resolveFile: (String) -> PlatformFile = PlatformFileFactory::create,
 ) : ViewModel() {
 
-    private val draftText = MutableStateFlow("")
+    /** The text being typed; the composer's text field is bound to it. */
+    val draft: TextFieldState = savedStateHandle.saveable(key = DRAFT_KEY, saver = TextFieldState.Saver) { TextFieldState() }
+
+    private val hasDraftText = snapshotFlow { draft.text.isNotBlank() }
     private val error = MutableStateFlow<String?>(null)
     private val isSending = MutableStateFlow(false)
 
     val state: StateFlow<ChatInputUiState> = combine(
-        draftText,
+        hasDraftText,
         mediator.replyToMessage,
         error,
         isSending
-    ) { draft, replyTo, error, sending ->
+    ) { hasText, replyTo, error, sending ->
         ChatInputUiState(
-            draftText = draft,
+            hasDraftText = hasText,
             replyTo = replyTo,
             error = error,
             isSending = sending
@@ -57,10 +72,6 @@ internal class ChatInputViewModel(
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = ChatInputUiState()
     )
-
-    fun onDraftChanged(text: String) {
-        draftText.value = text
-    }
 
     fun onClearReply() {
         mediator.clearReplyTarget()
@@ -77,14 +88,14 @@ internal class ChatInputViewModel(
     }
 
     fun onSendText() {
-        val text = draftText.value
+        val text = draft.text.toString()
         if (text.isBlank()) return
         send(clearDraft = true) { replyTo -> MessageDraft.Text(text, replyTo) }
     }
 
     fun onImagesPicked(files: List<PlatformFile>) {
         if (files.isEmpty()) return
-        val caption = draftText.value
+        val caption = draft.text.toString()
         send(clearDraft = true) { replyTo ->
             MessageDraft.Images(
                 images = files.map { it.toLocalMedia(mimeType = "image/*") },
@@ -120,15 +131,15 @@ internal class ChatInputViewModel(
         error.value = message
     }
 
-    private fun send(clearDraft: Boolean, draft: suspend (replyTo: String?) -> MessageDraft) {
+    private fun send(clearDraft: Boolean, buildDraft: suspend (replyTo: String?) -> MessageDraft) {
         if (isSending.value) return
         isSending.value = true
         val replyTo = mediator.replyToMessage.value
 
         viewModelScope.launch {
             try {
-                sendMessageUseCase(conversationId, draft(replyTo?.id))
-                if (clearDraft) draftText.value = ""
+                sendMessageUseCase(conversationId, buildDraft(replyTo?.id))
+                if (clearDraft) draft.clearText()
                 if (replyTo != null) mediator.clearReplyTarget()
                 error.value = null
             } catch (e: CancellationException) {
@@ -150,10 +161,13 @@ internal class ChatInputViewModel(
 
 @Immutable
 internal data class ChatInputUiState(
-    val draftText: String = "",
+    /** Whether the draft has non-blank text (the text itself lives in [ChatInputViewModel.draft]). */
+    val hasDraftText: Boolean = false,
     val replyTo: MessageUiItem? = null,
     val error: String? = null,
     val isSending: Boolean = false,
 ) {
-    val canSendText: Boolean get() = draftText.isNotBlank() && !isSending
+    val canSendText: Boolean get() = hasDraftText && !isSending
 }
+
+private const val DRAFT_KEY = "draft"

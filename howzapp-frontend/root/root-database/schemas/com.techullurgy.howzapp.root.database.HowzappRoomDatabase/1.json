@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "449b0ead939dd4104d25d0db84618dce",
+    "identityHash": "7153b353c3b6e70d62ab1833e09040fc",
     "entities": [
       {
         "tableName": "UserEntity",
@@ -512,6 +512,65 @@
         ]
       },
       {
+        "tableName": "PendingMessageReactionEntity",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `conversationId` TEXT NOT NULL, `messageId` TEXT NOT NULL, `emoji` TEXT, `createdAt` INTEGER NOT NULL, `isDone` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "conversationId",
+            "columnName": "conversationId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "messageId",
+            "columnName": "messageId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "emoji",
+            "columnName": "emoji",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isDone",
+            "columnName": "isDone",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_PendingMessageReactionEntity_isDone_createdAt",
+            "unique": false,
+            "columnNames": [
+              "isDone",
+              "createdAt"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_PendingMessageReactionEntity_isDone_createdAt` ON `${TABLE_NAME}` (`isDone`, `createdAt`)"
+          }
+        ]
+      },
+      {
         "tableName": "MessageUploadsEntity",
         "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`uploadId` TEXT NOT NULL, `conversationId` TEXT NOT NULL, `batchId` TEXT NOT NULL, `identifier` TEXT NOT NULL, `status` TEXT, PRIMARY KEY(`uploadId`), FOREIGN KEY(`batchId`) REFERENCES `ConversationMessageOutboxEntity`(`batchId`) ON UPDATE CASCADE ON DELETE CASCADE , FOREIGN KEY(`conversationId`) REFERENCES `ConversationEntity`(`id`) ON UPDATE CASCADE ON DELETE CASCADE )",
         "fields": [
@@ -937,7 +996,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '449b0ead939dd4104d25d0db84618dce')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '7153b353c3b6e70d62ab1833e09040fc')"
     ]
   }
 }

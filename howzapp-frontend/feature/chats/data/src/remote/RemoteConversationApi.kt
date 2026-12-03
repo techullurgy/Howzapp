@@ -2,6 +2,8 @@
 
 package com.techullurgy.howzapp.feature.chats.data.remote
 
+import com.techullurgy.howzapp.common.requests.MessageReactionRequest
+import com.techullurgy.howzapp.feature.chats.domain.api.models.PendingMessageReaction
 import com.techullurgy.howzapp.common.requests.MessageAckRequest
 import com.techullurgy.howzapp.common.requests.MessageAckTypeDto
 import com.techullurgy.howzapp.common.requests.MessageHistoryRequest
@@ -30,7 +32,7 @@ import org.koin.core.annotation.Singleton
 /**
  * [ConversationApi] over the app's authenticated [SafeNetworkRequest].
  *
- * Reads retry transient failures (IO errors, 429, 5xx). Writes (send message, acks) do not:
+ * Reads retry transient failures (IO errors, 429, 5xx). Writes (send message, acks, reactions) do not:
  * their callers already retry, and the outbox observer must see a failure to keep ordering.
  */
 @Singleton(binds = [ConversationApi::class])
@@ -99,6 +101,16 @@ internal class RemoteConversationApi(
                 MessageAcks.DeliveryReceipt -> MessageAckTypeDto.DELIVERED
                 MessageAcks.ReadReceipt -> MessageAckTypeDto.READ
             }
+        ),
+        config = WRITE_CONFIG
+    )
+
+    override suspend fun sendMessageReaction(reaction: PendingMessageReaction): Result<Unit> = post(
+        url = ConversationApiRoutes.MESSAGE_REACTION,
+        body = MessageReactionRequest(
+            conversationId = reaction.conversationId,
+            messageId = reaction.messageId,
+            emoji = reaction.emoji
         ),
         config = WRITE_CONFIG
     )

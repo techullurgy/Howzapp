@@ -5,7 +5,6 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCSignatureOverride
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import platform.Foundation.NSError
 import platform.Foundation.NSFileManager
@@ -44,7 +43,6 @@ internal class UrlSessionFileDownloader private constructor(
     private val storage: MediaStorage,
 ) : FileDownloader {
 
-    private val _updates = MutableSharedFlow<DownloadUpdate>(extraBufferCapacity = 64)
     private val defaults = NSUserDefaults.standardUserDefaults
     private var backgroundCompletion: (() -> Unit)? = null
 
@@ -58,7 +56,8 @@ internal class UrlSessionFileDownloader private constructor(
     )
 
     override val isSupported: Boolean = true
-    override val updates: Flow<DownloadUpdate> = _updates.asSharedFlow()
+    override val updates: Flow<DownloadUpdate>
+        field = MutableSharedFlow<DownloadUpdate>(extraBufferCapacity = 64)
 
     override fun enqueue(request: DownloadRequest) {
         val url = NSURL.URLWithString(request.url)
@@ -116,10 +115,10 @@ internal class UrlSessionFileDownloader private constructor(
     }
 
     private fun publish(update: DownloadUpdate) {
-        if (update.state.isFinished && _updates.subscriptionCount.value == 0) {
+        if (update.state.isFinished && updates.subscriptionCount.value == 0) {
             saveOutcome(update)
         } else {
-            _updates.tryEmit(update)
+            updates.tryEmit(update)
         }
     }
 

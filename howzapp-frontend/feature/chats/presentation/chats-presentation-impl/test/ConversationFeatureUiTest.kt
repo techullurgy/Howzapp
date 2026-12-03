@@ -1,5 +1,8 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -163,8 +166,8 @@ class ConversationFeatureUiTest {
         setContent {
             AppTheme {
                 ChatInputBar(
-                    state = ChatInputUiState(draftText = "Hello", replyTo = uiMessage(TextMessage("Original"))),
-                    onDraftChanged = {},
+                    state = ChatInputUiState(hasDraftText = true, replyTo = uiMessage(TextMessage("Original"))),
+                    draft = TextFieldState("Hello"),
                     onSendText = { sent++ },
                     onPickImages = {},
                     onPickDocument = {},
@@ -183,6 +186,32 @@ class ConversationFeatureUiTest {
 
         assertEquals(1, sent)
         assertEquals(1, replyCleared)
+    }
+
+    @Test
+    fun `when the user types then the text goes straight into the draft TextFieldState`() = runComposeUiTest {
+        val draft = TextFieldState()
+        setContent {
+            AppTheme {
+                ChatInputBar(
+                    state = ChatInputUiState(),
+                    draft = draft,
+                    onSendText = {},
+                    onPickImages = {},
+                    onPickDocument = {},
+                    onClearReply = {},
+                    onJumpToReply = {},
+                    onDismissError = {},
+                    onVoiceRecorded = { _, _, _ -> },
+                    onRecordingFailed = {},
+                )
+            }
+        }
+
+        onNodeWithText("Message").performClick()
+        onNode(hasSetTextAction()).performTextInput("Hi there")
+
+        assertEquals("Hi there", draft.text.toString())
     }
 
     @Test

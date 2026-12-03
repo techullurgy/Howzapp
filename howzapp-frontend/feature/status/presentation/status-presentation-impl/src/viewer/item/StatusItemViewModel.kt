@@ -65,16 +65,16 @@ internal class StatusItemViewModel(
     private val sheetVisible = MutableStateFlow(false)
     private val buffering = MutableStateFlow(false)
 
-    private val _progress = MutableStateFlow(0f)
 
     /** 0..1, kept apart from [state] so a progress tick recomposes only the progress bar. */
-    val progress: StateFlow<Float> = _progress
+    val progress: StateFlow<Float>
+        field = MutableStateFlow(0f)
 
     private var elapsed = Duration.ZERO
     private var hasFinished = false
 
-    private val _finished = Channel<Unit>(Channel.CONFLATED)
-    val finished: Flow<Unit> = _finished.receiveAsFlow()
+    private val finishedChannel = Channel<Unit>(Channel.CONFLATED)
+    val finished: Flow<Unit> = finishedChannel.receiveAsFlow()
 
     /** Whether the status is meant to be playing: shown, not held by a finger or the sheet. */
     val isRunning: StateFlow<Boolean> = combine(active, pressed, sheetVisible) { isActive, isPressed, isSheetOpen ->
@@ -146,7 +146,7 @@ internal class StatusItemViewModel(
     fun restart() {
         elapsed = Duration.ZERO
         hasFinished = false
-        _progress.value = 0f
+        progress.value = 0f
     }
 
     private suspend fun tick() {
@@ -157,10 +157,10 @@ internal class StatusItemViewModel(
             delay(TICK)
             elapsed = base + mark.elapsedNow()
             val total = durationMs.milliseconds
-            _progress.value = (elapsed / total).toFloat().coerceIn(0f, 1f)
+            progress.value = (elapsed / total).toFloat().coerceIn(0f, 1f)
             if (elapsed >= total) {
                 hasFinished = true
-                _finished.trySend(Unit)
+                finishedChannel.trySend(Unit)
                 return
             }
         }

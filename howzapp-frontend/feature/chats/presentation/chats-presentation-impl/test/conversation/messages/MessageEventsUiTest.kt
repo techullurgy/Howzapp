@@ -1,8 +1,14 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages
 
+import com.techullurgy.howzapp.feature.chats.domain.api.models.content.MessageReaction
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.item.MESSAGE_REACTIONS_TAG
+import com.techullurgy.howzapp.feature.users.domain.api.models.UserId
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -77,5 +83,47 @@ class MessageEventsUiTest {
             listOf(MessageEvent.LongPressed(message), MessageEvent.ReplyQuoteClicked("m1")),
             events.filter { it !is MessageEvent.Tapped }
         )
+    }
+
+    @Test
+    fun `when a message is double-tapped then a DoubleTapped event is sent`() = runComposeUiTest {
+        val events = mutableListOf<MessageEvent>()
+        setContent {
+            AppTheme {
+                CompositionLocalProvider(LocalMessageEvents provides { events += it }) {
+                    MessagesList(
+                        messages = flowOf(PagingData.from(listOf<ListItem>(ListItem.MessageListItem(message))))
+                            .collectAsLazyPagingItems()
+                    )
+                }
+            }
+        }
+
+        onNodeWithText("Hello there").performTouchInput { doubleClick() }
+        waitForIdle()
+
+        assertEquals(listOf<MessageEvent>(MessageEvent.DoubleTapped(message)), events)
+    }
+
+    @Test
+    fun `when a message has reactions then the badge under it shows them with the total`() = runComposeUiTest {
+        val at = Instant.fromEpochMilliseconds(1_000L)
+        val reacted = message.copy(
+            reactions = listOf(
+                MessageReaction("❤️", UserId("a"), at),
+                MessageReaction("❤️", UserId("b"), at),
+                MessageReaction("😂", UserId("c"), at),
+            )
+        )
+        setContent {
+            AppTheme {
+                MessagesList(
+                    messages = flowOf(PagingData.from(listOf<ListItem>(ListItem.MessageListItem(reacted))))
+                        .collectAsLazyPagingItems()
+                )
+            }
+        }
+
+        onNodeWithTag(MESSAGE_REACTIONS_TAG, useUnmergedTree = true).assertTextEquals("❤️😂 3")
     }
 }

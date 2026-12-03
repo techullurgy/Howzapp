@@ -8,6 +8,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.HttpTimeoutConfig
 import io.ktor.client.plugins.auth.Auth
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.websocket.WebSockets
@@ -51,8 +52,8 @@ internal class HttpClientModule {
         engine: HttpClientEngine
     ) = baseHttpClient(engine).config {
         install(HttpTimeout) {
-            // Both are Useful for S3 Uploads
-            requestTimeoutMillis = 0
+            // S3 uploads: no limit on the whole request (large files), but a stalled socket still fails.
+            requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
             socketTimeoutMillis = 30_000
         }
     }

@@ -4,6 +4,8 @@
 
     <!-- Voice notes in conversations (requested at runtime by core/ui/permissions). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Online/offline state for sync (base/network SystemNetworkModule). -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
         android:name="com.techullurgy.howzapp.HowzappApplication"

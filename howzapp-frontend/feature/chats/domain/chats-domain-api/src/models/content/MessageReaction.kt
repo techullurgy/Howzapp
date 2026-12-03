@@ -8,3 +8,9 @@ data class MessageReaction(
     val userId: UserId,
     val timestamp: Instant
 )
+
+/** Reactions the app sends itself. */
+object MessageReactionEmojis {
+    /** Sent by double-tapping a message. */
+    const val LIKE = "❤️"
+}

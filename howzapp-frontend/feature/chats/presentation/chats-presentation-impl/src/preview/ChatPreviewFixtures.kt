@@ -1,5 +1,7 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl.preview
 
+import com.techullurgy.howzapp.feature.chats.domain.api.models.content.MessageReactionEmojis
+import com.techullurgy.howzapp.feature.chats.domain.api.models.content.MessageReaction
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.CompositionLocalProvider
@@ -61,6 +63,11 @@ internal object ChatPreview {
         height = 600
     )
 
+    /** [count] likes from different people. */
+    fun likes(count: Int): List<MessageReaction> = List(count) {
+        MessageReaction(MessageReactionEmojis.LIKE, UserId("liker_$it"), Instant.fromEpochMilliseconds(1_700_000_000_000L))
+    }
+
     fun message(
         content: MessageContent,
         owner: OwnerMetadata = other(),
@@ -70,6 +77,7 @@ internal object ChatPreview {
         deleted: Boolean = false,
         starred: Boolean = false,
         forwarded: Boolean = false,
+        reactions: List<MessageReaction> = emptyList(),
     ) = MessageUiItem(
         id = id,
         conversationId = CONVERSATION_ID,
@@ -77,7 +85,7 @@ internal object ChatPreview {
         owner = owner,
         content = content,
         timestamp = Instant.fromEpochMilliseconds(1_700_000_000_000),
-        reactions = emptyList(),
+        reactions = reactions,
         replyTo = replyTo,
         forwarded = forwarded,
         edited = edited,

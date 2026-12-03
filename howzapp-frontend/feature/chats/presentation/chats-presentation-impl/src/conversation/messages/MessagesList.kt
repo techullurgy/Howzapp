@@ -112,7 +112,8 @@ internal fun MessagesList(
                             is OwnerMetadata.Person -> SelectableMessage(
                                 selected = message.id in selectedIds,
                                 onTap = { onEvent(MessageEvent.Tapped(message)) },
-                                onLongPress = { onEvent(MessageEvent.LongPressed(message)) }
+                                onLongPress = { onEvent(MessageEvent.LongPressed(message)) },
+                                onDoubleTap = { onEvent(MessageEvent.DoubleTapped(message)) }
                             ) {
                                 // Swipe is off while selecting: taps toggle selection then.
                                 SwipeToReply(

@@ -1,5 +1,6 @@
 package com.techullurgy.howzapp.feature.chats.db.dao
 
+import com.techullurgy.howzapp.feature.chats.db.models.MessageReactionsStored
 import androidx.paging.PagingSource
 import androidx.room3.Dao
 import androidx.room3.DaoReturnTypeConverters
@@ -171,6 +172,9 @@ interface ConversationMessageDao {
         WHERE conversation = :conversationId AND isRead = 0 AND seqNo <= :upToSeqNo
     """)
     suspend fun markReadUpTo(conversationId: String, upToSeqNo: Long): Int
+
+    @Query("UPDATE ConversationMessageEntity SET reactions = :reactions WHERE conversation = :conversationId AND id = :messageId")
+    suspend fun updateReactions(conversationId: String, messageId: String, reactions: MessageReactionsStored): Int
 
     @Upsert
     suspend fun upsert(message: ConversationMessageEntity)

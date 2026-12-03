@@ -16,6 +16,11 @@ struct ContentView: View {
 
 @main
 struct iosApp: App {
+    init() {
+        // Koin must be running before the first Compose screen resolves anything.
+        KoinStarterKt.startHowzappKoin()
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView()

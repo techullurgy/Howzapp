@@ -23,6 +23,7 @@ dependencies:
   - ../../core/network/http
   - ../../core/network/websockets
   - ../../core/network/fileupload
+  - ../../core/network/system
   - $kotlin.serialization.json
   - $libs.kotlinx.coroutines.core
   - $ktor.client.core

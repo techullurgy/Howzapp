@@ -8,12 +8,14 @@ import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.mode
  * type shares, and the actions on an unsent message. Handled by [MessageInteractionsViewModel];
  * content-specific events (play a voice note, open a video, …) go to the item's own ViewModel.
  *
- * A new whole-message gesture (e.g. double-tap to like) is one more case here plus its handling in
+ * A new whole-message gesture (as double-tap to like was) is one more case here plus its handling in
  * [MessageInteractionsViewModel]; the list and the items do not grow new parameters.
  */
 internal sealed interface MessageEvent {
     data class Tapped(val message: MessageUiItem) : MessageEvent
     data class LongPressed(val message: MessageUiItem) : MessageEvent
+    /** Likes the message, or removes the like if it is already the user's reaction. */
+    data class DoubleTapped(val message: MessageUiItem) : MessageEvent
     data class SwipedToReply(val message: MessageUiItem) : MessageEvent
     data class ReplyQuoteClicked(val replyToMessageId: String) : MessageEvent
     data class RetryPendingClicked(val outboxId: String) : MessageEvent

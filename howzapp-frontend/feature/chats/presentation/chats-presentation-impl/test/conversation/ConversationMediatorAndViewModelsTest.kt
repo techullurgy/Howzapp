@@ -1,5 +1,6 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl.conversation
 
+import androidx.lifecycle.SavedStateHandle
 import MediaPlayerWrapper
 import MediaRequest
 import PlaybackState
@@ -140,8 +141,8 @@ class ConversationMediatorAndViewModelsTest {
             mediator,
             conversationId
         )
-        val inputVm = ChatInputViewModel(mock<SendMessageUseCase>(), mediator, conversationId)
-        val interactionsVm = MessageInteractionsViewModel(mock(), mock(), mediator)
+        val inputVm = ChatInputViewModel(mock<SendMessageUseCase>(), mediator, conversationId, SavedStateHandle())
+        val interactionsVm = MessageInteractionsViewModel(mock(), mock(), mock(), mediator)
 
         val topBarJob = launch { topBarVm.state.collect {} }
         val inputJob = launch { inputVm.state.collect {} }

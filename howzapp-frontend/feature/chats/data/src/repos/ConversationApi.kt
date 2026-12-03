@@ -1,5 +1,6 @@
 package com.techullurgy.howzapp.feature.chats.data.repos
 
+import com.techullurgy.howzapp.feature.chats.domain.api.models.PendingMessageReaction
 import com.techullurgy.howzapp.common.responses.MessageHistoryResponse
 import com.techullurgy.howzapp.feature.chats.domain.api.models.ConversationMessage
 import com.techullurgy.howzapp.feature.chats.domain.api.models.PendingMessageAcks
@@ -28,6 +29,9 @@ interface ConversationApi {
     ): Result<List<ConversationMessage>>
 
     suspend fun sendPendingMessageAck(acks: PendingMessageAcks): Result<Unit>
+
+    /** Sets (or, with a null emoji, removes) the signed-in user's reaction on a message. */
+    suspend fun sendMessageReaction(reaction: PendingMessageReaction): Result<Unit>
 
     /** Sends an outbox message; [batchId] lets the server de-duplicate retries. */
     suspend fun sendMessage(

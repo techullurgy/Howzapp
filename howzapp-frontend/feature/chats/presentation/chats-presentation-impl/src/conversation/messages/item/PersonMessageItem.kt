@@ -1,5 +1,8 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.item
 
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -59,11 +62,25 @@ internal fun PersonMessageItem(
 ) {
     require(message.content !is SystemMessage)
 
+    val reactions = remember(message.reactions) { message.reactions.toReactionCounts() }
+    Column(
+        horizontalAlignment = if (message.owner is OwnerMetadata.Person.You) Alignment.End else Alignment.Start,
+        modifier = modifier
+    ) {
+        MessageBubble(message, anchorDirection)
+        if (reactions.isNotEmpty() && !message.deleted) {
+            // Tucked under the bubble's bottom edge.
+            MessageReactionsBadge(reactions, Modifier.offset(y = (-6).dp).padding(horizontal = 10.dp))
+        }
+    }
+}
+
+@Composable
+private fun MessageBubble(message: MessageUiItem, anchorDirection: AnchorDirection?) {
     MessageContainer(
         item = message,
         direction = anchorDirection,
-        modifier = modifier
-            .widthIn(max = 250.dp)
+        modifier = Modifier.widthIn(max = 250.dp)
     ) {
         Column {
             message.replyTo?.let { replyTo ->
@@ -127,6 +144,8 @@ private class PersonMessagePreviewProvider : PreviewParameterProvider<MessageUiI
         ChatPreview.message(TextMessage(ChatPreview.shortText), ChatPreview.you(OwnerMetadata.MessageReceiverStatus.READ)),
         ChatPreview.message(TextMessage("Replying to something"), replyTo = "earlier_message"),
         ChatPreview.message(TextMessage("Fixed the typo"), edited = true),
+        ChatPreview.message(TextMessage("Liked by two people"), reactions = ChatPreview.likes(2)),
+        ChatPreview.message(TextMessage("You liked this"), ChatPreview.you(OwnerMetadata.MessageReceiverStatus.READ), reactions = ChatPreview.likes(1)),
         ChatPreview.message(TextMessage("This text is not shown"), deleted = true),
         ChatPreview.message(ImageMessage(listOf(ChatPreview.media()), "With a caption")),
         ChatPreview.message(VoiceMessage(ChatPreview.media("voice_1", "audio/mp4"), 12, List(30) { (it * 37) % 100 })),

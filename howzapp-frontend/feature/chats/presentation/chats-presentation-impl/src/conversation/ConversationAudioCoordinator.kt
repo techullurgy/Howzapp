@@ -19,7 +19,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
@@ -61,8 +60,8 @@ internal class ConversationAudioCoordinator(
     private val mediaPlayerFlow = MutableStateFlow<MediaPlayerWrapper?>(null)
     private var endOfPlaybackWatcher: Job? = null
 
-    private val _activeAudioMessageId = MutableStateFlow<String?>(null)
-    val activeAudioMessageId: StateFlow<String?> = _activeAudioMessageId.asStateFlow()
+    val activeAudioMessageId: StateFlow<String?>
+        field = MutableStateFlow<String?>(null)
 
     // Requested state, used until the player reports the loaded track.
     private val requestedPlaying = MutableStateFlow(false)
@@ -72,7 +71,7 @@ internal class ConversationAudioCoordinator(
     }
 
     val playback: StateFlow<AudioPlayback> = combine(
-        _activeAudioMessageId,
+        activeAudioMessageId,
         requestedPlaying,
         playerState
     ) { activeId, requested, state ->
@@ -90,7 +89,7 @@ internal class ConversationAudioCoordinator(
 
     /** Plays the audio file at [localPath]; the player only plays files that are on the device. */
     fun play(messageId: String, localPath: String) {
-        if (_activeAudioMessageId.value == messageId) {
+        if (activeAudioMessageId.value == messageId) {
             if (!isPlayingNow()) {
                 mediaPlayerFlow.value?.dispatch(PlayerCommand.Play)
                 requestedPlaying.value = true
@@ -98,7 +97,7 @@ internal class ConversationAudioCoordinator(
             return
         }
 
-        _activeAudioMessageId.value = messageId
+        activeAudioMessageId.value = messageId
         requestedPlaying.value = true
         obtainPlayer().dispatch(
             PlayerCommand.Load(
@@ -110,14 +109,14 @@ internal class ConversationAudioCoordinator(
     }
 
     fun pause(messageId: String) {
-        if (_activeAudioMessageId.value == messageId && isPlayingNow()) {
+        if (activeAudioMessageId.value == messageId && isPlayingNow()) {
             mediaPlayerFlow.value?.dispatch(PlayerCommand.Pause)
             requestedPlaying.value = false
         }
     }
 
     fun togglePlayback(messageId: String, localPath: String) {
-        if (_activeAudioMessageId.value == messageId && isPlayingNow()) {
+        if (activeAudioMessageId.value == messageId && isPlayingNow()) {
             pause(messageId)
         } else {
             play(messageId, localPath)
@@ -125,7 +124,7 @@ internal class ConversationAudioCoordinator(
     }
 
     fun seekTo(messageId: String, positionMs: Long) {
-        if (_activeAudioMessageId.value == messageId) {
+        if (activeAudioMessageId.value == messageId) {
             mediaPlayerFlow.value?.dispatch(PlayerCommand.SeekTo(positionMs))
         }
     }
@@ -136,7 +135,7 @@ internal class ConversationAudioCoordinator(
         endOfPlaybackWatcher = null
         mediaPlayerFlow.value?.dispatch(PlayerCommand.Release)
         mediaPlayerFlow.value = null
-        _activeAudioMessageId.value = null
+        activeAudioMessageId.value = null
         requestedPlaying.value = false
     }
 

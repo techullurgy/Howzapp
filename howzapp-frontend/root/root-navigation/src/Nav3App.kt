@@ -1,5 +1,7 @@
 package com.techullurgy.howzapp.root.navigation
 
+import com.techullurgy.howzapp.core.navigation.TopLevelDestination
+import org.koin.dsl.navigation3.navigation
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -37,12 +39,21 @@ import org.koin.compose.navigation3.koinEntryProvider
 import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.dsl.module
 
+/**
+ * The app's navigation: one back stack per bottom tab, shown with [NavDisplay].
+ *
+ * @param startRoute the tab shown first; must be one of [bottomTabs].
+ * @param bottomTabs the top-level destinations. Their entries need
+ *   `metadata = TopLevelDestination.applyAsDestination()` so the tab pager shows them.
+ * @param installer registers the features' route types (e.g. `subclassesOfSealed<ChatRoute>()`) so
+ *   back stacks can be saved; the root's own keys ([CallsRoute]) are always registered.
+ */
 @OptIn(KoinExperimentalAPI::class, ExperimentalSerializationApi::class)
 @Composable
 fun Nav3App(
-    startRoute: AppNavKey = Home,
-    bottomTabs: List<BottomTab> = BottomTabs,
-    installer: PolymorphicModuleInstaller = providePolymorphicModuleBuilder()
+    startRoute: AppNavKey,
+    bottomTabs: List<BottomTab>,
+    installer: PolymorphicModuleInstaller = {}
 ) {
     val navigationState = rememberNavigationState(
         startRoute = startRoute,
@@ -50,6 +61,7 @@ fun Nav3App(
         savedStateConfiguration = SavedStateConfiguration {
             serializersModule = SerializersModule {
                 polymorphic(AppNavKey::class) {
+                    subclassesOfSealed(serializer<RootNavKey>())
                     installer()
                 }
             }
@@ -105,43 +117,22 @@ fun Nav3App(
     }
 }
 
+/** Entries of the root's own destinations; the features' entries come from their Koin navigation modules. */
+@OptIn(KoinExperimentalAPI::class)
 private val rootNavigationModule = module {
-    // includes() // - Every Feature's NavigationModule
+    navigation<CallsRoute>(metadata = TopLevelDestination.applyAsDestination()) {
+        CallsPlaceholderScreen()
+    }
 }
 
 val LocalKoinNavigationModule = staticCompositionLocalOf { rootNavigationModule }
 
-@OptIn(ExperimentalSerializationApi::class)
-private fun providePolymorphicModuleBuilder(): PolymorphicModuleInstaller = {
-    subclassesOfSealed(serializer<RootNavKey>())
-}
-
+/** Destinations owned by the app shell itself (no feature module yet). */
 @Serializable
-private sealed interface RootNavKey: AppNavKey
+sealed interface RootNavKey: AppNavKey
 
-@Serializable data object Home: RootNavKey
-@Serializable data object Chats: RootNavKey
-@Serializable data object Status: RootNavKey
-@Serializable data object Calls: RootNavKey
-
-private val BottomTabs = listOf(
-    BottomTab(
-        label = "Home",
-        route = Home,
-    ),
-    BottomTab(
-        label = "Chats",
-        route = Chats,
-    ),
-    BottomTab(
-        label = "Status",
-        route = Status,
-    ),
-    BottomTab(
-        label = "Calls",
-        route = Calls,
-    )
-)
+/** The Calls tab; a placeholder until a calls feature exists. */
+@Serializable data object CallsRoute: RootNavKey
 
 val j = ImageVector.Builder(
     defaultWidth = 24.dp,
