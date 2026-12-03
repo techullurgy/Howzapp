@@ -9,7 +9,7 @@ settings:
   android:
     namespace: com.techullurgy.howzapp.base.session
 dependencies:
-  - ../../core/session: exported
+  - ../../core/core-session: exported
   - $libs.androidx.datastore.preferences.core
   - $libs.kotlinx.coroutines.core
 test-dependencies:

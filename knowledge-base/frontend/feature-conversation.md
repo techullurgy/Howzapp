@@ -2,25 +2,25 @@
 
 > **Maintenance rule:** whenever you work on this feature (code, DTOs, DI, tests, dependencies),
 > update this file in the same change if anything described here becomes wrong or incomplete.
-> Keep `todo-conversation.md` (open work) in step with it. Siblings: [feature-status.md](feature-status.md), [feature-users.md](feature-users.md), [feature-auth.md](feature-auth.md).
+> Keep `todos/todo-conversation.md` (open work) in step with it. Siblings: [feature-status.md](feature-status.md), [feature-users.md](feature-users.md), [feature-auth.md](feature-auth.md).
 
 State: client side implemented and tested (JVM; common tests of data/domain/users/presentation also ran
-on the iOS simulator). Backend, app shell wiring and known gaps: see `todo-conversation.md` at the repo root.
+on the iOS simulator). Backend, app shell wiring and known gaps: see `todos/todo-conversation.md`.
 
 ## 1. Module map
 
-All under `howzapp-frontend/feature/chats/` (module folder names must be unique across the repo).
+All under `howzapp-frontend/features/chats/` (module folder names must be unique across the repo).
 
 | Layer | Module (path in `project.yaml`) | Role |
 |---|---|---|
 | DB | `chats-db` | Room3 entities, DAOs, relations, type converters |
-| Domain API | `domain/chats-domain-api` | models, `ConversationRepository`, use case / task / observer interfaces, `ChatSyncManager` |
-| Domain impl | `domain/chats-domain-impl` | `Default*` use cases, tasks, observers (`@Factory` / `@Singleton`) |
-| Data | `data` | `RemoteConversationApi`, repositories, mappers, paging mediator, sync manager, upload task |
-| Presentation API | `presentation/chats-presentation-api` | `ChatRoute`, `IConversationScreen` |
-| Presentation impl | `presentation/chats-presentation-impl` | screen, ViewModels, components, UI models |
+| Domain API | `chats-domain-api` | models, `ConversationRepository`, use case / task / observer interfaces, `ChatSyncManager` |
+| Domain impl | `chats-domain-impl` | `Default*` use cases, tasks, observers (`@Factory` / `@Singleton`) |
+| Data | `chats-data` | `RemoteConversationApi`, repositories, mappers, paging mediator, sync manager, upload task |
+| Presentation API | `chats-presentation-api` | `ChatRoute`, `IConversationScreen` |
+| Presentation impl | `chats-presentation-impl` | screen, ViewModels, components, UI models |
 | DI | `chats-di` | `chatFeatureConfiguration` (Koin); also provides `MediaStorage` and `FileDownloader` |
-| Shared | `core/download` (`howzapp-frontend/core/download`) | platform-abstracted file downloads + private media storage (see 2.4) |
+| Shared | `core/core-download` (`howzapp-frontend/core/core-download`) | platform-abstracted file downloads + private media storage (see 2.4) |
 
 Dependency direction: presentation-impl → domain-api ← domain-impl; data → domain-api + db; `chats-di`
 includes all of them plus the **users** feature (senders, presence). Registered in `root-database`
@@ -159,7 +159,7 @@ Put a new file in the package of the area it belongs to; a new area gets a new p
 - **Source:** `ObtainVideoMessageUseCase` loads the video content (null when unknown / deleted / not a video). `resolveVideoSource(media, status)`: `Downloaded` → `MediaRequest.Local(file)`, every other state → `MediaRequest.Video(url)`.
   Chosen **once** when the screen opens; a download finishing or being cancelled while watching never restarts the video. If the downloaded file cannot be played it falls back to the url once.
   Downloading is optional; the player starts playing immediately.
-- **Player ownership:** the `MediaPlayerWrapper` is created and released by `VideoMessagePlayerViewModel` (per route entry), not by `remember`, so the screen can change size/host (Nav3 minimize, see `todo-conversation.md` §3b) without restarting.
+- **Player ownership:** the `MediaPlayerWrapper` is created and released by `VideoMessagePlayerViewModel` (per route entry), not by `remember`, so the screen can change size/host (Nav3 minimize, see `todos/todo-conversation.md` §3b) without restarting.
   `VideoMessagePlayerContent` fills whatever size it gets and takes the video surface as a slot.
 - **Download state = single source of truth:** the player's top bar uses `rememberMediaDownload(conversationId, media)` — the same database-backed state (`MediaDownloadEntity`, keyed by media id) the bubble uses. Neither side holds state of its own, so progress ("4%…") shows on both and a download started or cancelled on one side shows on the other
   (cancel deletes the record, state → `NotDownloaded`). Keep it that way: never give the player its own download state.
@@ -249,11 +249,11 @@ message; one Room flow re-emits on any change of conversations/messages. `Conver
   - DAOs: `ConversationDao`, `ConversationMessageDao` (PagingSource, `updateReactions`), `ConversationMessageOutboxDao`,
     `MessageUploadsDao`, `PendingMessageAcksDao`, `PendingMessageReactionDao`, `MediaDownloadDao`, `MediaDownloadSettingsDao`. Converters: `ConversationColumnTypeConverters`.
 
-### 2.4 Media downloads & `core/download`
+### 2.4 Media downloads & `core/core-download`
 
 Received media is downloaded into the app's private storage and **players/viewers use only local files**.
 
-- **`core/download` (common API):** `FileDownloader` (`isSupported`, `updates: Flow<DownloadUpdate>` hot/no replay,
+- **`core/core-download` (common API):** `FileDownloader` (`isSupported`, `updates: Flow<DownloadUpdate>` hot/no replay,
   `enqueue(DownloadRequest(id, url, relativePath, headers, wifiOnly))`, `cancel(id)`, `reconcile()`), `DownloadState`
   (Queued, Running(progress?), Completed(relativePath), Failed(reason, message), Cancelled), `MediaStorage`
   (`resolve/exists/delete` on relative paths; `MediaPaths.requireValid` rejects absolute/`..` paths),
@@ -272,12 +272,12 @@ Received media is downloaded into the app's private storage and **players/viewer
 - **Storage rule:** only relative paths are persisted (the iOS container path changes between installs/updates); resolve
   with `MediaStorage.resolve` when opening.
 - **Not yet covered:** media of messages you sent from this device (they show the download action like received ones),
-  settings UI, Wi-Fi-only, thumbnails (never generated), opening documents (see `todo-conversation.md`).
+  settings UI, Wi-Fi-only, thumbnails (never generated), opening documents (see `todos/todo-conversation.md`).
 
 ## 3. API design
 
 DTOs live in `howzapp-common` (`dto/`, `requests/`, `responses/`, `websocket/`); the client follows them.
-Timestamps are epoch milliseconds. Route constants: `feature/chats/data/src/remote/ConversationApiRoutes.kt`
+Timestamps are epoch milliseconds. Route constants: `features/chats/chats-data/src/remote/ConversationApiRoutes.kt`
 (**paths are placeholders; the backend does not implement them yet**).
 
 ### HTTP
@@ -325,19 +325,19 @@ Versions: `libs.versions.toml` (repo root); references `$libs.<alias>`.
 | Navigation3 (JetBrains 1.2.0) | routes (`AppNavKey`) | presentation-api/impl |
 | Lifecycle ViewModel (2.11.0) | ViewModels, ViewModelStoreProvider | presentation-impl |
 | kotlinx-coroutines 1.11.0, kotlinx-serialization 1.12.0-RC, kotlinx-datetime 0.8.0 | async, JSON, time | all |
-| Ktor (inside `base/network`) | HTTP + websocket, via `core/network/http`, `fileupload`, `websockets` | data (not directly) |
-| Coil 3.6.3 | image loading (`AppAsyncImage`) | `core/presentation` |
-| Media3 1.11.1 | Android audio/video behind `core/ui/media` (`MediaPlayerWrapper`) | voice notes |
-| Android `DownloadManager`, iOS `NSURLSession` (background), `androidx.startup` + `androidx.core` (ktx) | platform downloads, Android context init, receiver registration | `core/download` |
-| Internal: `core/download` (`FileDownloader`, `MediaStorage`), `core/ui/filepicker`, `core/ui/voicerecorder`, `core/ui/permissions`, `core/files` (`PlatformFile`), `core/utils` (`bufferUniqueSequential`), `core/domain` (`AppConnectionState`), `infra/sync/sync-api` | platform capabilities | presentation / data |
-| `core/ui/voicerecorder` `RecorderConfig.timeoutMs`: optional limit on recorded time (pauses excluded), enforced by `DefaultVoiceRecorderWrapper`; reaching it stops and keeps the file like `Stop`. Chats sets none, so voice notes run until the user stops them | voice-note length | presentation |
-| App permissions: Android `RECORD_AUDIO` (`app/androidApp` manifest), iOS `NSMicrophoneUsageDescription` (`app/iosApp/src/Info.plist`) | voice-note recording (runtime request via `core/ui/permissions`) | app modules |
+| Ktor (inside `base/base-network`) | HTTP + websocket, via `core/core-network-http`, `core-network-fileupload`, `core-network-websockets` | data (not directly) |
+| Coil 3.6.3 | image loading (`AppAsyncImage`) | `core/core-presentation` |
+| Media3 1.11.1 | Android audio/video behind `core/core-ui-media` (`MediaPlayerWrapper`) | voice notes |
+| Android `DownloadManager`, iOS `NSURLSession` (background), `androidx.startup` + `androidx.core` (ktx) | platform downloads, Android context init, receiver registration | `core/core-download` |
+| Internal: `core/core-download` (`FileDownloader`, `MediaStorage`), `core/core-ui-filepicker`, `core/core-ui-voicerecorder`, `core/core-ui-permissions`, `core/core-files` (`PlatformFile`), `core/core-utils` (`bufferUniqueSequential`), `core/core-domain` (`AppConnectionState`), `infra/infra-sync-api` | platform capabilities | presentation / data |
+| `core/core-ui-voicerecorder` `RecorderConfig.timeoutMs`: optional limit on recorded time (pauses excluded), enforced by `DefaultVoiceRecorderWrapper`; reaching it stops and keeps the file like `Stop`. Chats sets none, so voice notes run until the user stops them | voice-note length | presentation |
+| App permissions: Android `RECORD_AUDIO` (`app/androidApp` manifest), iOS `NSMicrophoneUsageDescription` (`app/iosApp/src/Info.plist`) | voice-note recording (runtime request via `core/core-ui-permissions`) | app modules |
 | Other features: **users** (`users-domain-api`; its modules come from `usersFeatureConfiguration`, included by `RootDiModule`) | sender info, owner (`OWNER` row), presence | chats-domain-api (exported) |
 | Test: kotlinx-coroutines-test, Mokkery (`mokkery` template), compose-uitest, Robolectric 4.18.1 (DAO tests, JVM only) | tests | `test/` dirs |
 
 ## 5. Tests
 
-Common `test` source sets (run on JVM/desktop; some also on iOS simulator): `core/download` (paths, fake/unsupported downloader), domain-impl (`DefaultObtainVideoMessageUseCaseTest`, `DefaultObserveConversationSummariesUseCaseTest`; media files, download use cases, observer reconcile/progress, auto download; sync, observers,
+Common `test` source sets (run on JVM/desktop; some also on iOS simulator): `core/core-download` (paths, fake/unsupported downloader), domain-impl (`DefaultObtainVideoMessageUseCaseTest`, `DefaultObserveConversationSummariesUseCaseTest`; media files, download use cases, observer reconcile/progress, auto download; sync, observers,
 ordered outbox send, converter, mark-read, send use case), data (`ConversationSummaryMappersTest`; API, mediator, mappers/local repo, upload task,
 sync manager, event mappers), presentation (`VideoMessagePlayerViewModelTest`, `VideoSourceTest`, `VideoDownloadSourceOfTruthTest`, `VideoMessageUiTest`; `ConversationListMappersTest`, `ConversationListViewModelTest`, `ConversationListUiTest`; `MediaDownloadViewModelTest`, `MediaDownloadUiTest` per media component and state, `MessageInteractionsViewModelTest`, `MessageItemViewModelsTest` (video open/outbox, voice+audio sharing the player), `MessageEventsUiTest` (gestures incl. double tap leave the list as events; reaction badge), double-tap handling in `MessageInteractionsViewModelTest`; domain `DefaultToggleMessageReactionUseCaseTest`, `DefaultPendingMessageReactionsUpstreamObserverTest`; data `MessageReactionDataTest`; DAO `MessageReactionsDaoTest`, ViewModels, mediator, scope holder/resolution, UI tests for
 messages list, image item, swipe + presence, whole feature). DAO tests: `root-database/test@jvm/test/outbox/*` and `root-database/test/test/media/MediaDownloadDaoTest.kt`. The Android `DownloadManager` and iOS `URLSession` actuals only compile in CI here and need manual verification (download, cancel, kill app mid-download then relaunch, 404, airplane mode).
@@ -350,14 +350,14 @@ Every previewable component has private `@Preview`s in **its own file** (one pre
 private `PreviewParameterProvider` that lists its unique states (owner You/Other, delivery statuses, download states, pending
 send states, selection, light/dark, empty/long content…). Shared pieces:
 
-- `AppPreview(isDarkTheme)` (`core/presentation`): theme + background + Coil placeholder for every image (no network in previews).
+- `AppPreview(isDarkTheme)` (`core/core-presentation`): theme + background + Coil placeholder for every image (no network in previews).
 - `preview/ChatPreviewFixtures.kt`: `ChatPreview` sample users/media/messages, `ChatPreview.downloadStatuses`,
   `WithPreviewMediaDownload(status)` (feeds `LocalMediaDownloads`, no ViewModel/Koin), `PreviewBubble(owner)` (message bubble around a content component).
 - Not previewed because they only wire ViewModels: `ConversationInputBar`, `ConversationTopBar`, `ConversationMessages`, `ConversationScreen`;
   `ReportSeenIncomingMessages` has no UI. `VoiceRecorderRow` needs the platform recorder (works on device/emulator previews).
 - Convention: when you add or change a component, add/update its preview states in the same file.
 - **Screen previews** (`screenpreviews/`, convention in `CLAUDE.md`): whole screens in every state, light and dark, named via
-  `ScreenPreviewParameterProvider` (`core/presentation/preview`):
+  `ScreenPreviewParameterProvider` (`core/core-presentation/preview`):
   - `ConversationListScreenPreview` → `ConversationListScreenContent`: loading, no conversations, conversations, all read, media/long previews.
   - `ConversationScreenPreview` → `ConversationScreenContent` with `ChatTopAppBar`/`SelectionTopBar`, `MessagesList`, `ChatInputBar`:
     loading, new conversation, chat (online), unread + last seen, group media not downloaded / downloading / downloaded / failed,

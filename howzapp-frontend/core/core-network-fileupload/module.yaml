@@ -1,0 +1,13 @@
+product:
+  type: kmp/lib
+  platforms: [android, iosArm64, iosSimulatorArm64, jvm]
+apply:
+  - //ktc-templates/base.module-template.yaml
+  - //ktc-templates/common.module-template.yaml
+settings:
+  android:
+    namespace: com.techullurgy.howzapp.core.network.fileupload
+dependencies:
+  - ../core-files: exported
+  - ../core-network-http: exported
+  - $libs.kotlinx.coroutines.core

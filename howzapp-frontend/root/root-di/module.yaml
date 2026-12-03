@@ -9,17 +9,17 @@ settings:
   android:
     namespace: com.techullurgy.howzapp.root.di
 dependencies:
-  - ../../feature/users/users-di
-  - ../../feature/users/domain/users-domain-api
-  - ../../feature/auth/auth-di
-  - ../../feature/auth/domain/auth-domain-api
-  - ../../feature/profile/profile-di
-  - ../../feature/chats/chats-di
-  - ../../feature/chats/domain/chats-domain-api
-  - ../../feature/status/status-di
-  - ../../feature/status/domain/status-domain-api
+  - ../../features/users/users-di
+  - ../../features/users/users-domain-api
+  - ../../features/auth/auth-di
+  - ../../features/auth/auth-domain-api
+  - ../../features/profile/profile-di
+  - ../../features/chats/chats-di
+  - ../../features/chats/chats-domain-api
+  - ../../features/status/status-di
+  - ../../features/status/status-domain-api
   - ../root-database
-  - ../../base/network
+  - ../../base/base-network
   - ../../base/base-session
-  - ../../infra/sync/sync-impl
+  - ../../infra/infra-sync-impl
   - $libs.kotlinx.coroutines.core

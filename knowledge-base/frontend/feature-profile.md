@@ -2,7 +2,7 @@
 
 > **Maintenance rule:** whenever you work on this feature (code, DTOs, DI, tests, dependencies),
 > update this file in the same change if anything described here becomes wrong or incomplete.
-> Keep `todo-profile.md` (open work) in step with it. Siblings: [feature-auth.md](feature-auth.md), [feature-users.md](feature-users.md),
+> Keep `todos/todo-profile.md` (open work) in step with it. Siblings: [feature-auth.md](feature-auth.md), [feature-users.md](feature-users.md),
 > [feature-conversation.md](feature-conversation.md), [feature-status.md](feature-status.md).
 
 State: **built (client).** The Settings tab, the profile editor (name, about, photo), privacy settings and the new
@@ -36,16 +36,16 @@ Rules:
 
 ## 2. Module map
 
-Under `howzapp-frontend/feature/profile/`.
+Under `howzapp-frontend/features/profile/`.
 
 | Layer | Module | Role |
 |---|---|---|
 | DB | `profile-db` | `PrivacySettingsEntity` (single row, audiences by name), `PrivacySettingsDao` (registered in `root-database`) |
-| Domain API | `domain/profile-domain-api` | `PrivacySettings`/`PrivacyAudience`, `ProfileError`/`ProfileException`/`SaveResult`, `ProfileRepository`, use case interfaces |
-| Domain impl | `domain/profile-domain-impl` | `Default*` use cases, `toSaveResult`, `ProfileDomainModule` |
+| Domain API | `profile-domain-api` | `PrivacySettings`/`PrivacyAudience`, `ProfileError`/`ProfileException`/`SaveResult`, `ProfileRepository`, use case interfaces |
+| Domain impl | `profile-domain-impl` | `Default*` use cases, `toSaveResult`, `ProfileDomainModule` |
 | Data | `profile-data` | `ProfileApi`, `AvatarUploader` (`FileUploadClient`), mappers, `ProfileRepositoryImpl`, `ProfileDataModule` |
-| Presentation API | `presentation/profile-presentation-api` | `ProfileRoute` (`SettingsRoute`, `EditProfileRoute`, `PrivacyRoute`), `ISettingsScreen`, `IEditProfileScreen`, `IPrivacySettingsScreen`, `IProfileSetupScreen` |
-| Presentation impl | `presentation/profile-presentation-impl` | screens, ViewModels, components, `profileNavigationModule` |
+| Presentation API | `profile-presentation-api` | `ProfileRoute` (`SettingsRoute`, `EditProfileRoute`, `PrivacyRoute`), `ISettingsScreen`, `IEditProfileScreen`, `IPrivacySettingsScreen`, `IProfileSetupScreen` |
+| Presentation impl | `profile-presentation-impl` | screens, ViewModels, components, `profileNavigationModule` |
 | DI | `profile-di` | `profileFeatureConfiguration`, included by `RootDiModule` |
 
 ## 3. Layers
@@ -79,7 +79,7 @@ Behaviour:
   nothing sent); a refused change keeps the stored value and shows the error.
 - **Setup:** name (`TextFieldState`, saved) required, photo optional; "Next" saves the name, then
   `CompleteProfileSetupUseCase()`; the app shell moves on to the tabs.
-- Shared UI from `core/presentation`: `AppTopBar`, `AppTextField`, `AppButton`, `AppAvatar`, `AppListRow`.
+- Shared UI from `core/core-presentation`: `AppTopBar`, `AppTextField`, `AppButton`, `AppAvatar`, `AppListRow`.
 
 ### 3.2 Domain
 
@@ -127,9 +127,9 @@ server (`UserPresencePrivacySettingInvalidationListener`).
 |---|---|
 | Users feature (`users-domain-api`) | owner reads, `UpdateOwnerUserUseCase` |
 | Auth feature (`auth-domain-api`) | `SignOutUseCase`, `CompleteProfileSetupUseCase` |
-| `core/network/http`, `core/network/fileupload`, `core/files` | API, avatar upload |
-| `core/ui/filepicker` | picking the photo |
-| `core/presentation` | shared components, `AppPreview`, `ScreenPreview` |
+| `core/core-network-http`, `core/core-network-fileupload`, `core/core-files` | API, avatar upload |
+| `core/core-ui-filepicker` | picking the photo |
+| `core/core-presentation` | shared components, `AppPreview`, `ScreenPreview` |
 | Room3 + KSP (`profile-db`) | privacy settings |
 | Compose Multiplatform + Material3, Navigation3 (Koin), Lifecycle ViewModel, Koin | as in the other features |
 | Mokkery, coroutines-test, compose-uitest | tests |
@@ -152,5 +152,5 @@ setup 6 states, light and dark). Sample data in `preview/ProfilePreview`.
 
 ## 8. Open work
 
-See `todo-profile.md`: the backend routes, image cropping/compression before upload, taking a photo with the camera,
+See `todos/todo-profile.md`: the backend routes, image cropping/compression before upload, taking a photo with the camera,
 blocked users, other account settings, delete account.

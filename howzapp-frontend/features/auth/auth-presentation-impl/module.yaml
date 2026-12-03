@@ -1,0 +1,24 @@
+product:
+  type: kmp/lib
+  platforms: [android, iosArm64, iosSimulatorArm64, jvm]
+apply:
+  - //ktc-templates/base.module-template.yaml
+  - //ktc-templates/common.module-template.yaml
+  - //ktc-templates/cmp.module-template.yaml
+  - //ktc-templates/koin.module-template.yaml
+  - //ktc-templates/mokkery.module-template.yaml
+  - //ktc-templates/compose-uitest.module-template.yaml
+settings:
+  android:
+    namespace: com.techullurgy.howzapp.feature.auth.presentation.impl
+dependencies:
+  - ../../../core/core-presentation
+  - ../auth-presentation-api
+  - ../auth-domain-api
+  - $compose.material3
+  - $libs.androidx.lifecycle.viewmodel.compose
+  - $libs.kotlinx.coroutines.core
+  - $libs.koin.compose
+  - $libs.koin.compose.viewmodel
+test-dependencies:
+  - $libs.kotlinx.coroutines.test

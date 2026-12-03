@@ -2,11 +2,11 @@
 
 > **Maintenance rule:** whenever you work on this feature (code, DTOs, DI, tests, dependencies),
 > update this file in the same change if anything described here becomes wrong or incomplete.
-> Keep `todo-status.md` (open work) in step with it. Siblings: [feature-conversation.md](feature-conversation.md), [feature-users.md](feature-users.md), [feature-auth.md](feature-auth.md).
+> Keep `todos/todo-status.md` (open work) in step with it. Siblings: [feature-conversation.md](feature-conversation.md), [feature-users.md](feature-users.md), [feature-auth.md](feature-auth.md).
 
 State: client side implemented and tested on JVM/desktop (domain, data, presentation, DAO tests), including the
 status list and the **status creator** (camera photo/video, gallery photo/video with trimming, text on a colour, voice).
-Commit `a014696` on `ktc-compat`. Open work: `todo-status.md`.
+Commit `a014696` on `ktc-compat`. Open work: `todos/todo-status.md`.
 
 ## 1. Product rules (single source: `StatusRules`, `status-domain-api`)
 
@@ -27,16 +27,16 @@ Commit `a014696` on `ktc-compat`. Open work: `todo-status.md`.
 
 ## 2. Module map
 
-All under `howzapp-frontend/feature/status/`.
+All under `howzapp-frontend/features/status/`.
 
 | Layer | Module | Role |
 |---|---|---|
 | DB | `status-db` | entities + DAOs (registered in `root-database`, schema v1) |
-| Domain API | `domain/status-domain-api` | models, `StatusRepository`, use case/task/observer interfaces, `StatusSyncManager`, `StatusEvent` |
-| Domain impl | `domain/status-domain-impl` | `Default*` use cases, tasks, observers, `StatusDomainModule` |
+| Domain API | `status-domain-api` | models, `StatusRepository`, use case/task/observer interfaces, `StatusSyncManager`, `StatusEvent` |
+| Domain impl | `status-domain-impl` | `Default*` use cases, tasks, observers, `StatusDomainModule` |
 | Data | `status-data` | `RemoteStatusApi`, local repo, `StatusRepositoryImpl`, sync manager, media upload task |
-| Presentation API | `presentation/status-presentation-api` | `StatusRoute.StatusViewerRoute(startUserId)`, `IStatusViewerScreen(startUserId, onClose)`, `StatusRoute.StatusEntryListRoute`, `IStatusEntryListScreen(onOpenStatus, onCreateStatus)`, `StatusRoute.StatusCreatorRoute(start: StatusCreatorStart = CAMERA)`, `IStatusCreatorScreen(start, onClose)` |
-| Presentation impl | `presentation/status-presentation-impl` | viewer screen, ViewModels, components |
+| Presentation API | `status-presentation-api` | `StatusRoute.StatusViewerRoute(startUserId)`, `IStatusViewerScreen(startUserId, onClose)`, `StatusRoute.StatusEntryListRoute`, `IStatusEntryListScreen(onOpenStatus, onCreateStatus)`, `StatusRoute.StatusCreatorRoute(start: StatusCreatorStart = CAMERA)`, `IStatusCreatorScreen(start, onClose)` |
+| Presentation impl | `status-presentation-impl` | viewer screen, ViewModels, components |
 | DI | `status-di` | `statusFeatureConfiguration`, included by `RootDiModule`; `SyncCoordinator` starts four observers |
 
 Module names are prefixed (`status-data`, …) because folder names must be unique repo-wide.
@@ -189,10 +189,10 @@ Versions: `libs.versions.toml`. Same stack as the conversation feature; status-s
 | Lifecycle ViewModel | per-component ViewModels via ViewModelStoreProvider |
 | kotlinx-coroutines (+test), serialization, datetime | timers (virtual time in tests), JSON, `Instant` |
 | Coil 3 (`AppAsyncImage`) | image items (no load callback: the 10 s starts at show time) |
-| Media3 1.11.1 behind `core/ui/media` (`MediaPlayerWrapper`) | Android/iOS video; not available on desktop |
-| `core/network/fileupload` + `core/network/http` (Ktor) | media upload and API calls |
-| `core/ui/camera`, `core/ui/voicerecorder` (30 s `timeoutMs`), `core/ui/videoeditor` (frames, `VideoTrimRangeSelector`, trimmer), `core/ui/filepicker`, `core/ui/permissions`, `core/files` | status creator |
-| `infra/sync/sync-api` | websocket events |
+| Media3 1.11.1 behind `core/core-ui-media` (`MediaPlayerWrapper`) | Android/iOS video; not available on desktop |
+| `core/core-network-fileupload` + `core/core-network-http` (Ktor) | media upload and API calls |
+| `core/core-ui-camera`, `core/core-ui-voicerecorder` (30 s `timeoutMs`), `core/core-ui-videoeditor` (frames, `VideoTrimRangeSelector`, trimmer), `core/core-ui-filepicker`, `core/core-ui-permissions`, `core/core-files` | status creator |
+| `infra/infra-sync-api` | websocket events |
 | Users feature (`UserDao`, `ObtainOwnerUserUseCase`, user names/avatars) | owner identification and headers; needs the `OWNER` row populated |
 | Test: coroutines-test (`VirtualClock` over `TestCoroutineScheduler`), Mokkery, compose-uitest | tests (isolated `koinApplication` + `KoinIsolatedContext` in UI tests) |
 
@@ -206,14 +206,14 @@ UI-test tips: use `useUnmergedTree = true`, distinct text per item, `runCurrent(
 
 ## 7. Known gaps
 
-See `todo-status.md`: creator not yet tried on a device (no live video/voice preview in review), backend implementation (incl. audio statuses), users table/`OWNER`
+See `todos/todo-status.md`: creator not yet tried on a device (no live video/voice preview in review), backend implementation (incl. audio statuses), users table/`OWNER`
 population, no pause when backgrounded, feed fetch misses late-arriving older statuses, no desktop video, no
 reply/reactions/delete, schema v1 without migrations.
 
 ## 8. Previews
 
 Same convention as the conversation feature (see its §6): private `@Preview`s with `PreviewParameterProvider`s in the file of each
-component, shared sample data in `preview/StatusPreviewFixtures.kt` (`StatusPreview`), frame from `AppPreview` (`core/presentation`).
+component, shared sample data in `preview/StatusPreviewFixtures.kt` (`StatusPreview`), frame from `AppPreview` (`core/core-presentation`).
 - Whole-screen preview: `StatusItemContent` is the **stateless** drawing of one status (content, progress bars, header, own-status
   viewers button and sheet); `StatusItemScreen` only wires `StatusItemViewModel` to it. Previews show text/image/video, captions,
   other users vs own status, viewer sheet open.
@@ -223,7 +223,7 @@ component, shared sample data in `preview/StatusPreviewFixtures.kt` (`StatusPrev
   `CaptionBar`, `CreatorIconButton`, `CreatorMessage`; the list's `CreateStatusButtons`; the viewer's `StatusAudioContent`.
 - Not previewed: `StatusGestureLayer` (no visuals), `StatusItemScreen` / `UserStatusPage` / `UserStatusPageContent` (ViewModel-bound).
 - **Screen previews** (`screenpreviews/`, convention in `CLAUDE.md`): whole screens in every state, light and dark, named via
-  `ScreenPreviewParameterProvider` (`core/presentation/preview`):
+  `ScreenPreviewParameterProvider` (`core/core-presentation/preview`):
   - `StatusEntryListScreenPreview` → `StatusEntryListScreenContent`: loading, no updates, recent + viewed, own + contacts, only viewed,
     only own, posting photo / text / voice over own status, video failed.
   - `StatusViewerScreenPreview` → `StatusViewerContent` (loading, empty) and `StatusItemContent` full-screen (text, long text, photo,

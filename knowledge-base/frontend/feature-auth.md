@@ -2,7 +2,7 @@
 
 > **Maintenance rule:** whenever you work on this feature (code, DTOs, DI, tests, dependencies),
 > update this file in the same change if anything described here becomes wrong or incomplete.
-> Keep `todo-auth.md` (open work) in step with it. Siblings: [feature-users.md](feature-users.md),
+> Keep `todos/todo-auth.md` (open work) in step with it. Siblings: [feature-users.md](feature-users.md),
 > [feature-profile.md](feature-profile.md), [feature-conversation.md](feature-conversation.md), [feature-status.md](feature-status.md).
 
 State: **built (client).** Phone number + one-time code sign-in, the session (stored in `base/base-session`), token
@@ -25,10 +25,10 @@ users/profile.
 | *(later)* device registration for push, delete account, multi-device | |
 
 Rules:
-- **One source of truth for "signed in":** `UserSessionPreferences.observeAuthInfo()` (`core/session`). Signed in ⇔ it
+- **One source of truth for "signed in":** `UserSessionPreferences.observeAuthInfo()` (`core/core-session`). Signed in ⇔ it
   emits non-null. `AuthState` is derived from it (plus the pending-setup flag); nothing keeps another signed-in flag.
 - **Features do not depend on auth.** Anything that needs the current user id or the signed-in state reads
-  `core/session` (as `SyncManagerImpl` and users do). Only the app shell (`shared`) and profile (sign-out, setup done)
+  `core/core-session` (as `SyncManagerImpl` and users do). Only the app shell (`shared`) and profile (sign-out, setup done)
   use auth's domain API.
 - **Auth does not depend on features.** After sign-in it only writes the session; users, sync and the features react.
 - **Tokens never leave the auth-enabled client.** Sign-in calls use the `@PublicNetwork` client (no bearer); media goes
@@ -36,26 +36,26 @@ Rules:
 
 ## 2. Module map
 
-Under `howzapp-frontend/feature/auth/`:
+Under `howzapp-frontend/features/auth/`:
 
 | Layer | Module | Role |
 |---|---|---|
-| Domain API | `domain/auth-domain-api` | `AuthState`, `PhoneNumber`, sign-in results/errors, `AuthRepository`, `SessionEndedObserver`, use case interfaces |
-| Domain impl | `domain/auth-domain-impl` | `Default*` use cases, `DefaultSessionEndedObserver`, `AuthDomainModule` |
+| Domain API | `auth-domain-api` | `AuthState`, `PhoneNumber`, sign-in results/errors, `AuthRepository`, `SessionEndedObserver`, use case interfaces |
+| Domain impl | `auth-domain-impl` | `Default*` use cases, `DefaultSessionEndedObserver`, `AuthDomainModule` |
 | Data | `auth-data` | `AuthApi` (on `@PublicNetwork`), `AuthRepositoryImpl`, error mapping, `AuthDataModule` |
-| Presentation API | `presentation/auth-presentation-api` | `IAuthScreen` (no routes: the app shell shows it outside `Nav3App`) |
-| Presentation impl | `presentation/auth-presentation-impl` | `signin` area, `AuthPresentationModule` |
+| Presentation API | `auth-presentation-api` | `IAuthScreen` (no routes: the app shell shows it outside `Nav3App`) |
+| Presentation impl | `auth-presentation-impl` | `signin` area, `AuthPresentationModule` |
 | DI | `auth-di` | `authFeatureConfiguration`, included by `RootDiModule` |
 
 No `auth-db`: the session lives in `base/base-session` (DataStore). Outside the feature:
 
 | Module | Contents |
 |---|---|
-| `core/session` | `AuthInfo(id, accessToken, refreshToken)`, `UserSessionPreferences` (`observeAuthInfo`, `setAuthInfo`, `observeProfileSetupPending`, `setProfileSetupPending`) |
+| `core/core-session` | `AuthInfo(id, accessToken, refreshToken)`, `UserSessionPreferences` (`observeAuthInfo`, `setAuthInfo`, `observeProfileSetupPending`, `setProfileSetupPending`) |
 | `base/base-session` | `DataStoreUserSessionPreferences` (Preferences DataStore; signed in only while all three token keys are stored; `profile_setup_pending` key; `setAuthInfo(null)` removes all of them) |
-| `base/network` | `AuthEnabledHttpClient` (Ktor `Auth` with `KtorAuthConfigurer`, §3.3), `LocalHttpClient`, `NonLocalHttpClient`; `SafeNetworkRequest` default = auth-enabled, `@PublicNetwork` = no auth, `@NonLocalNetwork` = S3 |
+| `base/base-network` | `AuthEnabledHttpClient` (Ktor `Auth` with `KtorAuthConfigurer`, §3.3), `LocalHttpClient`, `NonLocalHttpClient`; `SafeNetworkRequest` default = auth-enabled, `@PublicNetwork` = no auth, `@NonLocalNetwork` = S3 |
 | `core/core-database` | `Database.clearAll()` (Room `clearAllTables()` in `root-database`), used by the wipe |
-| `infra/sync/sync-impl` | websocket only while `observeAuthInfo() != null` and the network is up |
+| `infra/infra-sync-impl` | websocket only while `observeAuthInfo() != null` and the network is up |
 | `root-di` `SyncCoordinator` | starts `SessionEndedObserver` first, then the other observers |
 | `shared/App.kt` | the gate (§4) |
 
@@ -78,7 +78,7 @@ No `auth-db`: the session lives in `base/base-session` (DataStore). Outside the 
 - Code sent → code step, code cleared, resend countdown (`resendAfterSeconds`, 1 s ticks). Resend only at 0.
 - Verify needs 6 digits. Success: nothing to do — the session is stored and the app shell replaces the screen.
   Failure: the error message; an expired code is also cleared. "Wrong number?" / back → phone step.
-- Uses the shared `AppTopBar`, `AppTextField`, `AppButton` (`core/presentation`).
+- Uses the shared `AppTopBar`, `AppTextField`, `AppButton` (`core/core-presentation`).
 
 ### 3.2 Domain
 
@@ -111,7 +111,7 @@ the local data. This covers a **forced** sign-out (refresh token rejected in `Kt
     `setProfileSetupPending(true)` → `setAuthInfo(...)` (that single write starts sync, users, the features).
   - `revokeSession`: logout with the stored refresh token, failures ignored. `clearSession`: `setAuthInfo(null)`.
     `wipeUserData`: `database.clearAll()`.
-- `KtorAuthConfigurer` (`base/network`):
+- `KtorAuthConfigurer` (`base/base-network`):
   - `cacheTokens = false`: every request reads the stored session, so a session change applies to the next request.
   - On a 401 Ktor calls `refreshTokens` once (concurrent 401s share it). If the failed request carried an older token
     than the stored one, the stored pair is returned. Otherwise `POST /auth/refresh` (`markAsRefreshTokenRequest()`)
@@ -127,9 +127,9 @@ the local data. This covers a **forced** sign-out (refresh token rejected in `Kt
             app shell (shared/App.kt, root-di)
              │ gate: AuthState → IAuthScreen | IProfileSetupScreen | Nav3App tabs (keyed by user id)
              ▼
- auth ──writes──▶ core/session (AuthInfo, setup flag) ◀──reads── infra/sync, users
+ auth ──writes──▶ core/core-session (AuthInfo, setup flag) ◀──reads── infra/sync, users
   │                     │
-  │                     └──read by── base/network KtorAuthConfigurer (bearer on every feature API + websocket)
+  │                     └──read by── base/base-network KtorAuthConfigurer (bearer on every feature API + websocket)
   └──wipe (sign-out, SessionEndedObserver, before a new session)──▶ Database.clearAll()
  profile ──calls──▶ SignOutUseCase (Settings "Sign out"), CompleteProfileSetupUseCase (setup "Next")
 ```
@@ -139,12 +139,12 @@ the local data. This covers a **forced** sign-out (refresh token rejected in `Kt
 | Feature / module | How it connects to auth | Direction |
 |---|---|---|
 | **App shell** (`shared`, `root-di`) | `App()` collects `ObserveAuthStateUseCase`: no value yet → blank; `SignedOut` → `IAuthScreen`; `SignedIn(profileSetupPending = true)` → profile's `IProfileSetupScreen`; else `Nav3App` keyed by the user id (a new user gets a fresh back stack). `RootDiModule` includes `authFeatureConfiguration`; `SyncCoordinator` starts `SessionEndedObserver` | shell → auth API |
-| **Users** ([feature-users.md](feature-users.md)) | reads the signed-in id from `core/session`; syncs the `OWNER` row on connect. No call from auth | users → core/session |
+| **Users** ([feature-users.md](feature-users.md)) | reads the signed-in id from `core/core-session`; syncs the `OWNER` row on connect. No call from auth | users → core/core-session |
 | **Profile** ([feature-profile.md](feature-profile.md)) | Settings "Sign out" (with confirmation) → `SignOutUseCase`; setup "Next" → `CompleteProfileSetupUseCase` | profile → auth API |
 | **Chats** / **Status** | no direct link: authenticated API, sync starts when `SyncManager` connects. Pending outbox entries are lost on sign-out (wipe) | indirect |
-| `infra/sync` | websocket only while signed in and online | sync → core/session |
-| `core/network/fileupload` | `/signing-url` and `/commit` authenticated; the S3 `PUT` stays on the non-auth client | indirect |
-| `core/download`, `core/files` | downloaded/recorded media: **not yet deleted** on sign-out (todo) | — |
+| `infra/sync` | websocket only while signed in and online | sync → core/core-session |
+| `core/core-network-fileupload` | `/signing-url` and `/commit` authenticated; the S3 `PUT` stays on the non-auth client | indirect |
+| `core/core-download`, `core/core-files` | downloaded/recorded media: **not yet deleted** on sign-out (todo) | — |
 | `root-database` | one Room DB for all features: `clearAllTables()` wipes every feature's data | auth → cleanup |
 
 ### 4.3 Session lifecycle
@@ -174,11 +174,11 @@ or gateway yet;** services read the user id from `Principal.name`, so something 
 
 | Dependency | Used for |
 |---|---|
-| `core/session`, `base/base-session` (Preferences DataStore) | session and setup-flag storage |
-| Ktor client `Auth` (bearer, `cacheTokens = false`), `base/network` | tokens on every authenticated request and the websocket |
-| `core/network/http` (`SafeNetworkRequest`, `HttpException`), `core/qualifiers` (`@PublicNetwork`), kotlinx-io | auth API, errors |
+| `core/core-session`, `base/base-session` (Preferences DataStore) | session and setup-flag storage |
+| Ktor client `Auth` (bearer, `cacheTokens = false`), `base/base-network` | tokens on every authenticated request and the websocket |
+| `core/core-network-http` (`SafeNetworkRequest`, `HttpException`), `core/core-qualifiers` (`@PublicNetwork`), kotlinx-io | auth API, errors |
 | `core/core-database` (`Database.clearAll`) | the wipe |
-| `core/presentation` (`AppTopBar`, `AppTextField`, `AppButton`, `ScreenPreview`) | UI |
+| `core/core-presentation` (`AppTopBar`, `AppTextField`, `AppButton`, `ScreenPreview`) | UI |
 | Compose Multiplatform + Material3, Lifecycle ViewModel (`SavedStateHandle`), Koin | screens, state, DI |
 | Mokkery, coroutines-test, compose-uitest | tests |
 
@@ -191,7 +191,7 @@ or gateway yet;** services read the user id from `Principal.name`, so something 
 - `auth-presentation-impl`: `SignInViewModelTest` (valid number gate, local invalid error, code sent → step + countdown,
   failures, 6-digit gate, wrong vs expired code, resend after countdown, change number, process death),
   `SignInUiTest` (buttons and messages per step), `screenpreviews/ScreenPreviewsRenderTest`.
-- Outside: `DataStoreUserSessionPreferencesTest`, `SyncManagerImplTest`, `KtorAuthConfigurerTest` (`kotlin test -m network -p jvm`).
+- Outside: `DataStoreUserSessionPreferencesTest`, `SyncManagerImplTest`, `KtorAuthConfigurerTest` (`kotlin test -m base-network -p jvm`).
 
 ## 8. Previews
 
@@ -200,6 +200,6 @@ light and dark).
 
 ## 9. Open work
 
-See `todo-auth.md`: the backend auth service + JWT validation, deleting downloaded/recorded files on sign-out, a
+See `todos/todo-auth.md`: the backend auth service + JWT validation, deleting downloaded/recorded files on sign-out, a
 "signed out" message after a forced sign-out, system back on the code step, encrypted token storage, websocket
 reconnect after a refresh, device registration and account deletion later.

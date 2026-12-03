@@ -18,10 +18,10 @@ settings:
 dependencies:
   - $kotlin.serialization.json
   - ../../core/core-database
-  - ../../feature/users/users-db
-  - ../../feature/chats/chats-db
-  - ../../feature/status/status-db
-  - ../../feature/profile/profile-db
+  - ../../features/users/users-db
+  - ../../features/chats/chats-db
+  - ../../features/status/status-db
+  - ../../features/profile/profile-db
   - $libs.androidx.room3.runtime
   - $libs.androidx.sqlite.bundled
   - $libs.kotlinx.coroutines.core

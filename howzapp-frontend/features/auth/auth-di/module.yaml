@@ -1,0 +1,15 @@
+product:
+  type: kmp/lib
+  platforms: [android, iosArm64, iosSimulatorArm64, jvm]
+apply:
+  - //ktc-templates/base.module-template.yaml
+  - //ktc-templates/common.module-template.yaml
+  - //ktc-templates/koin.module-template.yaml
+settings:
+  android:
+    namespace: com.techullurgy.howzapp.feature.auth.di
+dependencies:
+  - ../auth-presentation-impl
+  - ../auth-domain-impl
+  - ../auth-data
+  - $libs.kotlinx.coroutines.core

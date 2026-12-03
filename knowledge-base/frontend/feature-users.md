@@ -2,7 +2,7 @@
 
 > **Maintenance rule:** whenever you work on this feature (code, DTOs, DI, tests, dependencies),
 > update this file in the same change if anything described here becomes wrong or incomplete.
-> Keep `todo-users.md` (open work) in step with it. Siblings: [feature-auth.md](feature-auth.md), [feature-profile.md](feature-profile.md),
+> Keep `todos/todo-users.md` (open work) in step with it. Siblings: [feature-auth.md](feature-auth.md), [feature-profile.md](feature-profile.md),
 > [feature-conversation.md](feature-conversation.md), [feature-status.md](feature-status.md).
 
 State: **built (client), no UI.** The users table is filled by a sync observer (owner and contacts on every connect),
@@ -16,12 +16,12 @@ The users feature owns **who people are and how they show up in the app**, for e
 
 | Owns | Does not own |
 |---|---|
-| The local record of every user the app shows (`UserEntity`): `OWNER`, `CONTACT`, `OTHER` | Sign-in, tokens, session → **auth** ([feature-auth.md](feature-auth.md)); users only *reads* the signed-in id from `core/session` |
+| The local record of every user the app shows (`UserEntity`): `OWNER`, `CONTACT`, `OTHER` | Sign-in, tokens, session → **auth** ([feature-auth.md](feature-auth.md)); users only *reads* the signed-in id from `core/core-session` |
 | The `OWNER` row and "who am I?" reads (`ObtainOwnerUserUseCase`, `ObserveOwnerUserUseCase`) | Editing your own profile, privacy and account settings → **profile** ([feature-profile.md](feature-profile.md)) |
 | Contacts: sync from the server, list/search for pickers | Conversations, groups, participants → **chats** (it only resolves the ids they hold) |
 | Lookup by id, fetching unknown users on demand (`ResolveUsersUseCase`) | Statuses and who may see them → **status** |
 | Presence: online / last seen | Applying privacy rules (server) |
-| Users sync on connect and pushed user events (`UsersSyncObserver`) | Media storage (`core/network/fileupload`, `core/download`) |
+| Users sync on connect and pushed user events (`UsersSyncObserver`) | Media storage (`core/core-network-fileupload`, `core/core-download`) |
 
 Rules:
 - **Single writer.** Only the users feature writes `UserEntity`. Other features read through users use cases
@@ -29,19 +29,19 @@ Rules:
 - **Offline-first.** Screens read the local table; the server fills and refreshes it.
 - **No feature dependencies.** Users depends only on core/infra; features depend on `users-domain-api`, never the other
   way round.
-- **Boundaries:** users → `core/session`: while signed in and connected, fetch `GET /me` and store the `OWNER` row
+- **Boundaries:** users → `core/core-session`: while signed in and connected, fetch `GET /me` and store the `OWNER` row
   (`OWNER.userId == AuthInfo.id`); auth never calls users, and sign-out wipes the whole Room DB, users included
   (feature-auth.md §5); chats/status/profile → users: read use cases, plus `UpdateOwnerUserUseCase` for profile.
 
 ## 2. Module map
 
-All under `howzapp-frontend/feature/users/`.
+All under `howzapp-frontend/features/users/`.
 
 | Layer | Module | Role |
 |---|---|---|
 | DB | `users-db` | `UserEntity`, `UserExistTypeStored`, `UserDao` (registered in `root-database`; `chats-db` references `UserEntity` from `GroupConversationParticipantsCrossRef`) |
-| Domain API | `domain/users-domain-api` | models, events, `UsersRepository`, `UserPresenceRepository`, `UsersSyncManager`, `UsersSyncObserver`, use case interfaces; exports `core/domain` (exported in turn by `chats-domain-api`, `status-domain-api`, `profile-domain-api`) |
-| Domain impl | `domain/users-domain-impl` | `Default*` use cases, `DefaultUsersSyncObserver`, `UsersDomainModule` (depends only on the API) |
+| Domain API | `users-domain-api` | models, events, `UsersRepository`, `UserPresenceRepository`, `UsersSyncManager`, `UsersSyncObserver`, use case interfaces; exports `core/core-domain` (exported in turn by `chats-domain-api`, `status-domain-api`, `profile-domain-api`) |
+| Domain impl | `users-domain-impl` | `Default*` use cases, `DefaultUsersSyncObserver`, `UsersDomainModule` (depends only on the API) |
 | Data | `users-data` | `UsersApi`, `PresenceApi`, `UsersRepositoryImpl`, `DefaultUserPresenceRepository`, `UsersSyncManagerImpl`, mappers, `UsersDataModule` |
 | DI | `users-di` | `usersFeatureConfiguration` (`UsersDomainModule` + `UsersDataModule`), included once by `RootDiModule` |
 | Presentation | — | none (*planned:* contact picker, user info screen) |
@@ -52,7 +52,7 @@ All under `howzapp-frontend/feature/users/`.
 
 None. Users appear in other features' UI (chat headers, senders, status rings/headers, Settings) through their own UI
 models. *Planned:* `users-presentation-api/-impl` with a contact picker (new chat / new group / forward) and a user info
-screen, following the layout rules in CLAUDE.md. The shared `AppAvatar` (`core/presentation`) draws a user's photo or
+screen, following the layout rules in CLAUDE.md. The shared `AppAvatar` (`core/core-presentation`) draws a user's photo or
 initials.
 
 ### 3.2 Domain
@@ -131,9 +131,9 @@ WebSocket (server → client, discriminator `type`, `UserBasedServerToClient`):
 | Room3 + KSP | `users-db` |
 | kotlinx-coroutines (+test), serialization | flows, DTOs |
 | `howzapp-common` | `UserDto`, user/presence requests and responses, websocket events |
-| `core/network/http` (`SafeNetworkRequest`) | `RemoteUsersApi`, `RemotePresenceApi` |
-| `core/core-database` (`Database`), `core/session` | transactions, signed-in id |
-| `infra/sync/sync-api` (`SyncManager`) | pushed events, connection state |
+| `core/core-network-http` (`SafeNetworkRequest`) | `RemoteUsersApi`, `RemotePresenceApi` |
+| `core/core-database` (`Database`), `core/core-session` | transactions, signed-in id |
+| `infra/infra-sync-api` (`SyncManager`) | pushed events, connection state |
 
 Used by: **chats** (senders, "You" vs others via `OWNER`, presence in the conversation header), **status** (owner
 identification, names/avatars in rings and headers), **profile** (owner reads, `UpdateOwnerUserUseCase`).
@@ -154,5 +154,5 @@ No UI. Sample users for other features' previews live in their own `preview/` pa
 
 ## 8. Open work
 
-See `todo-users.md`: the backend routes and events, the contact picker and user info UI, refreshing stale users,
+See `todos/todo-users.md`: the backend routes and events, the contact picker and user info UI, refreshing stale users,
 presence fixes in the backend, schema v1 without migrations.

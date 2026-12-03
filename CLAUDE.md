@@ -13,8 +13,18 @@ This project is developed with **JetBrains Kotlin Toolchain** (the declarative Y
 - Internal module dependencies are relative paths, e.g. `- ../shared`, `- ../root/root-di`.
 - Use the `kotlin` CLI (Kotlin Toolchain) or IntelliJ IDEA 2026.1.2+ with the Kotlin Toolchain plugin to build, run and test.
 
+### Module layout and names
+The folder name is the module name (used by `-m`, in `project.yaml` and the diagrams), so every module sits directly
+under its group folder and carries the group (or feature) as a prefix, with no deeper nesting:
+- Features: `howzapp-frontend/features/<feature>/<feature>-{data,db,domain-api,domain-impl,presentation-api,presentation-impl,di}`,
+  e.g. `features/chats/chats-domain-api`.
+- Core: `howzapp-frontend/core/core-<name>`; sub-areas join with `-`, e.g. `core/core-ui-media`, `core/core-network-http`.
+- Base, infra, root: `base/base-<name>`, `infra/infra-<name>` (e.g. `infra-sync-api`), `root/root-<name>`.
+- `shared` and `app/*` keep their names. Kotlin packages are independent of this (e.g. `com.techullurgy.howzapp.feature.chats…`).
+- Disabled leftovers (`core/network-old/*`, backend) are not renamed.
+
 ### When adding a new module
-1. Create the folder with `src/` (and `test/` if needed) and a `module.yaml` – Kotlin Toolchain layout, not `src/commonMain/kotlin`.
+1. Create the folder (named as above) with `src/` (and `test/` if needed) and a `module.yaml` – Kotlin Toolchain layout, not `src/commonMain/kotlin`.
 2. Apply `//ktc-templates/base.module-template.yaml` plus any other templates it needs.
 3. Register the module path in `project.yaml`.
 4. Update the module diagrams (see below).
@@ -46,13 +56,15 @@ external dependencies, tests). Existing: `feature-conversation.md`, `feature-sta
 
 - **Whenever you work on a feature, update its knowledge-base file in the same change if anything it describes changes**
   (modules, use cases/tasks/observers, DB entities, API routes/DTOs, websocket events, dependencies, tests, behaviour rules).
-- Keep the matching `todo-<feature>.md` (open work) consistent with it.
+- Keep the matching `todos/todo-<feature>.md` (open work) consistent with it.
+- Backend work for any feature is also listed, by service, in `todos/todo-backend.md`; update it when a backend contract
+  item is added, changed or done.
 - A new feature gets a new `knowledge-base/frontend/feature-<name>.md` following the same structure.
 
 ## UI previews
 
 - Every previewable composable gets private `@Preview`s (`androidx.compose.ui.tooling.preview.*`) in the **same file**, one previewable component per file
-  (split files that hold more). Use a private `PreviewParameterProvider` to cover each unique state of a component; wrap content in `AppPreview` (`core/presentation`).
+  (split files that hold more). Use a private `PreviewParameterProvider` to cover each unique state of a component; wrap content in `AppPreview` (`core/core-presentation`).
 - Shared sample data lives in a `preview/` package of the feature's presentation module (`ChatPreview`, `StatusPreview`).
 - Make screens previewable by separating a stateless `...Content` composable from the ViewModel-bound one (see `StatusItemContent`).
 - When you add or change a component, add/update its preview states in the same change.
@@ -60,7 +72,7 @@ external dependencies, tests). Existing: `feature-conversation.md`, `feature-sta
   package, `XxxScreenPreview.kt`, drawing the screen's stateless `XxxScreenContent` (whole screen incl. scaffold/bars; parts that
   own ViewModels or platform wrappers come in as slots, e.g. `ConversationScreenContent`, `StatusCreatorScreenContent`). List
   **every state the screen can be in** in an `internal class XxxScreenStates : ScreenPreviewParameterProvider<T>()`
-  (`core/presentation/preview`) as `"Readable name" shows state`; it generates a light and a dark preview per state and names
+  (`core/core-presentation/preview`) as `"Readable name" shows state`; it generates a light and a dark preview per state and names
   each through `getDisplayName` ("Loading", "Loading · Dark"). Draw with `ScreenPreview(case)` (phone-sized, no padding) in an
   `internal fun XxxScreenPreviewBody(case)` called by the private `@Preview`; `screenpreviews/ScreenPreviewsRenderTest` renders
   every case on JVM (in inspection mode), so add each new screen there. When a screen gains a state, add a case.
