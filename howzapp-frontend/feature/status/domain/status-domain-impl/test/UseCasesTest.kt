@@ -77,6 +77,19 @@ class UseCasesTest {
     }
 
     @Test
+    fun `when creating an audio status then its recording is queued for upload`() = runTest {
+        val repo = FakeStatusRepository()
+
+        create(repo)(StatusDraft.Audio(LocalStatusMedia("/cache/a.m4a", "audio/mp4", 4_096), durationSeconds = 12))
+
+        val entry = repo.outbox.value!!
+        val content = assertIs<StatusContent.Audio>(entry.content)
+        assertEquals(12, content.durationSeconds)
+        assertEquals("/cache/a.m4a", content.media.url)
+        assertEquals("/cache/a.m4a", entry.localMediaIdentifier)
+    }
+
+    @Test
     fun `when a status is still in progress then another one is not queued`() = runTest {
         val repo = FakeStatusRepository()
         val useCase = create(repo)
@@ -113,6 +126,12 @@ class UseCasesTest {
         }
         assertFailsWith<IllegalArgumentException> {
             useCase(StatusDraft.Video(LocalStatusMedia("f", "video/mp4", 1), durationSeconds = 0))
+        }
+        assertFailsWith<IllegalArgumentException> {
+            useCase(StatusDraft.Audio(LocalStatusMedia("f", "audio/mp4", 1), durationSeconds = 31))
+        }
+        assertFailsWith<IllegalArgumentException> {
+            useCase(StatusDraft.Audio(LocalStatusMedia("f", "audio/mp4", 1), durationSeconds = 0))
         }
     }
 

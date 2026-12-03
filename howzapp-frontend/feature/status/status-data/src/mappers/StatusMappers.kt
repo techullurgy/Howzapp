@@ -30,12 +30,14 @@ internal fun StatusContent.toStored(): StatusContentStored = when (this) {
     is StatusContent.Text -> StatusContentStored.TextStored(text, backgroundColor)
     is StatusContent.Image -> StatusContentStored.ImageStored(media.toStored(), caption)
     is StatusContent.Video -> StatusContentStored.VideoStored(media.toStored(), durationSeconds, caption)
+    is StatusContent.Audio -> StatusContentStored.AudioStored(media.toStored(), durationSeconds)
 }
 
 internal fun StatusContentStored.toDomain(): StatusContent = when (this) {
     is StatusContentStored.TextStored -> StatusContent.Text(text, backgroundColor)
     is StatusContentStored.ImageStored -> StatusContent.Image(media.toDomain(), caption)
     is StatusContentStored.VideoStored -> StatusContent.Video(media.toDomain(), durationSeconds, caption)
+    is StatusContentStored.AudioStored -> StatusContent.Audio(media.toDomain(), durationSeconds)
 }
 
 // --- Content: DTO <-> domain ---
@@ -49,12 +51,14 @@ internal fun StatusContent.toDto(mediaId: String): StatusContentDto = when (this
     is StatusContent.Text -> StatusContentDto.TextStatusDto(text, backgroundColor)
     is StatusContent.Image -> StatusContentDto.ImageStatusDto(media.toDto(mediaId), caption)
     is StatusContent.Video -> StatusContentDto.VideoStatusDto(media.toDto(mediaId), durationSeconds, caption)
+    is StatusContent.Audio -> StatusContentDto.AudioStatusDto(media.toDto(mediaId), durationSeconds)
 }
 
 internal fun StatusContentDto.toDomain(): StatusContent = when (this) {
     is StatusContentDto.TextStatusDto -> StatusContent.Text(text, backgroundColor)
     is StatusContentDto.ImageStatusDto -> StatusContent.Image(media.toStatusMedia(), caption)
     is StatusContentDto.VideoStatusDto -> StatusContent.Video(media.toStatusMedia(), durationSeconds, caption)
+    is StatusContentDto.AudioStatusDto -> StatusContent.Audio(media.toStatusMedia(), durationSeconds)
 }
 
 // --- Statuses ---

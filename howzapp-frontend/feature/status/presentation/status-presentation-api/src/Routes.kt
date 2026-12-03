@@ -16,4 +16,12 @@ sealed interface StatusRoute : AppNavKey {
      */
     @Serializable
     data class StatusViewerRoute(val startUserId: String? = null) : StatusRoute
+
+    /** Creating a status, opened on [start]: the camera (with the gallery), a text or a voice recording. */
+    @Serializable
+    data class StatusCreatorRoute(val start: StatusCreatorStart = StatusCreatorStart.CAMERA) : StatusRoute
 }
+
+/** Where the status creator opens; the user can switch between them there. */
+@Serializable
+enum class StatusCreatorStart { CAMERA, TEXT, AUDIO }

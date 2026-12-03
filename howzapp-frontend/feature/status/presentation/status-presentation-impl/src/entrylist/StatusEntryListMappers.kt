@@ -64,6 +64,7 @@ private fun StatusOutboxEntry.toUi() = PendingStatusUi(
         is StatusContent.Text -> "text"
         is StatusContent.Image -> "photo"
         is StatusContent.Video -> "video"
+        is StatusContent.Audio -> "audio"
     },
     progressPercent = uploadProgress?.let { (it * 100).toInt().coerceIn(0, 100) },
     failed = status == StatusOutboxStatus.FAILED

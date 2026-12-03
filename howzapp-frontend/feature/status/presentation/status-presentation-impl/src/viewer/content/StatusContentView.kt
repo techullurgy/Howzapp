@@ -36,8 +36,8 @@ internal val LocalStatusPlayerFactory = staticCompositionLocalOf<() -> MediaPlay
 /**
  * What a status shows.
  *
- * @param isRunning whether the status is playing; a video follows it.
- * @param onBufferingChanged reports a video that is loading or stalled, so the progress waits.
+ * @param isRunning whether the status is playing; a video or voice status follows it.
+ * @param onBufferingChanged reports a video or recording that is loading or stalled, so the progress waits.
  */
 @Composable
 internal fun StatusContentView(
@@ -56,6 +56,13 @@ internal fun StatusContentView(
             onBufferingChanged = onBufferingChanged,
             modifier = modifier
         )
+        is StatusContent.Audio -> StatusAudioContent(
+            url = content.media.url,
+            durationSeconds = content.durationSeconds,
+            isRunning = isRunning,
+            onBufferingChanged = onBufferingChanged,
+            modifier = modifier
+        )
     }
 }
 
@@ -67,6 +74,7 @@ private class StatusContentPreviewProvider : PreviewParameterProvider<StatusCont
         StatusPreview.imageWithCaption,
         StatusPreview.video,
         StatusPreview.videoWithCaption,
+        StatusPreview.audio,
     )
 }
 

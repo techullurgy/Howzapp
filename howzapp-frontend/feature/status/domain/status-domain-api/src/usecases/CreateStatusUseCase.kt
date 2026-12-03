@@ -9,7 +9,8 @@ import com.techullurgy.howzapp.feature.status.domain.api.models.StatusDraft
  * or discarded, this returns [CreateStatusResult.AlreadyInProgress].
  *
  * @throws IllegalArgumentException for a blank or too long text, or a video longer than
- * [com.techullurgy.howzapp.feature.status.domain.api.models.StatusRules.MaxVideoDuration].
+ * [com.techullurgy.howzapp.feature.status.domain.api.models.StatusRules.MaxVideoDuration], or a recording
+ * longer than [com.techullurgy.howzapp.feature.status.domain.api.models.StatusRules.MaxAudioDuration].
  */
 interface CreateStatusUseCase {
     suspend operator fun invoke(draft: StatusDraft): CreateStatusResult

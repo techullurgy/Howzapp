@@ -32,4 +32,10 @@ sealed interface StatusContentStored {
         val durationSeconds: Int,
         val caption: String?,
     ) : StatusContentStored
+
+    @Serializable
+    data class AudioStored(
+        val media: StatusMediaStored,
+        val durationSeconds: Int,
+    ) : StatusContentStored
 }

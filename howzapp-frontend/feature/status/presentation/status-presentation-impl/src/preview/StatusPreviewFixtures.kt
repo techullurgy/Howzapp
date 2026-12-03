@@ -26,6 +26,8 @@ internal object StatusPreview {
     val imageWithCaption = StatusContent.Image(media, caption = "Sunset at the beach 🌅")
     val video = StatusContent.Video(videoMedia, durationSeconds = 18, caption = null)
     val videoWithCaption = StatusContent.Video(videoMedia, durationSeconds = 18, caption = "Look at this")
+    val audioMedia = StatusMedia("https://example.com/status.m4a", null, "audio/mp4", 240_000, null, null)
+    val audio = StatusContent.Audio(audioMedia, durationSeconds = 14)
 
     fun item(content: StatusContent, postedText: String = "Today, 9:41 AM") =
         StatusItemUi(id = "status_1", content = content, durationMs = 10_000, postedText = postedText)

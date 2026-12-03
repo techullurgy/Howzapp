@@ -26,6 +26,11 @@ sealed interface StatusDraft {
         val durationSeconds: Int,
         val caption: String? = null,
     ) : StatusDraft
+
+    data class Audio(
+        val audio: LocalStatusMedia,
+        val durationSeconds: Int,
+    ) : StatusDraft
 }
 
 sealed interface CreateStatusResult {

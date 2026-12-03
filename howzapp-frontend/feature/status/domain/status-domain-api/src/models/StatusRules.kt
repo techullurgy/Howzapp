@@ -16,6 +16,9 @@ object StatusRules {
     /** The longest video that can be posted; longer ones are never played past this. */
     val MaxVideoDuration: Duration = 30.seconds
 
+    /** The longest voice recording that can be posted. */
+    val MaxAudioDuration: Duration = 30.seconds
+
     /** Text is shown for [TextBaseDuration] plus [TextPerCharacter] per character, within bounds. */
     val TextBaseDuration: Duration = 2.seconds
     val TextPerCharacter: Duration = 80.milliseconds

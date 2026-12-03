@@ -36,6 +36,13 @@ sealed interface StatusContentDto {
         val durationSeconds: Int,
         val caption: String?,
     ) : StatusContentDto
+
+    /** A voice recording (no caption). */
+    @Serializable
+    data class AudioStatusDto(
+        val media: MediaDto,
+        val durationSeconds: Int,
+    ) : StatusContentDto
 }
 
 /** Someone who watched a status of the requester. [viewedAt] is epoch milliseconds. */

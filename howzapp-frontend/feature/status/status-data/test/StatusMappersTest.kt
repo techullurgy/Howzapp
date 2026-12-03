@@ -31,6 +31,7 @@ class StatusMappersTest {
         StatusContent.Text("Hello", 0xFF112233),
         StatusContent.Image(media, caption = "Sunset"),
         StatusContent.Video(media.copy(mimeType = "video/mp4"), durationSeconds = 20, caption = null),
+        StatusContent.Audio(media.copy(mimeType = "audio/mp4", width = null, height = null), durationSeconds = 14),
     )
 
     @Test
@@ -72,6 +73,16 @@ class StatusMappersTest {
         assertEquals(MediaDto("o1", media.url, media.thumbnailUrl, media.mimeType, media.sizeBytes, 640, 480), dto.media)
         assertEquals("Sunset", dto.caption)
         assertEquals(contents[1], dto.toDomain())
+    }
+
+    @Test
+    fun `when an audio status goes to the server and back then it is unchanged`() {
+        val audio = contents.single { it is StatusContent.Audio }
+        val dto = audio.toDto(mediaId = "o2") as StatusContentDto.AudioStatusDto
+
+        assertEquals("o2", dto.media.id)
+        assertEquals(14, dto.durationSeconds)
+        assertEquals(audio, dto.toDomain())
     }
 
     @Test

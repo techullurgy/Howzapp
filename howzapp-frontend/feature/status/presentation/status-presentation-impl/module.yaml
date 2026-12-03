@@ -17,6 +17,12 @@ settings:
 dependencies:
   - ../../../../core/presentation
   - ../../../../core/ui/media
+  - ../../../../core/ui/camera
+  - ../../../../core/ui/voicerecorder
+  - ../../../../core/ui/videoeditor
+  - ../../../../core/ui/filepicker
+  - ../../../../core/ui/permissions
+  - ../../../../core/files
   - ../status-presentation-api
   - ../../domain/status-domain-api
   - $compose.material3

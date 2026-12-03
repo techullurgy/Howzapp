@@ -2,7 +2,7 @@
 
 State: the client side of the status feature is implemented and tested on JVM/desktop
 (`status-domain-impl`, `status-data`, `status-presentation-impl`, DAO tests in `root-database`).
-Creating a status has **no UI** yet by design; its data/domain side is done (see 3).
+The status creator (camera photo/video, gallery photo/video with trimming, text, voice) is built (see 3).
 
 ## What exists
 
@@ -62,8 +62,8 @@ The backend `status-service` still has its own shapes (`CreateStatusRequest(medi
 
 - [ ] Add `StatusRoute.StatusViewerRoute` to the navigation `PolymorphicModuleInstaller` and include
       `statusNavigationModule` (already part of `statusFeatureConfiguration`).
-- [ ] The status list screen is built (`StatusRoute.StatusEntryListRoute`, rings, "My status" row with posting/failed state); still missing: the add-status button/composer (see 3), adding the route to the `PolymorphicModuleInstaller`/a tab, and ticking the age text (it only refreshes when the feed changes). It opens the viewer with
-      `StatusViewerRoute(startUserId)`. Not part of this task.
+- [ ] The status list screen is built (`StatusRoute.StatusEntryListRoute`, rings, "My status" row with posting/failed state,
+      create buttons → `StatusCreatorRoute`); still missing: ticking the age text (it only refreshes when the feed changes).
 - [ ] Something must populate the users table (`UserEntity`), including the `OWNER` row: names/avatars and the
       own-status check depend on it. `StatusFeedSyncTask` stores unseen if the owner row is missing, so an own
       status would then be reported as watched.
@@ -73,10 +73,18 @@ The backend `status-service` still has its own shapes (`CreateStatusRequest(medi
 - [ ] `StatusFeedViewModel`/`StatusViewerScreen` is registered with Koin by annotation; `statusFeatureConfiguration`
       and `chatFeatureConfiguration` both include the users modules (duplicate definitions override each other).
 
-## 3. Status creation UI (data/domain done)
+## 3. Status creation UI
 
-Needs a composer that calls `CreateStatusUseCase(StatusDraft…)` and shows `ObservePendingStatusUseCase`
-(upload progress, FAILED → `RetryFailedStatusUseCase` / `DiscardFailedStatusUseCase`).
+Built: `StatusRoute.StatusCreatorRoute(start)` → `IStatusCreatorScreen` (package `creator`, see feature-status.md §3.1).
+Posting progress / FAILED → Retry/Discard show in the status list's "My status" row.
+
+- [ ] Not tried on a device yet: camera capture, hold-to-record, gallery pickers, trimming, voice recording.
+- [ ] The review step is not kept across process death (the creator reopens on the capture mode; text/caption are kept).
+- [ ] Only one status per post (no multi-select from the gallery); no drawing, stickers, filters, crop, text fonts.
+- [ ] Audience/privacy chip ("My contacts…") — needs a server-side privacy model first.
+- [ ] Backend: `StatusContentDto.AudioStatusDto` (voice status, ≤ 30 s, no caption) is new; the server must accept and return it.
+- [ ] iOS file picker: `RememberIosLauncher` collects `loadInPlaceFileRepresentation` URLs asynchronously but reports
+      them synchronously, so gallery picks can arrive empty (pre-existing; affects chats too).
 
 - [ ] The file picker has to report mime type, size and, for video, the duration (see todo-conversation.md §3).
 - [ ] Thumbnails (`StatusMedia.thumbnailUrl`) are never generated.

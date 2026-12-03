@@ -4,15 +4,17 @@
 > update this file in the same change if anything described here becomes wrong or incomplete.
 > Keep `todo-status.md` (open work) in step with it. Sibling: [feature-conversation.md](feature-conversation.md).
 
-State: client side implemented and tested on JVM/desktop (domain, data, presentation, DAO tests). There is
-**no status-creation UI and no status list screen** by design; the data/domain side of creation exists.
+State: client side implemented and tested on JVM/desktop (domain, data, presentation, DAO tests), including the
+status list and the **status creator** (camera photo/video, gallery photo/video with trimming, text on a colour, voice).
 Commit `a014696` on `ktc-compat`. Open work: `todo-status.md`.
 
 ## 1. Product rules (single source: `StatusRules`, `status-domain-api`)
 
 - A status lives 24 h (`Lifetime`); it leaves the feed at exactly `createdAt + 24h`.
-- Item duration (`StatusContent.displayDuration`): image 10 s; video = its length capped at 30 s;
-  text = 2 s + 80 ms per character, clamped to 5–30 s. Max text length 700.
+- Item duration (`StatusContent.displayDuration`): image 10 s; video = its length capped at 30 s; audio (voice) = its
+  length capped at 30 s; text = 2 s + 80 ms per character, clamped to 5–30 s. Max text length 700.
+- Creation limits (`StatusRules`): video ≤ `MaxVideoDuration` (30 s), voice ≤ `MaxAudioDuration` (30 s); the camera stops a
+  recording at 30 s, the recorder has a 30 s timeout, and a longer gallery video must be trimmed to ≤ 30 s before posting.
 - Viewer starts at the user's first unseen status, else the first (`UserStatuses.startIndex`, recomputed each
   time a user page becomes current). Own statuses are stored as seen, never reported.
 - Users sorted by their newest status (own user included); order is frozen when the viewer opens.
@@ -33,7 +35,7 @@ All under `howzapp-frontend/feature/status/`.
 | Domain API | `domain/status-domain-api` | models, `StatusRepository`, use case/task/observer interfaces, `StatusSyncManager`, `StatusEvent` |
 | Domain impl | `domain/status-domain-impl` | `Default*` use cases, tasks, observers, `StatusDomainModule` |
 | Data | `status-data` | `RemoteStatusApi`, local repo, `StatusRepositoryImpl`, sync manager, media upload task |
-| Presentation API | `presentation/status-presentation-api` | `StatusRoute.StatusViewerRoute(startUserId)`, `IStatusViewerScreen(startUserId, onClose)`, `StatusRoute.StatusEntryListRoute`, `IStatusEntryListScreen(onOpenStatus)` |
+| Presentation API | `presentation/status-presentation-api` | `StatusRoute.StatusViewerRoute(startUserId)`, `IStatusViewerScreen(startUserId, onClose)`, `StatusRoute.StatusEntryListRoute`, `IStatusEntryListScreen(onOpenStatus, onCreateStatus)`, `StatusRoute.StatusCreatorRoute(start: StatusCreatorStart = CAMERA)`, `IStatusCreatorScreen(start, onClose)` |
 | Presentation impl | `presentation/status-presentation-impl` | viewer screen, ViewModels, components |
 | DI | `status-di` | `statusFeatureConfiguration`, included by `RootDiModule`; `SyncCoordinator` starts four observers |
 
@@ -56,8 +58,14 @@ Also touched outside the feature: `UserDao.findOwner`, `ObtainOwnerUserUseCase` 
 | `viewer.item` | one status: `StatusItemScreen`, `StatusItemContent`, `StatusItemViewModel`, gesture layer, header, progress bars, caption |
 | `viewer.content` | text / image / video content views |
 | `viewer.viewers` | viewers button, sheet and rows |
-| `common` | `StatusAvatar`, `StatusTimeFormat` (shared by both screens) |
-| `di`, `preview` | Koin modules, preview fixtures (`StatusPreview`) |
+| `creator` | status creator: `IStatusCreatorScreenImpl` + `StatusCreatorScreen` (step switch), `StatusCreatorViewModel`, `StatusCreatorUiModels` (`CaptureMode`, `CreatorStep`, `StatusTextBackgrounds`) |
+| `creator.camera` | `StatusCameraCapture` (owns the camera + gallery pickers + permissions), stateless `StatusCameraControls`, `StatusShutterButton` |
+| `creator.text` | `StatusTextComposer` |
+| `creator.audio` | `StatusAudioCapture` (owns the recorder, 30 s timeout), stateless `StatusAudioRecorderContent` (+ `VoiceStatusBackground`) |
+| `creator.review` | `StatusImageReview`, `StatusVideoReview` (owns frame extractor + trimmer) / stateless `StatusVideoReviewContent`, `StatusVideoPreview` (owns the preview player), `StatusAudioReview` (owns its player) / stateless `StatusAudioReviewContent` |
+| `creator.components` | `CreatorModeTabs`, `CaptionBar`, `CreatorIconButton`, `CreatorMessage` |
+| `common` | `StatusAvatar`, `StatusTimeFormat`, `ClockFormat` (`formatClock`) (shared by the screens) |
+| `di`, `preview` | Koin modules, preview fixtures (`StatusPreview`, `CreatorPreview`) |
 
 - **Status list** (`IStatusEntryListScreen(onOpenStatus)` → `IStatusEntryListScreenImpl`, route `StatusRoute.StatusEntryListRoute`,
   tap → `StatusViewerRoute(userId)`): `StatusEntryListScreen` (wires `StatusEntryListViewModel`) → stateless `StatusEntryListContent`:
@@ -65,7 +73,34 @@ Also touched outside the feature: `UserDao.findOwner`, `ObtainOwnerUserUseCase` 
   "Recent updates" (contacts with an unseen status) and "Viewed updates" (all seen), each a `StatusEntryRow` = `StatusRingAvatar`
   (one arc per status, oldest first, grey when seen) + name + age (`formatElapsed`). `buildStatusEntryList` (`screens/StatusEntryListMappers.kt`)
   builds it from `ObserveStatusFeedUseCase` + `ObservePendingStatusUseCase` + users + owner (the owner is recognised by id or `OWNER` type);
-  feed order is kept; own statuses never appear in a section and their ring is always "active". There is **no "add status" action** yet (creation UI is open work).
+  feed order is kept; own statuses never appear in a section and their ring is always "active". Create buttons (`CreateStatusButtons`,
+  the screen's FAB: voice, text, camera) call `onCreateStatus(StatusCreatorStart)`; tapping "My status" without own statuses starts
+  the creator on the camera.
+
+- **Status creator** (`IStatusCreatorScreen(start, onClose)` → `StatusCreatorScreen`, route `StatusRoute.StatusCreatorRoute(start)`):
+  one ViewModel (`StatusCreatorViewModel`) holds the step, the text/caption `TextFieldState`s (saved in `SavedStateHandle`,
+  with the mode and text background), posting and a one-off message. Steps (`CreatorStep`):
+  - **Capture** with `CreatorModeTabs` (Text · Camera · Voice) and a close button:
+    - *Camera* (`StatusCameraCapture`): asks Camera then RecordAudio permission (video sound only if granted); `CameraPreview` +
+      `StatusCameraControls`: tap the shutter for a photo, hold it to record (released → stop; the camera stops at 30 s and keeps
+      the clip), flash, lens switch, gallery buttons for a photo (`FilePickerType.Image`) or a video (`FilePickerType.Video`).
+      Without a camera (desktop/denied) only the gallery buttons show.
+    - *Text* (`StatusTextComposer`): centred white text on `StatusTextBackgrounds[i]` (palette button cycles), font shrinks with
+      length, 700 max with a counter near the end, send once not blank.
+    - *Voice* (`StatusAudioCapture`): `DefaultVoiceRecorderWrapper` with `RecorderConfig(timeoutMs = 30 s)`; tap to record, ring
+      fills to 30 s, stop or cancel; the timeout stops and keeps it.
+  - **ReviewImage** (photo + `CaptionBar`), **ReviewVideo** (`StatusVideoReview`: `DefaultVideoFrameExtractor` loads 10 frames
+    and the length; `VideoTrimRangeSelector` picks the kept part, at most 30 s, initially the first 30 s; `StatusVideoPreview` plays
+    the kept part in a loop (`MediaRequest.Local` via `LocalStatusPlayerFactory`; restarts from the new start 200 ms after the range
+    settles; tap to pause; speaker button top-right mutes/unmutes the preview only (`SetMuted`, saved per video); paused while trimming/posting or the screen is stopped; without a player — desktop — the frame at the
+    range start shows instead); send posts the original
+    when all of it is kept, else `DefaultVideoTrimmer` trims first and the trimmed copy is posted), **ReviewAudio** (`StatusAudioReview`:
+    play/pause of the recording via `MediaRequest.Local(path, isAudioOnly = true)` with position "0:04 / 0:18" and a progress bar,
+    rewinds after the end, pauses while posting or when the screen stops; no player → length only; "Record again", send). Close/back returns to the capture mode it came from and clears the caption.
+  - Posting builds a `StatusDraft` (`LocalStatusMedia` with size from `PlatformFileFactory`, MIME from the extension —
+    `mimeTypeOf` — durations rounded to whole seconds within 1..30) and calls `CreateStatusUseCase`: `Queued` closes the creator
+    (upload continues; progress in "My status"), `AlreadyInProgress` shows a message and stays open.
+  - The camera, recorder, frame extractor and trimmer are created in their step's composition and released when it leaves.
 
 - **Entry:** `IStatusViewerScreen` → `StatusViewerScreenImpl`: a `HorizontalPager` of `UserStatusPage`s.
   `StatusFeedViewModel` gives the (frozen) user order; a blank `startUserId` means the first user.
@@ -78,7 +113,8 @@ Also touched outside the feature: `UserDao.findOwner`, `ObtainOwnerUserUseCase` 
     video buffering, exposes a `finished` flow, marks the status viewed exactly once, and for own statuses
     observes + refreshes the viewers.
 - **Components:** `StatusProgressBar(s)` (one bar per item), `StatusAvatar`, `StatusUserHeader`,
-  `StatusContentView` (dispatcher) with `StatusTextContent`/`StatusImageContent`/`StatusVideoContent`/`StatusCaption`, `StatusViewersButton` + `StatusViewersSheet`(`Content`) + `StatusViewerRow`, `StatusProgressBar(s)`, `StatusItemContent` (stateless screen),
+  `StatusContentView` (dispatcher) with `StatusTextContent`/`StatusImageContent`/`StatusVideoContent`/`StatusAudioContent`
+  (voice: mic on the voice gradient, played like a video through `LocalStatusPlayerFactory` with `MediaRequest.Audio`)/`StatusCaption`, `StatusViewersButton` + `StatusViewersSheet`(`Content`) + `StatusViewerRow`, `StatusProgressBar(s)`, `StatusItemContent` (stateless screen),
   `StatusGestureLayer` (30 % tap zones, long-press pause), `StatusItemScreen`, `UserStatusPage`.
 - **Video:** the `MediaPlayerWrapper` is created inside the video's composition and released when it leaves,
   obtained through `LocalStatusPlayerFactory` (swappable in tests). Desktop has no native player
@@ -86,8 +122,9 @@ Also touched outside the feature: `UserDao.findOwner`, `ObtainOwnerUserUseCase` 
 
 ### 3.2 Domain
 
-Models: `StatusItem`, `StatusContent` (Text / Image / Video), `UserStatuses`, `StatusViewer`,
-`StatusViewReceipt`, `StatusDraft`, `CreateStatusResult`, `StatusOutboxEntry`, `StatusRules`.
+Models: `StatusItem`, `StatusContent` (Text / Image / Video / Audio), `UserStatuses`, `StatusViewer`,
+`StatusViewReceipt`, `StatusDraft` (Text / Image / Video / Audio), `CreateStatusResult`, `StatusOutboxEntry`, `StatusRules`.
+`CreateStatusUseCase` rejects a video or audio outside 1..30 s; audio is uploaded like other media (`withMediaUrl`).
 
 **Use cases (user-initiated):** `ObserveStatusFeedUseCase` (re-emits at the next expiry so expired items drop out),
 `ObserveUserStatusesUseCase`, `ObserveStatusViewersUseCase`, `RefreshStatusViewersUseCase`,
@@ -128,7 +165,7 @@ DTOs in `howzapp-common` (`dto/StatusDto.kt`, `requests/StatusRequests.kt`, `res
 | `POST /api/v1/status/viewers` | `StatusViewersRequest(statusId)` → `StatusViewersResponse` | owner only |
 | `GET /signing-url?sizeBytes=`, `POST /commit` | as in chat | media upload |
 
-`StatusContentDto` = Text / Image / Video; `StatusDto`, `StatusViewerDto` carry ids, timestamps (epoch ms) and content.
+`StatusContentDto` = Text / Image / Video / Audio (`AudioStatusDto(media, durationSeconds)`, no caption; stored as `AudioStored`); `StatusDto`, `StatusViewerDto` carry ids, timestamps (epoch ms) and content.
 WebSocket (discriminator `type`): `status.sync_trigger` (a contact posted), `status.viewed(statusId, viewerId, viewedAt)`
 (pushed to the owner). Limits (30 s video, 700 chars) and privacy (who sees whose status) are server concerns;
 the client only enforces limits locally and shows whatever the feed returns.
@@ -153,6 +190,7 @@ Versions: `libs.versions.toml`. Same stack as the conversation feature; status-s
 | Coil 3 (`AppAsyncImage`) | image items (no load callback: the 10 s starts at show time) |
 | Media3 1.11.1 behind `core/ui/media` (`MediaPlayerWrapper`) | Android/iOS video; not available on desktop |
 | `core/network/fileupload` + `core/network/http` (Ktor) | media upload and API calls |
+| `core/ui/camera`, `core/ui/voicerecorder` (30 s `timeoutMs`), `core/ui/videoeditor` (frames, `VideoTrimRangeSelector`, trimmer), `core/ui/filepicker`, `core/ui/permissions`, `core/files` | status creator |
 | `infra/sync/sync-api` | websocket events |
 | Users feature (`UserDao`, `ObtainOwnerUserUseCase`, user names/avatars) | owner identification and headers; needs the `OWNER` row populated |
 | Test: coroutines-test (`VirtualClock` over `TestCoroutineScheduler`), Mokkery, compose-uitest | tests (isolated `koinApplication` + `KoinIsolatedContext` in UI tests) |
@@ -161,13 +199,13 @@ Versions: `libs.versions.toml`. Same stack as the conversation feature; status-s
 
 Common `test` source sets, run on **JVM/desktop only**: `status-domain-impl` (use cases, tasks, observers with fakes
 in `StatusTestSupport.kt`), `status-data` (API, repository, sync manager, upload task), `status-presentation-impl`
-(`StatusEntryListMappersTest`, `StatusEntryListViewModelTest`, `StatusEntryListUiTest`, `StatusItemViewModelTest`, `UserStatusViewModelTest`, `StatusTimeFormatTest`, `StatusComponentsUiTest`,
+(`StatusCreatorViewModelTest`, `StatusVideoPreviewUiTest`, `StatusAudioReviewUiTest`, `StatusEntryListMappersTest`, `StatusEntryListViewModelTest`, `StatusEntryListUiTest`, `StatusItemViewModelTest`, `UserStatusViewModelTest`, `StatusTimeFormatTest`, `StatusComponentsUiTest`,
 `StatusViewerFeatureUiTest`), DAO tests in `root-database/test/test/status/StatusDaoTest.kt`.
 UI-test tips: use `useUnmergedTree = true`, distinct text per item, `runCurrent()` for async assertions.
 
 ## 7. Known gaps
 
-See `todo-status.md`: Nav3 installer wiring, status list/creation UI, backend implementation, users table/`OWNER`
+See `todo-status.md`: creator not yet tried on a device (no live video/voice preview in review), backend implementation (incl. audio statuses), users table/`OWNER`
 population, no pause when backgrounded, feed fetch misses late-arriving older statuses, no desktop video, no
 reply/reactions/delete, schema v1 without migrations.
 
@@ -179,4 +217,8 @@ component, shared sample data in `preview/StatusPreviewFixtures.kt` (`StatusPrev
   viewers button and sheet); `StatusItemScreen` only wires `StatusItemViewModel` to it. Previews show text/image/video, captions,
   other users vs own status, viewer sheet open.
 - Video states use a player factory that fails, so previews show the "playback not supported" state of `StatusVideoContent`.
+- Creator: previews for `StatusTextComposer`, `StatusCameraControls`, `StatusShutterButton`, `StatusAudioRecorderContent`,
+  `StatusImageReview`, `StatusVideoReviewContent` (frames from `CreatorPreview`), `StatusAudioReviewContent`, `CreatorModeTabs`,
+  `CaptionBar`, `CreatorIconButton`, `CreatorMessage`; the list's `CreateStatusButtons`; the viewer's `StatusAudioContent`.
 - Not previewed: `StatusGestureLayer` (no visuals), `StatusItemScreen` / `UserStatusPage` / `UserStatusPageContent` (ViewModel-bound).
+  Also not previewed (they own platform wrappers): `StatusCreatorScreen`, `StatusCameraCapture`, `StatusAudioCapture`, `StatusVideoReview`, `StatusVideoPreview`, `StatusAudioReview`.

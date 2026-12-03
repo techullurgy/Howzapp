@@ -31,6 +31,13 @@ class StatusModelsTest {
     }
 
     @Test
+    fun `when the status is audio then it is shown for its length up to 30 seconds`() {
+        assertEquals(9.seconds, StatusContent.Audio(media(), durationSeconds = 9).displayDuration)
+        assertEquals(30.seconds, StatusContent.Audio(media(), durationSeconds = 45).displayDuration)
+        assertEquals(1.seconds, StatusContent.Audio(media(), durationSeconds = 0).displayDuration)
+    }
+
+    @Test
     fun `when the status is text then the time grows with its length within bounds`() {
         fun text(length: Int) = StatusContent.Text("x".repeat(length), 0xFF000000).displayDuration
 

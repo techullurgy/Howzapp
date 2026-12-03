@@ -1,5 +1,6 @@
 package com.techullurgy.howzapp.feature.status.presentation.impl.entrylist.components
 
+import com.techullurgy.howzapp.feature.status.presentation.api.StatusCreatorStart
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -14,13 +15,14 @@ import com.techullurgy.howzapp.feature.status.presentation.impl.entrylist.Status
 import com.techullurgy.howzapp.feature.status.presentation.impl.preview.StatusPreview
 
 /**
- * The status list, stateless: own row first, then "Recent updates" (unseen) and "Viewed updates"
+ * The status list, stateless (the create buttons are the screen's floating action buttons): own row first, then "Recent updates" (unseen) and "Viewed updates"
  * (seen); a section without users is left out. Nothing is drawn while loading.
  */
 @Composable
 internal fun StatusEntryListContent(
     state: StatusEntryListUiState,
     onOpenStatus: (userId: String) -> Unit,
+    onCreateStatus: (StatusCreatorStart) -> Unit,
     onRetry: (outboxId: String) -> Unit,
     onDiscard: (outboxId: String) -> Unit,
     modifier: Modifier = Modifier,
@@ -31,7 +33,8 @@ internal fun StatusEntryListContent(
         item(key = "mine") {
             MyStatusRow(
                 mine = state.mine,
-                onOpen = { state.mine.entry?.let { onOpenStatus(it.userId) } },
+                // Own statuses when there are any, else straight to making one.
+                onOpen = { state.mine.entry?.let { onOpenStatus(it.userId) } ?: onCreateStatus(StatusCreatorStart.CAMERA) },
                 onRetry = onRetry,
                 onDiscard = onDiscard
             )
@@ -70,5 +73,5 @@ private class StatusEntryListContentPreviewProvider : PreviewParameterProvider<S
 @Preview
 @Composable
 private fun StatusEntryListContentPreview(@PreviewParameter(StatusEntryListContentPreviewProvider::class) state: StatusEntryListUiState) {
-    AppPreview { StatusEntryListContent(state, onOpenStatus = {}, onRetry = {}, onDiscard = {}) }
+    AppPreview { StatusEntryListContent(state, onOpenStatus = {}, onCreateStatus = {}, onRetry = {}, onDiscard = {}) }
 }

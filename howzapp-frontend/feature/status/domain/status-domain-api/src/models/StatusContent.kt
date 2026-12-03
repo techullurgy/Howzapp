@@ -30,15 +30,24 @@ sealed interface StatusContent {
         val caption: String?,
     ) : StatusContent
 
+    /** A voice recording, at most [StatusRules.MaxAudioDuration]. */
+    data class Audio(
+        val media: StatusMedia,
+        val durationSeconds: Int,
+    ) : StatusContent
+
     /**
      * How long this content stays on screen: images [StatusRules.ImageDuration], videos their
-     * own length (at most [StatusRules.MaxVideoDuration]), text by its length.
+     * own length (at most [StatusRules.MaxVideoDuration]), audio its own length (at most
+     * [StatusRules.MaxAudioDuration]), text by its length.
      */
     val displayDuration: Duration
         get() = when (this) {
             is Image -> StatusRules.ImageDuration
             is Video -> durationSeconds.seconds
                 .coerceIn(1.seconds, StatusRules.MaxVideoDuration)
+            is Audio -> durationSeconds.seconds
+                .coerceIn(1.seconds, StatusRules.MaxAudioDuration)
             is Text -> (StatusRules.TextBaseDuration + StatusRules.TextPerCharacter * text.length)
                 .coerceIn(StatusRules.TextMinDuration, StatusRules.TextMaxDuration)
         }

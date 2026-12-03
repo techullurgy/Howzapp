@@ -111,7 +111,7 @@ internal fun StatusItemContent(
 private fun StatusContent.hasCaption(): Boolean = when (this) {
     is StatusContent.Image -> caption != null
     is StatusContent.Video -> caption != null
-    is StatusContent.Text -> false
+    is StatusContent.Text, is StatusContent.Audio -> false
 }
 
 private data class StatusItemPreviewState(

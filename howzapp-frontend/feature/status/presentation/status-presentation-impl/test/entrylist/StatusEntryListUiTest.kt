@@ -1,5 +1,6 @@
 package com.techullurgy.howzapp.feature.status.presentation.impl.entrylist
 
+import com.techullurgy.howzapp.feature.status.presentation.api.StatusCreatorStart
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithTag
@@ -37,6 +38,7 @@ class StatusEntryListUiTest {
 
     private class Calls {
         val opened = mutableListOf<String>()
+        val created = mutableListOf<StatusCreatorStart>()
         val retried = mutableListOf<String>()
         val discarded = mutableListOf<String>()
     }
@@ -47,6 +49,7 @@ class StatusEntryListUiTest {
                 StatusEntryListContent(
                     state = state,
                     onOpenStatus = { calls.opened += it },
+                    onCreateStatus = { calls.created += it },
                     onRetry = { calls.retried += it },
                     onDiscard = { calls.discarded += it }
                 )
@@ -109,11 +112,12 @@ class StatusEntryListUiTest {
     }
 
     @Test
-    fun `tapping the own row opens own statuses only when there are some`() = runComposeUiTest {
+    fun `tapping the own row without statuses starts a new one with the camera`() = runComposeUiTest {
         val calls = Calls()
         show(StatusEntryListUiState(isLoading = false), calls)
         onNodeWithTag("my_status_row").performClick()
         assertEquals(emptyList(), calls.opened)
+        assertEquals(listOf(StatusCreatorStart.CAMERA), calls.created)
     }
 
     @Test

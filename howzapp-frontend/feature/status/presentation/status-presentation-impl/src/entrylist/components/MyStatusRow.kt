@@ -27,7 +27,7 @@ import com.techullurgy.howzapp.feature.status.presentation.impl.preview.StatusPr
 /**
  * The signed-in user's own row. Subtitle: "Posting photo… 40%" while posting, "Couldn't post
  * video" with Retry / Discard when it failed, else the time of the newest status, else "No updates yet".
- * Tapping opens the own statuses when there are any.
+ * Tapping opens the own statuses when there are any; without any, it starts a new one ([onOpen] decides).
  */
 @Composable
 internal fun MyStatusRow(
@@ -45,7 +45,7 @@ internal fun MyStatusRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = modifier
             .fillMaxWidth()
-            .clickable(enabled = mine.entry != null, onClick = onOpen)
+            .clickable(onClick = onOpen)
             .padding(horizontal = 12.dp, vertical = 8.dp)
             .testTag("my_status_row")
     ) {

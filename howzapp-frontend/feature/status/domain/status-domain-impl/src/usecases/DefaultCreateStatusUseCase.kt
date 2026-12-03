@@ -50,6 +50,15 @@ internal class DefaultCreateStatusUseCase(
                     caption = draft.caption.cleaned()
                 ) to draft.video
             }
+            is StatusDraft.Audio -> {
+                require(draft.durationSeconds in 1..StatusRules.MaxAudioDuration.inWholeSeconds) {
+                    "An audio status lasts 1 to ${StatusRules.MaxAudioDuration.inWholeSeconds} seconds"
+                }
+                StatusContent.Audio(
+                    media = draft.audio.toMedia(),
+                    durationSeconds = draft.durationSeconds
+                ) to draft.audio
+            }
         }
 
         val now = clock.now()

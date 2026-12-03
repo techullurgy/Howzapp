@@ -60,4 +60,5 @@ internal fun StatusContent.withMediaUrl(url: String): StatusContent = when (this
     is StatusContent.Text -> this
     is StatusContent.Image -> copy(media = media.copy(url = url))
     is StatusContent.Video -> copy(media = media.copy(url = url))
+    is StatusContent.Audio -> copy(media = media.copy(url = url))
 }
