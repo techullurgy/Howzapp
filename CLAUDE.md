@@ -17,6 +17,20 @@ This project is developed with **JetBrains Kotlin Toolchain** (the declarative Y
 1. Create the folder with `src/` (and `test/` if needed) and a `module.yaml` – Kotlin Toolchain layout, not `src/commonMain/kotlin`.
 2. Apply `//ktc-templates/base.module-template.yaml` plus any other templates it needs.
 3. Register the module path in `project.yaml`.
+4. Update the module diagrams (see below).
+
+### Module diagrams (keep them current)
+`diagrams/` holds Mermaid drawings of the module structure, built from `project.yaml` and the internal (relative-path)
+`dependencies:` of every `module.yaml`:
+- `diagrams/module-graph.md` – all modules top-down in parent-folder boxes, one arrow per module dependency.
+- `diagrams/module-dependency-trees.md` – one tree per module (the module as root, its whole dependency subtree below).
+
+**Whenever module dependencies change** – a module is added, removed, renamed, moved, enabled/disabled in
+`project.yaml`, or a relative-path entry is added/removed/changed in any `module.yaml` (including `exported`) – update
+both diagrams in the same change: nodes and arrows (`==>` for `exported`), the per-module colours (each module its own
+colour, every arrow coloured like the module it points to, same colours in both files), the `linkStyle` numbers (they
+count every link in order, invisible `~~~` ones included), the module/dependency counts in the text, and the contents
+table of the trees file. Check that the Mermaid still renders.
 
 ### Legacy Gradle files
 Gradle files (`settings.gradle.kts`, `build.gradle.kts`, `gradlew`, `howzapp-frontend/build-logic`, `gradle/*.versions.toml`, `gradle-wrapper-setup.sh`, `howzapp-frontend/module.sh`) are left over from before the migration. Don't use them as the reference for module setup, and don't add new modules to the Gradle settings unless asked.
