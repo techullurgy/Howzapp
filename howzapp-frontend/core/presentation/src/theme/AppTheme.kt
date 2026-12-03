@@ -6,6 +6,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
+import com.techullurgy.howzapp.core.presentation.theme.AppThemeProvider
+import com.techullurgy.howzapp.core.presentation.components.AppPreview
+import com.techullurgy.howzapp.core.presentation.components.AppText
 
 interface AppThemeColors {
     val backgroundColor: Color
@@ -111,4 +125,42 @@ fun AppTheme(
         LocalContentColor provides appTheme.contentColor,
         content = content
     )
+}
+
+private class AppThemePreviewProvider : PreviewParameterProvider<Boolean> {
+    // Light and dark.
+    override val values = sequenceOf(false, true)
+}
+
+/** Every colour of the theme, named, for checking a palette change at a glance. */
+@Preview
+@Composable
+private fun AppThemeColorsPreview(@PreviewParameter(AppThemePreviewProvider::class) dark: Boolean) {
+    AppPreview(isDarkTheme = dark) {
+        val colors = AppThemeProvider.colors
+        val swatches = listOf(
+            "background" to colors.backgroundColor,
+            "topBarBackground" to colors.topBarBackgroundColor,
+            "messageCardYou" to colors.messageCardYouColor,
+            "messageCardYouTint" to colors.messageCardYouTintContentColor,
+            "messageCardYouMuted" to colors.messageCardYouMutedContentColor,
+            "messageCardOther" to colors.messageCardOtherColor,
+            "messageCardOtherTint" to colors.messageCardOtherTintContentColor,
+            "messageCardOtherMuted" to colors.messageCardOtherMutedContentColor,
+            "readTick" to colors.readTickColor,
+            "onlineIndicator" to colors.onlineIndicatorColor,
+            "separatorBackground" to colors.separatorBackgroundColor,
+            "separatorText" to colors.separatorTextColor,
+            "systemMessageBackground" to colors.systemMessageBackgroundColor,
+            "systemMessageText" to colors.systemMessageTextColor,
+        )
+        Column {
+            swatches.forEach { (name, color) ->
+                Row {
+                    Box(Modifier.size(24.dp).background(color))
+                    AppText(name, modifier = Modifier.padding(start = 8.dp))
+                }
+            }
+        }
+    }
 }

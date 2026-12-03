@@ -12,6 +12,7 @@ import com.techullurgy.howzapp.feature.chats.data.mappers.toConversationMessage
 import com.techullurgy.howzapp.feature.chats.data.paging.ConversationRemoteMediator
 import com.techullurgy.howzapp.feature.chats.domain.api.models.Conversation
 import com.techullurgy.howzapp.feature.chats.domain.api.models.ConversationMessage
+import com.techullurgy.howzapp.feature.chats.domain.api.models.ConversationSummary
 import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageAcks
 import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageOutboxEntry
 import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageOutboxStatus
@@ -44,6 +45,10 @@ internal class ConversationRepositoryImpl(
 
     override fun observeForConversation(conversationId: String): Flow<Conversation?> {
         return conversationLocalRepository.observeForConversation(conversationId)
+    }
+
+    override fun observeConversationSummaries(): Flow<List<ConversationSummary>> {
+        return conversationLocalRepository.observeConversationSummaries()
     }
 
     @OptIn(ExperimentalPagingApi::class)

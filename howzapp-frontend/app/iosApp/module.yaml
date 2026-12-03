@@ -1,0 +1,11 @@
+product: ios/app
+
+dependencies:
+  - ../../shared
+  - $compose.ui
+
+apply:
+  - //ktc-templates/base.module-template.yaml
+
+settings:
+  compose: enabled

@@ -9,6 +9,7 @@ import com.techullurgy.howzapp.feature.chats.db.entities.DirectConversationEntit
 import com.techullurgy.howzapp.feature.chats.db.entities.GroupConversationEntity
 import com.techullurgy.howzapp.feature.chats.db.entities.GroupConversationParticipantsCrossRef
 import com.techullurgy.howzapp.feature.chats.db.relations.ConversationRelation
+import com.techullurgy.howzapp.feature.chats.db.relations.ConversationSummaryRelation
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -17,6 +18,24 @@ interface ConversationDao {
     @Transaction
     @Query("""SELECT * FROM ConversationEntity WHERE id = :conversationId""")
     fun observeConversation(conversationId: String): Flow<ConversationRelation?>
+
+    /**
+     * Every conversation with its newest message and unread count, newest activity first;
+     * conversations without messages come last. Re-emits when any of those tables change.
+     */
+    @Transaction
+    @Query("""
+        SELECT c.id AS conversationId,
+               (SELECT m.id FROM ConversationMessageEntity m
+                 WHERE m.conversation = c.id
+                 ORDER BY m.createdAt DESC, m.seqNo DESC LIMIT 1) AS lastMessageId,
+               (SELECT COUNT(*) FROM ConversationMessageEntity u
+                 WHERE u.conversation = c.id AND u.isRead = 0) AS unreadCount
+        FROM ConversationEntity c
+        ORDER BY (SELECT MAX(l.createdAt) FROM ConversationMessageEntity l WHERE l.conversation = c.id) DESC,
+                 c.id ASC
+    """)
+    fun observeConversationSummaries(): Flow<List<ConversationSummaryRelation>>
 
     @Transaction
     @Query("""SELECT * FROM ConversationEntity WHERE id = :conversationId""")

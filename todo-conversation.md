@@ -38,16 +38,18 @@ The client follows the `howzapp-common` DTOs; the backend still has its own shap
 - [ ] Token loading/refresh in `base/network/src/http/AuthConfigurer.kt` (`TODO()`).
 - [ ] A `UserSessionPreferences` implementation (none exists; `SyncManagerImpl` depends on it).
 - [ ] WebSocket URL in `infra/sync/sync-impl/src/SyncManagerImpl.kt` (`"ws://...."` placeholder).
-- [ ] Navigation into `IConversationScreen` and include `chatFeatureConfiguration` where the app starts Koin
+- [ ] Make `ChatRoute.ConversationListRoute` reachable (add it to the navigation `PolymorphicModuleInstaller`, e.g. as the start route / a tab); the list screen and its tap → `ConversationRoute` navigation are built. Also navigation into `IConversationScreen` and include `chatFeatureConfiguration` where the app starts Koin
       (it already includes the users domain/data modules).
 - [ ] Something must populate conversations and users locally (conversation list / contacts feature),
       including the signed-in user's `OWNER` row — "You" vs others depends on it.
 - [ ] Room schema is still version 1 with no migrations; wipe dev databases after the recent schema
       changes, and add migrations before any release.
-- [ ] Android: microphone permission in the app manifest for voice notes; iOS: `NSMicrophoneUsageDescription`
-      (and photo library usage if needed) in Info.plist.
+- [x] Android: `RECORD_AUDIO` in `app/androidApp/src/AndroidManifest.xml`; iOS: `NSMicrophoneUsageDescription` in
+      `app/iosApp/src/Info.plist` (no photo-library key needed: the picker uses `PHPickerViewController` / `UIDocumentPickerViewController`).
 
 ## 3. Known gaps in the client
+
+- [ ] Conversations list: the "time" label is computed when the list is emitted (it does not roll over at midnight until the next change); no search, pinned/muted/archived, typing indicator or delivery tick in the preview, no swipe actions.
 
 - [ ] Reply quote shows "Reply to a message" — show the original sender and text (look the message up
       by `replyTo`).
@@ -63,6 +65,15 @@ The client follows the `howzapp-common` DTOs; the backend still has its own shap
 - [ ] Video/GIF tap does nothing (no player/viewer); document tap does not open the file.
 - [ ] Image-message pending items show local files; check Coil loads `content://` URIs on each platform.
 
+## 3b. Video message player — minimize / move (Nav3's job)
+
+- [ ] `VideoMessagePlayerScreen` opens full size only. Minimizing it to a small, movable (picture-in-picture style) window is the
+      responsibility of Nav3 (a scene/decorator in `root-navigation`), not of the screen. What the screen must keep supporting for that:
+      it fills whatever size its container gives it (no full-screen/orientation/system-bar assumptions), it only exposes `onClose`, and the
+      player instance is owned by the route's ViewModel (not by `remember`), so changing scene full ↔ mini keeps playing without a restart.
+
+- [ ] Video player: verify on device (stream, play downloaded file, fallback from a broken file, download from the player and from the bubble); desktop has no video playback; no landscape/fullscreen handling, speed or gestures yet.
+
 ## 4. Tests still missing
 
 - [ ] Move the DAO tests (`root-database/test@jvm/test/outbox/*`) to the common `test` source set so they
@@ -71,3 +82,21 @@ The client follows the `howzapp-common` DTOs; the backend still has its own shap
 - [ ] End-to-end screen test with Koin: compose → pending item → failure → retry → sent.
 - [ ] Android unit/instrumented runs (only JVM and the iOS simulator have been run).
 - [ ] Presence: reconnect while several users are observed; persistence of last seen into a real DB.
+
+## 5. Media downloads (client built, needs wiring and verification)
+
+State: `core/download` + chats download state/use cases/observer + per-component UI are implemented (see
+`knowledge-base/frontend/feature-conversation.md` §2.4). Open:
+
+- [ ] **iOS:** forward `application(_:handleEventsForBackgroundURLSession:completionHandler:)` from the app delegate to
+      `BackgroundDownloads.handleEvents(identifier, completion)` (export `core/download` from the `shared` framework).
+- [ ] **Manual verification on devices** (only compiled so far): Android `DownloadManager` and iOS background `URLSession` —
+      download, cancel, kill the app mid-download and relaunch (reconcile), 404/expired URL, airplane mode, low storage.
+- [ ] Settings screen for `MediaDownloadMode` (AUTOMATIC/MANUAL; use cases exist), optional Wi-Fi-only (`DownloadRequest.wifiOnly`
+      exists, nothing sets it) and per-type rules.
+- [ ] Media of messages sent from this device: show as downloadable like received ones; copy the sent file into `MediaStorage`
+      and mark it DOWNLOADED so own voice notes/images play locally at once.
+- [ ] Open a downloaded document (needs a platform file opener). (The video player is built, see 3b.)
+- [ ] Thumbnails are never generated, so not-yet-downloaded images/videos show a grey placeholder.
+- [ ] Delete downloaded files when a message/conversation is deleted (rows cascade, files do not).
+- [ ] Download dedupe by media id assumes server media ids are unique across conversations.

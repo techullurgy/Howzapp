@@ -8,6 +8,7 @@ import com.techullurgy.howzapp.feature.chats.domain.api.models.ConversationMessa
 import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageAcks
 import com.techullurgy.howzapp.feature.chats.domain.api.models.PendingMessageAcks
 import com.techullurgy.howzapp.feature.chats.domain.api.repositories.ConversationRepository
+import com.techullurgy.howzapp.feature.chats.domain.api.tasks.AutoDownloadIncomingMediaTask
 import com.techullurgy.howzapp.feature.chats.domain.api.tasks.SaveMessagesToLocalDatabaseTask
 import org.koin.core.annotation.Provided
 import org.koin.core.annotation.Singleton
@@ -16,7 +17,8 @@ import kotlin.uuid.Uuid
 @Singleton
 internal class DefaultSaveMessagesToLocalDatabaseTask(
     private val conversationRepository: ConversationRepository,
-    @Provided private val database: Database
+    @Provided private val database: Database,
+    @Provided private val autoDownloadIncomingMediaTask: AutoDownloadIncomingMediaTask,
 ): SaveMessagesToLocalDatabaseTask {
     override suspend fun invoke(
         conversation: Conversation,
@@ -39,5 +41,8 @@ internal class DefaultSaveMessagesToLocalDatabaseTask(
                 conversationRepository.savePendingMessageAck(it)
             }
         }
+
+        // Media downloads are not part of the message transaction: a failure here must not lose messages.
+        autoDownloadIncomingMediaTask(messages)
     }
 }

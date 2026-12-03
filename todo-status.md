@@ -62,7 +62,7 @@ The backend `status-service` still has its own shapes (`CreateStatusRequest(medi
 
 - [ ] Add `StatusRoute.StatusViewerRoute` to the navigation `PolymorphicModuleInstaller` and include
       `statusNavigationModule` (already part of `statusFeatureConfiguration`).
-- [ ] A status list screen (rings per contact, "My status" row, add button) that opens the viewer with
+- [ ] The status list screen is built (`StatusRoute.StatusEntryListRoute`, rings, "My status" row with posting/failed state); still missing: the add-status button/composer (see 3), adding the route to the `PolymorphicModuleInstaller`/a tab, and ticking the age text (it only refreshes when the feed changes). It opens the viewer with
       `StatusViewerRoute(startUserId)`. Not part of this task.
 - [ ] Something must populate the users table (`UserEntity`), including the `OWNER` row: names/avatars and the
       own-status check depend on it. `StatusFeedSyncTask` stores unseen if the owner row is missing, so an own

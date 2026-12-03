@@ -19,15 +19,6 @@ import com.techullurgy.howzapp.feature.chats.domain.api.usecases.ObserveUnreadMe
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.ResolveMessageOffsetUseCase
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.RetryFailedOutboxMessageUseCase
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.SendMessageUseCase
-import com.techullurgy.howzapp.feature.chats.presentation.impl.models.MessageUiItem
-import com.techullurgy.howzapp.feature.chats.presentation.impl.models.OwnerMetadata
-import com.techullurgy.howzapp.feature.chats.presentation.impl.models.PendingSendState
-import com.techullurgy.howzapp.feature.chats.presentation.impl.models.SenderUi
-import com.techullurgy.howzapp.feature.chats.presentation.impl.screens.ChatContentViewModel
-import com.techullurgy.howzapp.feature.chats.presentation.impl.screens.ChatInputViewModel
-import com.techullurgy.howzapp.feature.chats.presentation.impl.screens.ChatTopBarViewModel
-import com.techullurgy.howzapp.feature.chats.presentation.impl.screens.ConversationMediator
-import com.techullurgy.howzapp.feature.chats.presentation.impl.screens.toPendingMessageUiItems
 import com.techullurgy.howzapp.feature.users.domain.api.models.UserOnlineStatus
 import com.techullurgy.howzapp.feature.users.domain.api.usecases.ObserveUserPresenceUseCase
 import com.techullurgy.howzapp.feature.users.domain.api.usecases.ObtainUserFromUserIdUseCase
@@ -57,6 +48,15 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.ConversationMediator
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.input.ChatInputViewModel
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.ChatContentViewModel
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.toPendingMessageUiItems
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.model.MessageUiItem
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.model.OwnerMetadata
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.model.PendingSendState
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.model.SenderUi
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.topbar.ChatTopBarViewModel
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConversationFeatureViewModelsTest {

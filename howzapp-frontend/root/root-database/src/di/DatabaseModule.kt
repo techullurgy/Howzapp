@@ -6,6 +6,8 @@ import androidx.room3.RoomDatabase
 import com.techullurgy.howzapp.feature.chats.db.dao.ConversationDao
 import com.techullurgy.howzapp.feature.chats.db.dao.ConversationMessageDao
 import com.techullurgy.howzapp.feature.chats.db.dao.ConversationMessageOutboxDao
+import com.techullurgy.howzapp.feature.chats.db.dao.MediaDownloadDao
+import com.techullurgy.howzapp.feature.chats.db.dao.MediaDownloadSettingsDao
 import com.techullurgy.howzapp.feature.chats.db.dao.MessageUploadsDao
 import com.techullurgy.howzapp.feature.chats.db.dao.PendingMessageAcksDao
 import com.techullurgy.howzapp.feature.status.db.dao.StatusDao
@@ -33,6 +35,8 @@ internal class DatabaseDaoModule {
     @Singleton internal fun conversationMessageOutboxDao(db: HowzappRoomDatabase): ConversationMessageOutboxDao = db.conversationMessageOutboxDao
     @Singleton internal fun pendingMessageAcksDao(db: HowzappRoomDatabase): PendingMessageAcksDao = db.pendingMessageAcksDao
     @Singleton internal fun messageUploadsDao(db: HowzappRoomDatabase): MessageUploadsDao = db.messageUploadsDao
+    @Singleton internal fun mediaDownloadDao(db: HowzappRoomDatabase): MediaDownloadDao = db.mediaDownloadDao
+    @Singleton internal fun mediaDownloadSettingsDao(db: HowzappRoomDatabase): MediaDownloadSettingsDao = db.mediaDownloadSettingsDao
     @Singleton internal fun statusDao(db: HowzappRoomDatabase): StatusDao = db.statusDao
     @Singleton internal fun statusViewerDao(db: HowzappRoomDatabase): StatusViewerDao = db.statusViewerDao
     @Singleton internal fun statusViewReceiptDao(db: HowzappRoomDatabase): StatusViewReceiptDao = db.statusViewReceiptDao

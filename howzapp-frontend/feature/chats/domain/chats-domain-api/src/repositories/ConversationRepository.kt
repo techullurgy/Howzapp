@@ -3,6 +3,7 @@ package com.techullurgy.howzapp.feature.chats.domain.api.repositories
 import androidx.paging.PagingData
 import com.techullurgy.howzapp.feature.chats.domain.api.models.Conversation
 import com.techullurgy.howzapp.feature.chats.domain.api.models.ConversationMessage
+import com.techullurgy.howzapp.feature.chats.domain.api.models.ConversationSummary
 import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageAcks
 import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageOutboxEntry
 import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageOutboxStatus
@@ -18,6 +19,9 @@ interface ConversationRepository {
     suspend fun saveMessages(messages: List<ConversationMessage>)
 
     fun observeForConversation(conversationId: String): Flow<Conversation?>
+
+    /** Every conversation with its newest message and unread count, newest activity first. */
+    fun observeConversationSummaries(): Flow<List<ConversationSummary>>
 
     fun observeForPagedMessages(
         conversationId: String,

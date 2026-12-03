@@ -72,12 +72,14 @@ class DefaultVoiceRecorderWrapper internal constructor(
      */
     constructor(
         context: RecorderPlatformContext,
-        config: RecorderConfig = RecorderConfig()
+        config: RecorderConfig = RecorderConfig(),
+        mainDispatcher: CoroutineDispatcher = Dispatchers.Main.immediate
     ) : this(
         engine = provideNativeRecorderEngine(context),
         contextRef = context,
         stateStore = StateStore(),
-        config = config
+        config = config,
+        mainDispatcher = mainDispatcher
     )
 
     private val scope = CoroutineScope(SupervisorJob() + mainDispatcher)

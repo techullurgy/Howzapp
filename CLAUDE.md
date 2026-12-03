@@ -34,3 +34,23 @@ external dependencies, tests). Existing: `feature-conversation.md`, `feature-sta
   (modules, use cases/tasks/observers, DB entities, API routes/DTOs, websocket events, dependencies, tests, behaviour rules).
 - Keep the matching `todo-<feature>.md` (open work) consistent with it.
 - A new feature gets a new `knowledge-base/frontend/feature-<name>.md` following the same structure.
+
+## UI previews
+
+- Every previewable composable gets private `@Preview`s (`androidx.compose.ui.tooling.preview.*`) in the **same file**, one previewable component per file
+  (split files that hold more). Use a private `PreviewParameterProvider` to cover each unique state of a component; wrap content in `AppPreview` (`core/presentation`).
+- Shared sample data lives in a `preview/` package of the feature's presentation module (`ChatPreview`, `StatusPreview`).
+- Make screens previewable by separating a stateless `...Content` composable from the ViewModel-bound one (see `StatusItemContent`).
+- When you add or change a component, add/update its preview states in the same change.
+
+
+## Presentation module layout
+
+In `*-presentation-impl`, group by screen/area (one package = one folder, tests mirror it), not by file type: e.g. `conversation.input`,
+`conversationlist.components`, `entrylist`, `viewer.item`. A screen's wiring, ViewModel, mappers and UI models sit in its area package;
+stateless composables go in the area's `components`/`item` package. Shared pieces go in `common`/`model`. Keep the package table in the
+feature's knowledge-base file up to date when adding an area.
+
+One concern per file: a ViewModel-bound composable (`ConversationInputBar`) and its stateless counterpart (`ChatInputBar`) live in
+separate files; a ViewModel file holds only the ViewModel (its `remember…`/composition-local glue goes beside it, e.g.
+`RememberMediaDownload.kt`); a helper used by more than one area moves to `common` instead of staying in the file that first needed it.

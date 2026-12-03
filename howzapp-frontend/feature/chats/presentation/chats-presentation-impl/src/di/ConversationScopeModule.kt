@@ -1,12 +1,12 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl.di
 
 import MediaPlayerWrapper
-import com.techullurgy.howzapp.feature.chats.presentation.impl.screens.ConversationAudioCoordinator
-import com.techullurgy.howzapp.feature.chats.presentation.impl.screens.ConversationScope
-import com.techullurgy.howzapp.feature.chats.presentation.impl.screens.createSpeechPlayer
 import org.koin.core.module.Module
 import org.koin.dsl.module
 import org.koin.dsl.onClose
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.ConversationAudioCoordinator
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.ConversationScope
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.createSpeechPlayer
 
 /**
  * ConversationScope definitions that need a close hook, which Koin annotations cannot express.

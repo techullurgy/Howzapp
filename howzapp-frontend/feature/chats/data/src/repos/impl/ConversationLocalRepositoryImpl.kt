@@ -6,6 +6,7 @@ import androidx.paging.PagingSource
 import com.techullurgy.howzapp.core.database.Database
 import com.techullurgy.howzapp.feature.chats.data.mappers.toConversation
 import com.techullurgy.howzapp.feature.chats.data.mappers.toConversationMessage
+import com.techullurgy.howzapp.feature.chats.data.mappers.toConversationSummary
 import com.techullurgy.howzapp.feature.chats.data.mappers.toConversationMessageEntity
 import com.techullurgy.howzapp.feature.chats.data.mappers.toMessageAcksStored
 import com.techullurgy.howzapp.feature.chats.data.mappers.toMessageOutboxEntry
@@ -31,6 +32,7 @@ import com.techullurgy.howzapp.feature.chats.db.entities.GroupConversationPartic
 import com.techullurgy.howzapp.feature.chats.db.models.GroupParticipantTypeStored
 import com.techullurgy.howzapp.feature.chats.domain.api.models.Conversation
 import com.techullurgy.howzapp.feature.chats.domain.api.models.ConversationMessage
+import com.techullurgy.howzapp.feature.chats.domain.api.models.ConversationSummary
 import com.techullurgy.howzapp.feature.chats.domain.api.models.GroupParticipantType
 import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageAcks
 import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageOutboxEntry
@@ -104,6 +106,12 @@ internal class ConversationLocalRepositoryImpl(
     override fun observeForConversation(conversationId: String): Flow<Conversation?> {
         return conversationDao.observeConversation(conversationId)
             .map { it?.toConversation() }
+            .distinctUntilChanged()
+    }
+
+    override fun observeConversationSummaries(): Flow<List<ConversationSummary>> {
+        return conversationDao.observeConversationSummaries()
+            .map { rows -> rows.map { it.toConversationSummary() } }
             .distinctUntilChanged()
     }
 

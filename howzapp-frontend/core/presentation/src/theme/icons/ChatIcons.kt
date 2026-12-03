@@ -62,6 +62,10 @@ val retry: ImageVector by lazy {
     )
 }
 
+val download: ImageVector by lazy {
+    icon("download", "M19,9h-4V3H9v6H5l7,7 7,-7zM5,18v2h14v-2H5z")
+}
+
 val stop: ImageVector by lazy {
     icon("stop", "M6,6h12v12H6z")
 }

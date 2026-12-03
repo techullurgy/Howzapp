@@ -19,7 +19,8 @@ All under `howzapp-frontend/feature/chats/` (module folder names must be unique 
 | Data | `data` | `RemoteConversationApi`, repositories, mappers, paging mediator, sync manager, upload task |
 | Presentation API | `presentation/chats-presentation-api` | `ChatRoute`, `IConversationScreen` |
 | Presentation impl | `presentation/chats-presentation-impl` | screen, ViewModels, components, UI models |
-| DI | `chats-di` | `chatFeatureConfiguration` (Koin) |
+| DI | `chats-di` | `chatFeatureConfiguration` (Koin); also provides `MediaStorage` and `FileDownloader` |
+| Shared | `core/download` (`howzapp-frontend/core/download`) | platform-abstracted file downloads + private media storage (see 2.4) |
 
 Dependency direction: presentation-impl → domain-api ← domain-impl; data → domain-api + db; `chats-di`
 includes all of them plus the **users** feature (senders, presence). Registered in `root-database`
@@ -29,9 +30,41 @@ includes all of them plus the **users** feature (senders, presence). Registered 
 
 ### 2.1 UI (presentation)
 
+### Package layout of `chats-presentation-impl` (`src/`, mirrored in `test/`)
+
+One folder (= one package) per screen/area; inside it the screen wiring, ViewModels, mappers and UI state sit next to the composables they serve;
+`.../components` and `.../item` hold stateless composables with their previews. Nothing is grouped by file type across areas.
+
+| Package (under `...chats.presentation.impl`) | Contents |
+|---|---|
+| `conversationlist` | `ConversationListScreenImpl`, `ConversationListViewModel`, `ConversationListMappers`, `ConversationListItemUi` (UI models) |
+| `conversationlist.components` | `ConversationListContent`, `ConversationListItem`, `ConversationAvatar`, `UnreadCountBadge` |
+| `conversation` | screen + scope: `ConversationScreenImpl`, `ConversationScopeHolder`, `ConversationViewModelStore`, `ConversationMediator`, `ConversationAudioCoordinator` |
+| `conversation.messages` | message list: `ConversationMessages` (ViewModel-bound) + stateless `MessagesList`, `MessageGrouping` (bubble anchor, lazy content types), `ChatContentViewModel`, `ConversationUiMappers`, `SelectableMessage`, `SwipeToReply`, pending rows, `ReportSeenIncomingMessages` |
+| `conversation.messages.item` | the bubble chrome: `MessageContainer`, `PersonMessageItem`, `PersonMessageRow` (side + avatar), `ReplyQuote`, status icon, system banner/message, profile marker |
+| `conversation.messages.item.content` | one file per message type (`TextMessageUiItem`, `ImageMessageUiItem`, …) and their parts (`ImageTile`, `WavePattern`, `VoiceNoteMessageViewModel`) |
+| `conversation.messages.separator` | date / unread / combined separators |
+| `conversation.input` | `ConversationInputBar` (ViewModel-bound) + stateless `ChatInputBar`, `WaveformDownsample`, `ChatInputViewModel`, `VoiceRecorderRow`, `ReplyPreview`, action buttons |
+| `conversation.topbar` | `ConversationTopBar` (ViewModel-bound) + stateless `ChatTopAppBar`, `ChatTopBarViewModel`, `SelectionTopBar`, `HeaderProfilePicture` |
+| `conversation.media` | `MediaDownloadViewModel`, `RememberMediaDownload` (`rememberMediaDownload`, `MediaDownloadBinding`, `LocalMediaDownloads`), `MediaDownloadButton`, `MediaDownloadStatusUi` (`needsAction`, `actionIcon`, `progressText`, …), `ProgressRing`, `FormatFileSize` |
+| `conversation.videoplayer` | video player: `VideoMessagePlayerScreenImpl`, `VideoMessagePlayerViewModel`, stateless `VideoMessagePlayerContent` (+ `VideoPlayerTopBar`, `VideoPlayerControls`, `VideoSeekBar`), `VideoSource` (`resolveVideoSource`), `VideoMessageOpener` |
+| `conversation.common` | helpers used across areas: `MessagePreviewText` (`previewText`, `senderName`, call/system labels), `OwnerMetadataColors` (`tint`, `muted`), `DurationFormat` (`formatDuration`), `TimeFormat` (`instantFormatToString`, `formatLastSeen`, `toLocalDateTime`) |
+| `conversation.model` | UI models: `ConversationUiItem`, `ListItem`, `MessageUiItem`, `OwnerMetadata`, … |
+| `di`, `preview` | Koin modules (`@ComponentScan` covers all sub-packages), preview fixtures (`ChatPreview`) |
+
+Put a new file in the package of the area it belongs to; a new area gets a new package.
+
 - **Entry:** `IConversationScreen(conversationId)` (impl `IConversationScreenImpl`, `@Factory`). Navigation:
   `ChatRoute.ConversationRoute(conversationId)` is bound in `chatNavigationModule` (Nav3 `navigation<>`).
-  `ChatRoute.ConversationListRoute` exists but has no screen.
+  `ChatRoute.ConversationListRoute` is bound to the conversations list (below); tapping a row navigates to `ConversationRoute`.
+- **Conversations list** (`IConversationListScreen(onOpenConversation)`, impl `IConversationListScreenImpl`):
+  `ConversationListScreen` (wires `ConversationListViewModel`) → stateless `ConversationListContent` (loading / empty / `LazyColumn`)
+  → `ConversationListItem` = `ConversationAvatar` (picture or first letter) + title + last-message line + time + `UnreadCountBadge` ("99+" above 99).
+  `ConversationListViewModel` resolves the signed-in user (`ObtainOwnerUserUseCase`) and the users it needs (`ObtainUserFromUserIdUseCase`),
+  then `ConversationSummary.toListItemUi` (`screens/ConversationListMappers.kt`) builds `ConversationListItemUi`:
+  title/avatar = peer (direct) or group; preview = `content.previewText()`, prefixed by **"You: "** when I sent it (direct and group),
+  by the **sender's name** in a group, nothing for the peer in a direct chat or for system events; deleted → "This message was deleted";
+  no message → "No messages yet". Time label = `HH:mm` today, "Yesterday", "3 Dec", "3 Dec 2023" (`formatListTimestamp`).
 - **Screen scoping** (`ConversationScreenImpl.kt`): one `ViewModelStoreProvider` per conversation
   (`rememberViewModelStoreProvider(key = conversationId)`); every component takes its own
   `ViewModelStoreOwner` from it (`rememberConversationViewModelStoreOwner(key)`), so the screen never
@@ -52,9 +85,8 @@ includes all of them plus the **users** feature (senders, presence). Registered 
   component ViewModels — reply target, selected messages, scroll-to-message events.
 - **`ConversationAudioCoordinator`**: owns the conversation's single `MediaPlayerWrapper` (created on
   demand, released on stop/end and when the scope closes via `conversationScopeModule`'s `onClose`).
-- **Components** (`components/`): `MessagesList` (reverse layout, paging), `PersonMessageItem`,
-  `TextMessageUiItem`, `ImageMessageUiItem`, `VoiceMessageUiItem`, `MessageContainer`, `MessagePreview`
-  (reply quote), `SwipeToReply`, `ChatInputBar` (text, image/document pickers, voice recorder),
+- **Components** (packages below `conversation.*`): `MessagesList` (reverse layout, paging), `PersonMessageItem`,
+  `TextMessageUiItem`, `ImageMessageUiItem`, `VoiceMessageUiItem`, one file per other content type (`Video/Gif/Sticker/Audio/Document/Location/Contact/Poll/CallMessageUiItem`; shared `MessageFileRow`, `MessageCardText`, `FormatFileSize`), `MessageContainer`, `ReplyQuote`, `SwipeToReply`, `ChatInputBar` (text, image/document pickers, voice recorder),
   `ChatTopAppBar`, separators (`DateSeparatorItem`, `UnreadMessagesSeparatorItem`, `CombinedSeparatorItem`),
   system banners/messages, `ProfileMarkerItem`.
 - **UI models:** `ListItem` (message or separator), `MessageUiItem`, `PendingMessageUiItem`,
@@ -64,7 +96,40 @@ includes all of them plus the **users** feature (senders, presence). Registered 
   (first unread, else newest); unread separator is inserted where unread meets read; pending messages
   render below sent ones; swipe on a message sets the reply target.
 
+- **Media components & downloads (one ViewModel per component):** every media-bearing component creates its
+  own `MediaDownloadViewModel(conversationId, media)` (`@KoinViewModel`, tied to its composition via
+  `rememberViewModelStoreOwner()`; image grid: one per tile via `key(media.id)`). Components obtain it through
+  `rememberMediaDownload(conversationId, media)`, which reads `LocalMediaDownloads` (default = Koin ViewModel; tests
+  supply a Koin-free version). `MediaDownloadViewModel.status` is a `MediaDownloadStatus`; `onAction()` downloads
+  (NotDownloaded/Failed), cancels (Queued/Downloading) or does nothing.
+  - `ImageMessageUiItem` (per-tile `ImageTile`): Downloaded → local file (`asFileUrl`); Unsupported (desktop) → remote
+    url; otherwise thumbnail or grey placeholder + `MediaDownloadButton` (nothing else is fetched before download).
+  - `VideoMessageUiItem`: thumbnail + play icon + duration, **always playable**: tapping calls `onOpen` (→ `LocalVideoMessageOpener` → `VideoMessagePlayerRoute`); while the video is not on the device a small download chip (corner) only starts/cancels the download and never opens the player. A message still being sent (`outbox_…`) is not clickable.
+  - Voice / Audio (`PersonMessageItem`): play button becomes download / progress / retry until the file is on the
+    device; the playback ViewModel (`VoiceNoteMessageViewModel`) is created only then, with the **local path**; the
+    `ConversationAudioCoordinator` plays `MediaRequest.Local` only.
+  - `DocumentMessageUiItem`: file icon becomes the download action, subtitle shows "Downloading n%".
+  - `MediaDownloadButton` (round overlay: download + size, progress ring + cancel, retry) is a ViewModel-free composable.
+  - Components default `conversationId = null` (previews/tests): no gating, media shown from its url.
+  - GIFs and stickers are never downloaded (rendered from their url).
+
+### 2.1b Video message player
+
+- **Route/API:** `ChatRoute.VideoMessagePlayerRoute(conversationId, messageId)` (ids only: serializable, survives process death), `IVideoMessagePlayerScreen(conversationId, messageId, onClose)`;
+  `IConversationScreen(conversationId, onOpenVideo)` gets the navigation callback from `chatNavigationModule`, the screen hands it down with the `LocalVideoMessageOpener` composition local.
+- **Source:** `ObtainVideoMessageUseCase` loads the video content (null when unknown / deleted / not a video). `resolveVideoSource(media, status)`: `Downloaded` → `MediaRequest.Local(file)`, every other state → `MediaRequest.Video(url)`.
+  Chosen **once** when the screen opens; a download finishing or being cancelled while watching never restarts the video. If the downloaded file cannot be played it falls back to the url once.
+  Downloading is optional; the player starts playing immediately.
+- **Player ownership:** the `MediaPlayerWrapper` is created and released by `VideoMessagePlayerViewModel` (per route entry), not by `remember`, so the screen can change size/host (Nav3 minimize, see `todo-conversation.md` §3b) without restarting.
+  `VideoMessagePlayerContent` fills whatever size it gets and takes the video surface as a slot.
+- **Download state = single source of truth:** the player's top bar uses `rememberMediaDownload(conversationId, media)` — the same database-backed state (`MediaDownloadEntity`, keyed by media id) the bubble uses. Neither side holds state of its own, so progress ("4%…") shows on both and a download started or cancelled on one side shows on the other
+  (cancel deletes the record, state → `NotDownloaded`). Keep it that way: never give the player its own download state.
+- **Where playback is missing** (desktop/JVM `NativePlayerEngine` is a `TODO()`): the screen shows "Video playback is not supported here" and keeps the download control.
+
 ### 2.2 Domain
+
+Conversations list: `ConversationSummary(conversation, lastMessage?, unreadCount)`, `ObserveConversationSummariesUseCase`
+(`DefaultObserveConversationSummariesUseCase`: newest activity first, conversations without messages last, ties by seqNo then id).
 
 Models (`chats-domain-api/models`): `Conversation` (`Direct(to)` / `Group(title, avatarUrl, participants…)`),
 `ConversationMessage` (+ `MessageContent` sealed: Text, Image, Video, Voice, Audio, Document, Gif, Sticker,
@@ -82,12 +147,15 @@ Location, Contact, Poll, Call, System), `MessageDraft` (Text/Images/Video/Docume
 | `GetFirstUnreadOffsetUseCase`, `ResolveMessageOffsetUseCase` | scroll anchors |
 | `MarkMessagesAsReadUseCase` | marks incoming messages read up to a seqNo and queues one `ReadReceipt` per newly read message |
 | `RetryFailedOutboxMessageUseCase`, `DeleteFailedOutboxMessageUseCase` | only for FAILED/CANCELLED entries; return false otherwise |
+| `DownloadMediaUseCase(conversationId, media)` | queues a received media (also the retry); false when the platform cannot download or the url is not http(s); relative path `<conversation>/<mediaId>.<ext>` (`MediaFiles`) |
+| `CancelMediaDownloadUseCase`, `ObserveMediaDownloadUseCase` | cancel/forget; `Flow<MediaDownloadStatus>` (NotDownloaded, Unsupported, Queued, Downloading, Downloaded(absolute local path, only while the file exists), Failed) |
+| `ObserveMediaDownloadModeUseCase`, `SetMediaDownloadModeUseCase` | `MediaDownloadMode` AUTOMATIC (default) / MANUAL (no UI yet) |
 
 **Tasks (system-initiated, plain classes)**: `ConversationsSyncWithServerTask` (handshake → per-conversation
 sync from last seqNo, skips conversations unknown locally), `MessageUpdatesHandlerTask` (re-fetch a known message),
 `MessageReceiptsRequiredHandlerTask` (decide whether a server "receipt required" becomes a pending ack),
 `PendingToReadyOutboxConverterTask` (upload files, swap local file → public url, PENDING → READY, else FAILED),
-`NewMessageUpstreamTask` (send + store the server message), plus `SaveMessagesToLocalDatabaseTask` /
+`NewMessageUpstreamTask` (send + store the server message), `AutoDownloadIncomingMediaTask` (after synced messages are stored: in AUTOMATIC mode downloads images, video, voice, audio, documents; skipped in MANUAL mode and where downloads are unsupported), `MediaDownloadUpdatesTask` (platform download update → stored state; Cancelled deletes the row), plus `SaveMessagesToLocalDatabaseTask` /
 `MessageFileUploadTask` (interfaces, implemented in data).
 
 **Observers (started by `SyncCoordinator`)**
@@ -97,10 +165,15 @@ sync from last seqNo, skips conversations unknown locally), `MessageUpdatesHandl
   ("head") is processed — a FAILED/CANCELLED head blocks later entries until deleted or retried;
   conversations run in parallel; up to 3 send retries with exponential backoff (1s, 2s…); upload failure marks
   the whole batch FAILED.
+- `MediaDownloadObserver`: subscribes to `FileDownloader.updates` (progress written only per 2 % step), then `reconcile()`s outcomes that happened while the app was not running; active rows the downloader no longer knows become FAILED.
 - `PendingMessageAcksUpstreamObserver`: sends pending acks (`bufferUniqueSequential` by id) when connected,
   marks done on success.
 
 ### 2.3 Data
+
+Conversations list: `ConversationDao.observeConversationSummaries()` returns `ConversationSummaryRelation` rows (conversation id, newest
+message id, `COUNT(isRead = 0)` as unread count, `@Relation` to `ConversationRelation` and the last `ConversationMessageEntity`), ordered by newest
+message; one Room flow re-emits on any change of conversations/messages. `ConversationRepository.observeConversationSummaries()` maps it with `toConversationSummary()`.
 
 - **Repository:** `ConversationRepositoryImpl` (implements `ConversationRepository`) over
   `ConversationLocalRepository(Impl)` (Room, `Database.withWriteTransaction`) and `ConversationApi`.
@@ -117,6 +190,9 @@ sync from last seqNo, skips conversations unknown locally), `MessageUpdatesHandl
 - **Uploads:** `DefaultMessageFileUploadTask` builds `UploadFileRequest`s for the batch's not-yet-completed
   uploads and writes each progress/complete/fail/cancel update into `MessageUploadsEntity`; cancellation
   signal = the batch's outbox row turning CANCELLED.
+- **Media downloads:** `MediaDownloadRepositoryImpl` / `MediaDownloadSettingsRepositoryImpl` over Room (`MediaDownloadDao`,
+  `MediaDownloadSettingsDao`); `DefaultSaveMessagesToLocalDatabaseTask` calls `AutoDownloadIncomingMediaTask` after its
+  transaction (history paging via the remote mediator does **not** auto-download).
 - **DB (`chats-db`):**
   - `ConversationEntity` (+ `DirectConversationEntity`, `GroupConversationEntity`,
     `GroupConversationParticipantsCrossRef` → `UserEntity`), relations `ConversationRelation`/`GroupConversationRelation`.
@@ -124,9 +200,35 @@ sync from last seqNo, skips conversations unknown locally), `MessageUpdatesHandl
     reactions, delivery status).
   - `ConversationMessageOutboxEntity` (unique `batchId`; status PENDING/READY/FAILED/CANCELLED; `replyTo`),
     `MessageUploadsEntity` (FK cascade to outbox by `batchId` and to conversation),
+    `MediaDownloadEntity` (mediaId PK, status QUEUED/DOWNLOADING/DOWNLOADED/FAILED, progress, **relative** path; FK cascade to conversation; no row = not downloaded), `MediaDownloadSettingsEntity` (single row, no row = AUTOMATIC),
     `PendingMessageAcksEntity` (`isDone`).
   - DAOs: `ConversationDao`, `ConversationMessageDao` (PagingSource), `ConversationMessageOutboxDao`,
-    `MessageUploadsDao`, `PendingMessageAcksDao`. Converters: `ConversationColumnTypeConverters`.
+    `MessageUploadsDao`, `PendingMessageAcksDao`, `MediaDownloadDao`, `MediaDownloadSettingsDao`. Converters: `ConversationColumnTypeConverters`.
+
+### 2.4 Media downloads & `core/download`
+
+Received media is downloaded into the app's private storage and **players/viewers use only local files**.
+
+- **`core/download` (common API):** `FileDownloader` (`isSupported`, `updates: Flow<DownloadUpdate>` hot/no replay,
+  `enqueue(DownloadRequest(id, url, relativePath, headers, wifiOnly))`, `cancel(id)`, `reconcile()`), `DownloadState`
+  (Queued, Running(progress?), Completed(relativePath), Failed(reason, message), Cancelled), `MediaStorage`
+  (`resolve/exists/delete` on relative paths; `MediaPaths.requireValid` rejects absolute/`..` paths),
+  `createMediaStorage()` / `createFileDownloader(storage)` (expect/actual), `UnsupportedFileDownloader`,
+  `testing.FakeFileDownloader` (in main sources, used by tests of dependants). Collect `updates` **before** `reconcile()`.
+- **Android** (`DownloadManagerFileDownloader`): system `DownloadManager` (survives process death), destination
+  `getExternalFilesDir("media")` (fallback `filesDir`; app-private, no permission), no notification
+  (`DOWNLOAD_WITHOUT_NOTIFICATION` + `INTERNET` in the module manifest), progress by polling every 500 ms while active +
+  `ACTION_DOWNLOAD_COMPLETE` receiver, `DownloadRegistry` (SharedPreferences) maps our id ↔ DownloadManager id for `reconcile()`.
+  Context comes from an androidx.startup `DownloadContextInitializer`.
+- **iOS** (`UrlSessionFileDownloader`): background `NSURLSession` (id `com.techullurgy.howzapp.downloads`), our id + path in
+  `taskDescription`, file moved from the temp location into Application Support/media (excluded from backup); non-2xx
+  responses fail as Http; outcomes with no collector are saved in `NSUserDefaults` and returned once by `reconcile()`.
+  **The app delegate must forward `handleEventsForBackgroundURLSession` to `BackgroundDownloads.handleEvents(identifier, completion)`** (not wired yet, see todo).
+- **JVM:** `UnsupportedFileDownloader`; status `Unsupported`, UI shows remote images and no download option.
+- **Storage rule:** only relative paths are persisted (the iOS container path changes between installs/updates); resolve
+  with `MediaStorage.resolve` when opening.
+- **Not yet covered:** media of messages you sent from this device (they show the download action like received ones),
+  settings UI, Wi-Fi-only, thumbnails (never generated), opening documents (see `todo-conversation.md`).
 
 ## 3. API design
 
@@ -181,14 +283,30 @@ Versions: `libs.versions.toml` (repo root); references `$libs.<alias>`.
 | Ktor (inside `base/network`) | HTTP + websocket, via `core/network/http`, `fileupload`, `websockets` | data (not directly) |
 | Coil 3.6.3 | image loading (`AppAsyncImage`) | `core/presentation` |
 | Media3 1.11.1 | Android audio/video behind `core/ui/media` (`MediaPlayerWrapper`) | voice notes |
-| Internal: `core/ui/filepicker`, `core/ui/voicerecorder`, `core/ui/permissions`, `core/files` (`PlatformFile`), `core/utils` (`bufferUniqueSequential`), `core/domain` (`AppConnectionState`), `infra/sync/sync-api` | platform capabilities | presentation / data |
+| Android `DownloadManager`, iOS `NSURLSession` (background), `androidx.startup` + `androidx.core` (ktx) | platform downloads, Android context init, receiver registration | `core/download` |
+| Internal: `core/download` (`FileDownloader`, `MediaStorage`), `core/ui/filepicker`, `core/ui/voicerecorder`, `core/ui/permissions`, `core/files` (`PlatformFile`), `core/utils` (`bufferUniqueSequential`), `core/domain` (`AppConnectionState`), `infra/sync/sync-api` | platform capabilities | presentation / data |
+| App permissions: Android `RECORD_AUDIO` (`app/androidApp` manifest), iOS `NSMicrophoneUsageDescription` (`app/iosApp/src/Info.plist`) | voice-note recording (runtime request via `core/ui/permissions`) | app modules |
 | Other features: **users** (`UsersDomainModule`, `UsersDataModule`) | sender info, owner (`OWNER` row), presence | chats-di |
 | Test: kotlinx-coroutines-test, Mokkery (`mokkery` template), compose-uitest, Robolectric 4.18.1 (DAO tests, JVM only) | tests | `test/` dirs |
 
 ## 5. Tests
 
-Common `test` source sets (run on JVM/desktop; some also on iOS simulator): domain-impl (sync, observers,
-ordered outbox send, converter, mark-read, send use case), data (API, mediator, mappers/local repo, upload task,
-sync manager, event mappers), presentation (ViewModels, mediator, scope holder/resolution, UI tests for
-messages list, image item, swipe + presence, whole feature). DAO tests: `root-database/test@jvm/test/outbox/*`.
+Common `test` source sets (run on JVM/desktop; some also on iOS simulator): `core/download` (paths, fake/unsupported downloader), domain-impl (`DefaultObtainVideoMessageUseCaseTest`, `DefaultObserveConversationSummariesUseCaseTest`; media files, download use cases, observer reconcile/progress, auto download; sync, observers,
+ordered outbox send, converter, mark-read, send use case), data (`ConversationSummaryMappersTest`; API, mediator, mappers/local repo, upload task,
+sync manager, event mappers), presentation (`VideoMessagePlayerViewModelTest`, `VideoSourceTest`, `VideoDownloadSourceOfTruthTest`, `VideoMessageUiTest`; `ConversationListMappersTest`, `ConversationListViewModelTest`, `ConversationListUiTest`; `MediaDownloadViewModelTest`, `MediaDownloadUiTest` per media component and state, ViewModels, mediator, scope holder/resolution, UI tests for
+messages list, image item, swipe + presence, whole feature). DAO tests: `root-database/test@jvm/test/outbox/*` and `root-database/test/test/media/MediaDownloadDaoTest.kt`. The Android `DownloadManager` and iOS `URLSession` actuals only compile in CI here and need manual verification (download, cancel, kill app mid-download then relaunch, 404, airplane mode).
+Koin tip: don't use `KoinIsolatedContext` / `koinApplication` in new presentation tests of this module: the compiler plugin then validates scoped lookups of the existing tests and fails; use `LocalMediaDownloads` (see `MediaDownloadTestSupport.kt`).
 Run e.g. `kotlin test -m chats-domain-impl -p jvm`.
+
+## 6. Previews
+
+Every previewable component has private `@Preview`s in **its own file** (one previewable component per file), driven by a
+private `PreviewParameterProvider` that lists its unique states (owner You/Other, delivery statuses, download states, pending
+send states, selection, light/dark, empty/long content…). Shared pieces:
+
+- `AppPreview(isDarkTheme)` (`core/presentation`): theme + background + Coil placeholder for every image (no network in previews).
+- `preview/ChatPreviewFixtures.kt`: `ChatPreview` sample users/media/messages, `ChatPreview.downloadStatuses`,
+  `WithPreviewMediaDownload(status)` (feeds `LocalMediaDownloads`, no ViewModel/Koin), `PreviewBubble(owner)` (message bubble around a content component).
+- Not previewed because they only wire ViewModels: `ConversationInputBar`, `ConversationTopBar`, `ConversationMessages`, `ConversationScreen`;
+  `ReportSeenIncomingMessages` has no UI. `VoiceRecorderRow` needs the platform recorder (works on device/emulator previews).
+- Convention: when you add or change a component, add/update its preview states in the same file.

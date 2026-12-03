@@ -1,25 +1,28 @@
 modules:
-
+  
   # Backend
-#  - howzapp-backend/common
-#  - howzapp-backend/conversation-service
-#  - howzapp-backend/media-service
-#  - howzapp-backend/status-service
-#  - howzapp-backend/sync-service
-#  - howzapp-backend/user-service
-#  - howzapp-backend/websocket-service
-
+  #  - howzapp-backend/common
+  #  - howzapp-backend/conversation-service
+  #  - howzapp-backend/media-service
+  #  - howzapp-backend/status-service
+  #  - howzapp-backend/sync-service
+  #  - howzapp-backend/user-service
+  #  - howzapp-backend/websocket-service
+  
   # Common
   - howzapp-common
   
   # Frontend
-  - howzapp-frontend/app
+  - howzapp-frontend/app/androidApp
+  - howzapp-frontend/app/desktopApp
+  - howzapp-frontend/app/iosApp
   - howzapp-frontend/base/network
   # - howzapp-frontend/base/session
   - howzapp-frontend/core/core-database
-  - howzapp-frontend/core/domain
-  - howzapp-frontend/core/files
   - howzapp-frontend/core/core-navigation
+  - howzapp-frontend/core/domain
+  - howzapp-frontend/core/download
+  - howzapp-frontend/core/files
   # - howzapp-frontend/core/network-old/http
   # - howzapp-frontend/core/network-old/websockets
   - howzapp-frontend/core/network/fileupload
@@ -34,24 +37,24 @@ modules:
   - howzapp-frontend/core/ui/permissions
   - howzapp-frontend/core/ui/voicerecorder
   - howzapp-frontend/core/utils
-  - howzapp-frontend/feature/chats/data
   - howzapp-frontend/feature/chats/chats-db
   - howzapp-frontend/feature/chats/chats-di
+  - howzapp-frontend/feature/chats/data
   - howzapp-frontend/feature/chats/domain/chats-domain-api
   - howzapp-frontend/feature/chats/domain/chats-domain-impl
   - howzapp-frontend/feature/chats/presentation/chats-presentation-api
   - howzapp-frontend/feature/chats/presentation/chats-presentation-impl
-  - howzapp-frontend/feature/status/status-db
-  - howzapp-frontend/feature/status/status-data
-  - howzapp-frontend/feature/status/status-di
   - howzapp-frontend/feature/status/domain/status-domain-api
   - howzapp-frontend/feature/status/domain/status-domain-impl
   - howzapp-frontend/feature/status/presentation/status-presentation-api
   - howzapp-frontend/feature/status/presentation/status-presentation-impl
-  - howzapp-frontend/feature/users/users-db
+  - howzapp-frontend/feature/status/status-data
+  - howzapp-frontend/feature/status/status-db
+  - howzapp-frontend/feature/status/status-di
   - howzapp-frontend/feature/users/domain/users-domain-api
   - howzapp-frontend/feature/users/domain/users-domain-impl
   - howzapp-frontend/feature/users/users-data
+  - howzapp-frontend/feature/users/users-db
   - howzapp-frontend/infra/sync/sync-api
   - howzapp-frontend/infra/sync/sync-impl
   - howzapp-frontend/root/root-database

@@ -24,17 +24,6 @@ import com.techullurgy.howzapp.feature.chats.domain.api.models.content.PollOptio
 import com.techullurgy.howzapp.feature.chats.domain.api.models.content.SystemEvent
 import com.techullurgy.howzapp.feature.chats.domain.api.models.content.SystemMessage
 import com.techullurgy.howzapp.feature.chats.domain.api.models.content.TextMessage
-import com.techullurgy.howzapp.feature.chats.presentation.impl.components.ChatInputBar
-import com.techullurgy.howzapp.feature.chats.presentation.impl.components.MessagesList
-import com.techullurgy.howzapp.feature.chats.presentation.impl.components.PersonMessageItem
-import com.techullurgy.howzapp.feature.chats.presentation.impl.components.SelectionTopBar
-import com.techullurgy.howzapp.feature.chats.presentation.impl.components.SystemMessageItem
-import com.techullurgy.howzapp.feature.chats.presentation.impl.models.MessageUiItem
-import com.techullurgy.howzapp.feature.chats.presentation.impl.models.OwnerMetadata
-import com.techullurgy.howzapp.feature.chats.presentation.impl.models.PendingMessageUiItem
-import com.techullurgy.howzapp.feature.chats.presentation.impl.models.PendingSendState
-import com.techullurgy.howzapp.feature.chats.presentation.impl.models.SenderUi
-import com.techullurgy.howzapp.feature.chats.presentation.impl.screens.ChatInputUiState
 import com.techullurgy.howzapp.feature.users.domain.api.models.UserId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -47,6 +36,20 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.input.ChatInputBar
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.input.ChatInputUiState
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.media.FakeMediaDownloads
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.media.WithMediaDownloads
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.MessagesList
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.item.PersonMessageItem
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.item.SystemMessageItem
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.model.ListItem
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.model.MessageUiItem
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.model.OwnerMetadata
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.model.PendingMessageUiItem
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.model.PendingSendState
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.model.SenderUi
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.topbar.SelectionTopBar
 
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class ConversationFeatureUiTest {
@@ -95,7 +98,7 @@ class ConversationFeatureUiTest {
         setContent {
             AppTheme {
                 MessagesList(
-                    messages = flowOf(PagingData.empty<com.techullurgy.howzapp.feature.chats.presentation.impl.models.ListItem>())
+                    messages = flowOf(PagingData.empty<ListItem>())
                         .collectAsLazyPagingItems(),
                     pending = listOf(
                         pending("o2", PendingSendState.WaitingForEarlier),
@@ -128,12 +131,14 @@ class ConversationFeatureUiTest {
         )
 
         setContent {
-            AppTheme {
-                Column {
-                    contents.forEachIndexed { i, content ->
-                        PersonMessageItem(message = uiMessage(content, id = "m$i"), anchorDirection = null)
+            WithMediaDownloads(FakeMediaDownloads()) {
+                AppTheme {
+                    Column {
+                        contents.forEachIndexed { i, content ->
+                            PersonMessageItem(message = uiMessage(content, id = "m$i"), anchorDirection = null)
+                        }
+                        SystemMessageItem(SystemMessage(SystemEvent.GroupNameChanged("Old", "New")))
                     }
-                    SystemMessageItem(SystemMessage(SystemEvent.GroupNameChanged("Old", "New")))
                 }
             }
         }

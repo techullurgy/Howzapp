@@ -33,7 +33,7 @@ All under `howzapp-frontend/feature/status/`.
 | Domain API | `domain/status-domain-api` | models, `StatusRepository`, use case/task/observer interfaces, `StatusSyncManager`, `StatusEvent` |
 | Domain impl | `domain/status-domain-impl` | `Default*` use cases, tasks, observers, `StatusDomainModule` |
 | Data | `status-data` | `RemoteStatusApi`, local repo, `StatusRepositoryImpl`, sync manager, media upload task |
-| Presentation API | `presentation/status-presentation-api` | `StatusRoute.StatusViewerRoute(startUserId)`, `IStatusViewerScreen(startUserId, onClose)` |
+| Presentation API | `presentation/status-presentation-api` | `StatusRoute.StatusViewerRoute(startUserId)`, `IStatusViewerScreen(startUserId, onClose)`, `StatusRoute.StatusEntryListRoute`, `IStatusEntryListScreen(onOpenStatus)` |
 | Presentation impl | `presentation/status-presentation-impl` | viewer screen, ViewModels, components |
 | DI | `status-di` | `statusFeatureConfiguration`, included by `RootDiModule`; `SyncCoordinator` starts four observers |
 
@@ -44,6 +44,28 @@ Also touched outside the feature: `UserDao.findOwner`, `ObtainOwnerUserUseCase` 
 ## 3. Layers
 
 ### 3.1 UI (presentation)
+
+### Package layout of `status-presentation-impl` (`src/`, mirrored in `test/`)
+
+| Package (under `...status.presentation.impl`) | Contents |
+|---|---|
+| `entrylist` | status list: `StatusEntryListScreenImpl`, `StatusEntryListViewModel`, `StatusEntryListMappers`, `StatusEntryUiModels` |
+| `entrylist.components` | `StatusEntryListContent`, `MyStatusRow`, `StatusEntryRow`, `StatusRingAvatar`, `StatusSectionHeader` |
+| `viewer` | viewer screen + page ViewModels: `StatusViewerScreenImpl` (ViewModel-bound), stateless `StatusViewerContent` (+ pager), `StatusFeedViewModel`, `UserStatusViewModel`, `StatusViewModelStore`, `StatusUiModels` |
+| `viewer.page` | `UserStatusPage`, `UserStatusPageContent` |
+| `viewer.item` | one status: `StatusItemScreen`, `StatusItemContent`, `StatusItemViewModel`, gesture layer, header, progress bars, caption |
+| `viewer.content` | text / image / video content views |
+| `viewer.viewers` | viewers button, sheet and rows |
+| `common` | `StatusAvatar`, `StatusTimeFormat` (shared by both screens) |
+| `di`, `preview` | Koin modules, preview fixtures (`StatusPreview`) |
+
+- **Status list** (`IStatusEntryListScreen(onOpenStatus)` → `IStatusEntryListScreenImpl`, route `StatusRoute.StatusEntryListRoute`,
+  tap → `StatusViewerRoute(userId)`): `StatusEntryListScreen` (wires `StatusEntryListViewModel`) → stateless `StatusEntryListContent`:
+  `MyStatusRow` (own ring; "No updates yet" / time of newest / "Posting photo… 40%" / "Couldn't post video" + Retry, Discard),
+  "Recent updates" (contacts with an unseen status) and "Viewed updates" (all seen), each a `StatusEntryRow` = `StatusRingAvatar`
+  (one arc per status, oldest first, grey when seen) + name + age (`formatElapsed`). `buildStatusEntryList` (`screens/StatusEntryListMappers.kt`)
+  builds it from `ObserveStatusFeedUseCase` + `ObservePendingStatusUseCase` + users + owner (the owner is recognised by id or `OWNER` type);
+  feed order is kept; own statuses never appear in a section and their ring is always "active". There is **no "add status" action** yet (creation UI is open work).
 
 - **Entry:** `IStatusViewerScreen` → `StatusViewerScreenImpl`: a `HorizontalPager` of `UserStatusPage`s.
   `StatusFeedViewModel` gives the (frozen) user order; a blank `startUserId` means the first user.
@@ -56,7 +78,7 @@ Also touched outside the feature: `UserDao.findOwner`, `ObtainOwnerUserUseCase` 
     video buffering, exposes a `finished` flow, marks the status viewed exactly once, and for own statuses
     observes + refreshes the viewers.
 - **Components:** `StatusProgressBar(s)` (one bar per item), `StatusAvatar`, `StatusUserHeader`,
-  `StatusContentViews` (text / image via `AppAsyncImage` / video), `StatusViewers` (eye button + bottom sheet),
+  `StatusContentView` (dispatcher) with `StatusTextContent`/`StatusImageContent`/`StatusVideoContent`/`StatusCaption`, `StatusViewersButton` + `StatusViewersSheet`(`Content`) + `StatusViewerRow`, `StatusProgressBar(s)`, `StatusItemContent` (stateless screen),
   `StatusGestureLayer` (30 % tap zones, long-press pause), `StatusItemScreen`, `UserStatusPage`.
 - **Video:** the `MediaPlayerWrapper` is created inside the video's composition and released when it leaves,
   obtained through `LocalStatusPlayerFactory` (swappable in tests). Desktop has no native player
@@ -139,7 +161,7 @@ Versions: `libs.versions.toml`. Same stack as the conversation feature; status-s
 
 Common `test` source sets, run on **JVM/desktop only**: `status-domain-impl` (use cases, tasks, observers with fakes
 in `StatusTestSupport.kt`), `status-data` (API, repository, sync manager, upload task), `status-presentation-impl`
-(`StatusItemViewModelTest`, `UserStatusViewModelTest`, `StatusTimeFormatTest`, `StatusComponentsUiTest`,
+(`StatusEntryListMappersTest`, `StatusEntryListViewModelTest`, `StatusEntryListUiTest`, `StatusItemViewModelTest`, `UserStatusViewModelTest`, `StatusTimeFormatTest`, `StatusComponentsUiTest`,
 `StatusViewerFeatureUiTest`), DAO tests in `root-database/test/test/status/StatusDaoTest.kt`.
 UI-test tips: use `useUnmergedTree = true`, distinct text per item, `runCurrent()` for async assertions.
 
@@ -148,3 +170,13 @@ UI-test tips: use `useUnmergedTree = true`, distinct text per item, `runCurrent(
 See `todo-status.md`: Nav3 installer wiring, status list/creation UI, backend implementation, users table/`OWNER`
 population, no pause when backgrounded, feed fetch misses late-arriving older statuses, no desktop video, no
 reply/reactions/delete, schema v1 without migrations.
+
+## 8. Previews
+
+Same convention as the conversation feature (see its §6): private `@Preview`s with `PreviewParameterProvider`s in the file of each
+component, shared sample data in `preview/StatusPreviewFixtures.kt` (`StatusPreview`), frame from `AppPreview` (`core/presentation`).
+- Whole-screen preview: `StatusItemContent` is the **stateless** drawing of one status (content, progress bars, header, own-status
+  viewers button and sheet); `StatusItemScreen` only wires `StatusItemViewModel` to it. Previews show text/image/video, captions,
+  other users vs own status, viewer sheet open.
+- Video states use a player factory that fails, so previews show the "playback not supported" state of `StatusVideoContent`.
+- Not previewed: `StatusGestureLayer` (no visuals), `StatusItemScreen` / `UserStatusPage` / `UserStatusPageContent` (ViewModel-bound).

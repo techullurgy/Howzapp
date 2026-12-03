@@ -4,6 +4,7 @@ import androidx.paging.PagingSource
 import com.techullurgy.howzapp.feature.chats.db.entities.ConversationMessageEntity
 import com.techullurgy.howzapp.feature.chats.domain.api.models.Conversation
 import com.techullurgy.howzapp.feature.chats.domain.api.models.ConversationMessage
+import com.techullurgy.howzapp.feature.chats.domain.api.models.ConversationSummary
 import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageOutboxEntry
 import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageOutboxStatus
 import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageUpload
@@ -20,6 +21,7 @@ internal interface ConversationLocalRepository {
     suspend fun saveMessages(messages: List<ConversationMessage>)
 
     fun observeForConversation(conversationId: String): Flow<Conversation?>
+    fun observeConversationSummaries(): Flow<List<ConversationSummary>>
     fun observeForOutboxMessagesInComplete(conversationId: String): Flow<List<OutboxMessage>>
     fun observeUnreadMessagesCount(conversationId: String): Flow<Int>
 
