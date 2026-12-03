@@ -23,4 +23,8 @@ internal class HowzappDatabaseImpl internal constructor(
             block()
         }
     }
+
+    override suspend fun clearAll() {
+        howzappRoomDatabase.clearAllTables()
+    }
 }

@@ -9,6 +9,11 @@ settings:
   android:
     namespace: com.techullurgy.howzapp.root.di
 dependencies:
+  - ../../feature/users/users-di
+  - ../../feature/users/domain/users-domain-api
+  - ../../feature/auth/auth-di
+  - ../../feature/auth/domain/auth-domain-api
+  - ../../feature/profile/profile-di
   - ../../feature/chats/chats-di
   - ../../feature/chats/domain/chats-domain-api
   - ../../feature/status/status-di

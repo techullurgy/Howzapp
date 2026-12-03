@@ -2,7 +2,7 @@
 
 > **Maintenance rule:** whenever you work on this feature (code, DTOs, DI, tests, dependencies),
 > update this file in the same change if anything described here becomes wrong or incomplete.
-> Keep `todo-status.md` (open work) in step with it. Sibling: [feature-conversation.md](feature-conversation.md).
+> Keep `todo-status.md` (open work) in step with it. Siblings: [feature-conversation.md](feature-conversation.md), [feature-users.md](feature-users.md), [feature-auth.md](feature-auth.md).
 
 State: client side implemented and tested on JVM/desktop (domain, data, presentation, DAO tests), including the
 status list and the **status creator** (camera photo/video, gallery photo/video with trimming, text on a colour, voice).
@@ -105,7 +105,7 @@ Also touched outside the feature: `UserDao.findOwner`, `ObtainOwnerUserUseCase` 
 
 - **Entry:** `IStatusViewerScreen` → `StatusViewerScreenImpl`: a `HorizontalPager` of `UserStatusPage`s.
   `StatusFeedViewModel` gives the (frozen) user order; a blank `startUserId` means the first user.
-  Navigation is bound by `statusNavigationModule` — **not yet added to the app's Nav3 polymorphic installer**.
+  Navigation is bound by `statusNavigationModule` (navigates with `LocalAppNavigator.current`, never `koinInject`) — **not yet added to the app's Nav3 polymorphic installer**.
 - **Atomic UI, one ViewModel per component, scoped to its composition** via `StatusViewModelStore`
   (ViewModelStoreProvider per screen, owner per page/item):
   - `UserStatusViewModel` (per user page): items, current index, `onActivated` recomputes the start index,

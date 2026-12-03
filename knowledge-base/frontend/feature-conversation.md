@@ -2,7 +2,7 @@
 
 > **Maintenance rule:** whenever you work on this feature (code, DTOs, DI, tests, dependencies),
 > update this file in the same change if anything described here becomes wrong or incomplete.
-> Keep `todo-conversation.md` (open work) in step with it. Sibling: [feature-status.md](feature-status.md).
+> Keep `todo-conversation.md` (open work) in step with it. Siblings: [feature-status.md](feature-status.md), [feature-users.md](feature-users.md), [feature-auth.md](feature-auth.md).
 
 State: client side implemented and tested (JVM; common tests of data/domain/users/presentation also ran
 on the iOS simulator). Backend, app shell wiring and known gaps: see `todo-conversation.md` at the repo root.
@@ -56,7 +56,7 @@ One folder (= one package) per screen/area; inside it the screen wiring, ViewMod
 Put a new file in the package of the area it belongs to; a new area gets a new package.
 
 - **Entry:** `IConversationScreen(conversationId)` (impl `IConversationScreenImpl`, `@Factory`). Navigation:
-  `ChatRoute.ConversationRoute(conversationId)` is bound in `chatNavigationModule` (Nav3 `navigation<>`).
+  `ChatRoute.ConversationRoute(conversationId)` is bound in `chatNavigationModule` (Nav3 `navigation<>`). Its entries navigate with `LocalAppNavigator.current` (`core-navigation`, provided by `Nav3App`), never `koinInject<Navigator>()`: the navigator exists only at runtime, so Koin's compile-time check (KOIN-D003) would fail.
   `ChatRoute.ConversationListRoute` is bound to the conversations list (below); tapping a row navigates to `ConversationRoute`.
 - **Conversations list** (`IConversationListScreen(onOpenConversation)`, impl `IConversationListScreenImpl`):
   `ConversationListScreen` (wires `ConversationListViewModel`) → stateless `ConversationListContent` (loading / empty / `LazyColumn`)
@@ -332,7 +332,7 @@ Versions: `libs.versions.toml` (repo root); references `$libs.<alias>`.
 | Internal: `core/download` (`FileDownloader`, `MediaStorage`), `core/ui/filepicker`, `core/ui/voicerecorder`, `core/ui/permissions`, `core/files` (`PlatformFile`), `core/utils` (`bufferUniqueSequential`), `core/domain` (`AppConnectionState`), `infra/sync/sync-api` | platform capabilities | presentation / data |
 | `core/ui/voicerecorder` `RecorderConfig.timeoutMs`: optional limit on recorded time (pauses excluded), enforced by `DefaultVoiceRecorderWrapper`; reaching it stops and keeps the file like `Stop`. Chats sets none, so voice notes run until the user stops them | voice-note length | presentation |
 | App permissions: Android `RECORD_AUDIO` (`app/androidApp` manifest), iOS `NSMicrophoneUsageDescription` (`app/iosApp/src/Info.plist`) | voice-note recording (runtime request via `core/ui/permissions`) | app modules |
-| Other features: **users** (`UsersDomainModule`, `UsersDataModule`) | sender info, owner (`OWNER` row), presence | chats-di |
+| Other features: **users** (`users-domain-api`; its modules come from `usersFeatureConfiguration`, included by `RootDiModule`) | sender info, owner (`OWNER` row), presence | chats-domain-api (exported) |
 | Test: kotlinx-coroutines-test, Mokkery (`mokkery` template), compose-uitest, Robolectric 4.18.1 (DAO tests, JVM only) | tests | `test/` dirs |
 
 ## 5. Tests

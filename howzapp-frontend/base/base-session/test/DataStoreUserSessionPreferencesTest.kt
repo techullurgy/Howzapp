@@ -76,4 +76,30 @@ class DataStoreUserSessionPreferencesTest {
         assertNull(DataStoreUserSessionPreferences(store).observeAuthInfo().first())
         job.cancelAndJoin()
     }
+
+    @Test
+    fun `when profile setup is marked pending then it is read back until cleared`() = runTest {
+        val job = Job()
+        val session = DataStoreUserSessionPreferences(openStore(job))
+
+        assertEquals(false, session.observeProfileSetupPending().first())
+        session.setProfileSetupPending(true)
+        assertEquals(true, session.observeProfileSetupPending().first())
+        session.setProfileSetupPending(false)
+        assertEquals(false, session.observeProfileSetupPending().first())
+        job.cancelAndJoin()
+    }
+
+    @Test
+    fun `when signing out then a pending profile setup is cleared too`() = runTest {
+        val job = Job()
+        val session = DataStoreUserSessionPreferences(openStore(job))
+        session.setAuthInfo(auth)
+        session.setProfileSetupPending(true)
+
+        session.setAuthInfo(null)
+
+        assertEquals(false, session.observeProfileSetupPending().first())
+        job.cancelAndJoin()
+    }
 }

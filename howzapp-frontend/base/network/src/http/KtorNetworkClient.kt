@@ -56,6 +56,7 @@ class KtorNetworkClient(
                 NetworkRequestMethod.GET -> HttpMethod.Get
                 NetworkRequestMethod.POST -> HttpMethod.Post
                 NetworkRequestMethod.PUT -> HttpMethod.Put
+                NetworkRequestMethod.PATCH -> HttpMethod.Patch
                 NetworkRequestMethod.DELETE -> HttpMethod.Delete
             }
 

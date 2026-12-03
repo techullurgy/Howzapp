@@ -5,7 +5,10 @@ apply:
   - //ktc-templates/base.module-template.yaml
   - //ktc-templates/common.module-template.yaml
 settings:
+  compose:
+    enabled: true
   android:
     namespace: com.techullurgy.howzapp.core.navigation
 dependencies:
   - $libs.androidx.navigation3.runtime: exported
+  - $compose.runtime

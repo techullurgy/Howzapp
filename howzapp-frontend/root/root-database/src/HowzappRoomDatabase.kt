@@ -26,6 +26,8 @@ import com.techullurgy.howzapp.feature.chats.db.entities.PendingMessageAcksEntit
 import com.techullurgy.howzapp.feature.chats.db.entities.PendingMessageReactionEntity
 import com.techullurgy.howzapp.feature.chats.db.dao.PendingMessageReactionDao
 import com.techullurgy.howzapp.feature.status.db.converters.StatusColumnTypeConverters
+import com.techullurgy.howzapp.feature.profile.db.dao.PrivacySettingsDao
+import com.techullurgy.howzapp.feature.profile.db.entities.PrivacySettingsEntity
 import com.techullurgy.howzapp.feature.status.db.dao.StatusDao
 import com.techullurgy.howzapp.feature.status.db.dao.StatusOutboxDao
 import com.techullurgy.howzapp.feature.status.db.dao.StatusViewReceiptDao
@@ -56,6 +58,7 @@ import com.techullurgy.howzapp.feature.users.db.entities.UserEntity
         StatusViewerEntity::class,
         StatusViewReceiptEntity::class,
         StatusOutboxEntity::class,
+        PrivacySettingsEntity::class,
     ]
 )
 @ColumnTypeConverters(
@@ -78,6 +81,7 @@ internal abstract class HowzappRoomDatabase : RoomDatabase() {
     abstract val statusViewerDao: StatusViewerDao
     abstract val statusViewReceiptDao: StatusViewReceiptDao
     abstract val statusOutboxDao: StatusOutboxDao
+    abstract val privacySettingsDao: PrivacySettingsDao
 }
 
 @Suppress("KotlinNoActualForExpect", "NO_ACTUAL_FOR_EXPECT")

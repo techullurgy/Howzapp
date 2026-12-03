@@ -21,6 +21,7 @@ dependencies:
   - ../../feature/users/users-db
   - ../../feature/chats/chats-db
   - ../../feature/status/status-db
+  - ../../feature/profile/profile-db
   - $libs.androidx.room3.runtime
   - $libs.androidx.sqlite.bundled
   - $libs.kotlinx.coroutines.core

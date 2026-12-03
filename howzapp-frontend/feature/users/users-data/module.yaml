@@ -13,6 +13,8 @@ dependencies:
   - ../../../../howzapp-common
   - ../domain/users-domain-api
   - ../users-db
+  - ../../../core/core-database
+  - ../../../core/session
   - ../../../core/network/http
   - ../../../infra/sync/sync-api
   - $libs.kotlinx.coroutines.core

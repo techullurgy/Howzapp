@@ -11,7 +11,7 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.scene.Scene
 import com.techullurgy.howzapp.core.navigation.AppNavKey
 import com.techullurgy.howzapp.root.navigation.core.LocalNavigationState
-import com.techullurgy.howzapp.root.navigation.core.LocalNavigator
+import com.techullurgy.howzapp.core.navigation.LocalAppNavigator
 import com.techullurgy.howzapp.root.navigation.scenedecorators.BottomNavigationDecorator
 import kotlinx.coroutines.flow.collectLatest
 
@@ -24,7 +24,7 @@ internal data class HowzappHorizontalPagerScene<T: AppNavKey>(
 
     override val content: @Composable (() -> Unit) = {
         val pagerState = rememberPagerState { pages.size }
-        val navigator = LocalNavigator.current
+        val navigator = LocalAppNavigator.current
 
         val currentTopLevelRoute = LocalNavigationState.current.topLevelRoute
         val targetIndex = pages.indexOf(currentTopLevelRoute)

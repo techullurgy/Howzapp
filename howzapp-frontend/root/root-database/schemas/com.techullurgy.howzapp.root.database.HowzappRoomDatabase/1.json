@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "7153b353c3b6e70d62ab1833e09040fc",
+    "identityHash": "3faa147c607d2a83563c3cb88528a81f",
     "entities": [
       {
         "tableName": "UserEntity",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`userId` TEXT NOT NULL, `userExistType` TEXT NOT NULL, `contact` TEXT NOT NULL, `displayName` TEXT, `avatarUrl` TEXT, `lastSeenTime` INTEGER, PRIMARY KEY(`userId`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`userId` TEXT NOT NULL, `userExistType` TEXT NOT NULL, `contact` TEXT NOT NULL, `displayName` TEXT, `avatarUrl` TEXT, `lastSeenTime` INTEGER, `about` TEXT, PRIMARY KEY(`userId`))",
         "fields": [
           {
             "fieldPath": "userId",
@@ -40,6 +40,11 @@
             "fieldPath": "lastSeenTime",
             "columnName": "lastSeenTime",
             "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "about",
+            "columnName": "about",
+            "affinity": "TEXT"
           }
         ],
         "primaryKey": {
@@ -992,11 +997,47 @@
             "createSql": "CREATE INDEX IF NOT EXISTS `index_StatusOutboxEntity_status` ON `${TABLE_NAME}` (`status`)"
           }
         ]
+      },
+      {
+        "tableName": "PrivacySettingsEntity",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `lastSeen` TEXT NOT NULL, `profilePhoto` TEXT NOT NULL, `about` TEXT NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastSeen",
+            "columnName": "lastSeen",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "profilePhoto",
+            "columnName": "profilePhoto",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "about",
+            "columnName": "about",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '7153b353c3b6e70d62ab1833e09040fc')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '3faa147c607d2a83563c3cb88528a81f')"
     ]
   }
 }

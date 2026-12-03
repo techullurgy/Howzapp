@@ -9,11 +9,15 @@ import com.techullurgy.howzapp.feature.status.domain.api.observers.StatusExpiryO
 import com.techullurgy.howzapp.feature.status.domain.api.observers.StatusOutboxUpstreamObserver
 import com.techullurgy.howzapp.feature.status.domain.api.observers.StatusSyncTriggerObserver
 import com.techullurgy.howzapp.feature.status.domain.api.observers.StatusViewReceiptsUpstreamObserver
+import com.techullurgy.howzapp.feature.auth.domain.api.observers.SessionEndedObserver
+import com.techullurgy.howzapp.feature.users.domain.api.observers.UsersSyncObserver
 import org.koin.core.annotation.Provided
 import org.koin.core.annotation.Singleton
 
 @Singleton
 class SyncCoordinator(
+    @Provided private val sessionEndedObserver: SessionEndedObserver,
+    @Provided private val usersSyncObserver: UsersSyncObserver,
     @Provided private val conversationSyncTriggerObserver: ConversationSyncTriggerObserver,
     @Provided private val messageOutboxUpstreamObserver: MessageOutboxUpstreamObserver,
     @Provided private val pendingMessageAcksUpstreamObserver: PendingMessageAcksUpstreamObserver,
@@ -25,6 +29,9 @@ class SyncCoordinator(
     @Provided private val statusExpiryObserver: StatusExpiryObserver,
 ) {
     fun start() {
+        // First: a forced sign-out must wipe the data before anything else syncs it again.
+        sessionEndedObserver.observe()
+        usersSyncObserver.observe()
         conversationSyncTriggerObserver.observe()
         messageOutboxUpstreamObserver.observe()
         pendingMessageAcksUpstreamObserver.observe()

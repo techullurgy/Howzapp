@@ -39,6 +39,12 @@ modules:
   - howzapp-frontend/core/ui/videoeditor
   - howzapp-frontend/core/ui/voicerecorder
   - howzapp-frontend/core/utils
+  - howzapp-frontend/feature/auth/auth-data
+  - howzapp-frontend/feature/auth/auth-di
+  - howzapp-frontend/feature/auth/domain/auth-domain-api
+  - howzapp-frontend/feature/auth/domain/auth-domain-impl
+  - howzapp-frontend/feature/auth/presentation/auth-presentation-api
+  - howzapp-frontend/feature/auth/presentation/auth-presentation-impl
   - howzapp-frontend/feature/chats/chats-db
   - howzapp-frontend/feature/chats/chats-di
   - howzapp-frontend/feature/chats/data
@@ -46,6 +52,13 @@ modules:
   - howzapp-frontend/feature/chats/domain/chats-domain-impl
   - howzapp-frontend/feature/chats/presentation/chats-presentation-api
   - howzapp-frontend/feature/chats/presentation/chats-presentation-impl
+  - howzapp-frontend/feature/profile/domain/profile-domain-api
+  - howzapp-frontend/feature/profile/domain/profile-domain-impl
+  - howzapp-frontend/feature/profile/presentation/profile-presentation-api
+  - howzapp-frontend/feature/profile/presentation/profile-presentation-impl
+  - howzapp-frontend/feature/profile/profile-data
+  - howzapp-frontend/feature/profile/profile-db
+  - howzapp-frontend/feature/profile/profile-di
   - howzapp-frontend/feature/status/domain/status-domain-api
   - howzapp-frontend/feature/status/domain/status-domain-impl
   - howzapp-frontend/feature/status/presentation/status-presentation-api
@@ -57,6 +70,7 @@ modules:
   - howzapp-frontend/feature/users/domain/users-domain-impl
   - howzapp-frontend/feature/users/users-data
   - howzapp-frontend/feature/users/users-db
+  - howzapp-frontend/feature/users/users-di
   - howzapp-frontend/infra/sync/sync-api
   - howzapp-frontend/infra/sync/sync-impl
   - howzapp-frontend/root/root-database

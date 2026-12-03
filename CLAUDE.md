@@ -42,7 +42,7 @@ Gradle files (`settings.gradle.kts`, `build.gradle.kts`, `gradlew`, `howzapp-fro
 ## Knowledge base (keep it current)
 
 Per-feature documentation lives in `knowledge-base/frontend/feature-<name>.md` (layers: ui / domain / data, API design,
-external dependencies, tests). Existing: `feature-conversation.md`, `feature-status.md`.
+external dependencies, tests). Existing: `feature-conversation.md`, `feature-status.md`, `feature-users.md`, `feature-profile.md`, `feature-auth.md`.
 
 - **Whenever you work on a feature, update its knowledge-base file in the same change if anything it describes changes**
   (modules, use cases/tasks/observers, DB entities, API routes/DTOs, websocket events, dependencies, tests, behaviour rules).

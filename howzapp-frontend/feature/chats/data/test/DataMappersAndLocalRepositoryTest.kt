@@ -198,6 +198,7 @@ class DataMappersAndLocalRepositoryTest {
         var transactions = 0
         override suspend fun <R> withWriteTransaction(block: suspend () -> R): R { transactions++; return block() }
         override suspend fun <R> withReadTransaction(block: suspend () -> R): R = block()
+        override suspend fun clearAll() = Unit
     }
 
     @Test

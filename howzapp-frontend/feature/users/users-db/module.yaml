@@ -15,3 +15,4 @@ settings:
 dependencies:
   - $kotlin.serialization.json
   - $libs.androidx.room3.runtime
+  - $libs.kotlinx.coroutines.core

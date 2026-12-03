@@ -17,6 +17,7 @@ settings:
 dependencies:
   - ../../../howzapp-common
   - ../../core/qualifiers
+  - ../../core/session
   - ../../core/network/http
   - ../../core/network/websockets
   - ../../core/network/fileupload
@@ -31,3 +32,4 @@ dependencies:
   - $ktor.serialization.kotlinx.json
 test-dependencies:
   - $libs.kotlinx.coroutines.test
+  - $ktor.client.mock

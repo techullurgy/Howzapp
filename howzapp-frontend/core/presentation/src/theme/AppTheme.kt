@@ -37,6 +37,8 @@ interface AppThemeColors {
     val separatorTextColor: Color
     val systemMessageBackgroundColor: Color
     val systemMessageTextColor: Color
+    /** Error messages (wrong code, failed save). */
+    val errorColor: Color
 }
 
 private object DarkAppThemeColors : AppThemeColors {
@@ -57,6 +59,7 @@ private object DarkAppThemeColors : AppThemeColors {
     override val systemMessageBackgroundColor get() = Color.hsv(hueProvider.systemHue,.95f,.59f)
     override val systemMessageTextColor get() = Color.hsv(hueProvider.systemHue,.83f,.95f)
     override val onlineIndicatorColor get() = Color.hsv(LightAppThemeColors.hueProvider.onlineIndicatorHue,.83f,.80f)
+    override val errorColor get() = Color.hsv(hueProvider.errorHue, .55f, .98f)
 }
 
 private object LightAppThemeColors : AppThemeColors {
@@ -77,6 +80,7 @@ private object LightAppThemeColors : AppThemeColors {
     override val systemMessageBackgroundColor get() = Color.hsv(hueProvider.systemHue,.83f,.95f)
     override val systemMessageTextColor get() = Color.hsv(hueProvider.systemHue,.95f,.59f)
     override val onlineIndicatorColor get() = Color.hsv(hueProvider.onlineIndicatorHue,.83f,.80f)
+    override val errorColor get() = Color.hsv(hueProvider.errorHue, .90f, .75f)
 }
 
 object AppThemeProvider {
@@ -153,6 +157,7 @@ private fun AppThemeColorsPreview(@PreviewParameter(AppThemePreviewProvider::cla
             "separatorText" to colors.separatorTextColor,
             "systemMessageBackground" to colors.systemMessageBackgroundColor,
             "systemMessageText" to colors.systemMessageTextColor,
+            "error" to colors.errorColor,
         )
         Column {
             swatches.forEach { (name, color) ->

@@ -20,7 +20,7 @@ import com.techullurgy.howzapp.core.navigation.AppNavKey
 import com.techullurgy.howzapp.core.navigation.Navigator
 import com.techullurgy.howzapp.root.navigation.core.AppNavigator
 import com.techullurgy.howzapp.root.navigation.core.LocalNavigationState
-import com.techullurgy.howzapp.root.navigation.core.LocalNavigator
+import com.techullurgy.howzapp.core.navigation.LocalAppNavigator
 import com.techullurgy.howzapp.root.navigation.core.PolymorphicModuleInstaller
 import com.techullurgy.howzapp.root.navigation.core.rememberNavigationState
 import com.techullurgy.howzapp.root.navigation.core.toEntries
@@ -33,7 +33,6 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import kotlinx.serialization.serializer
-import org.koin.compose.koinInject
 import org.koin.compose.module.rememberKoinModules
 import org.koin.compose.navigation3.koinEntryProvider
 import org.koin.core.annotation.KoinExperimentalAPI
@@ -68,6 +67,10 @@ fun Nav3App(
         }
     )
 
+    // One navigator per navigation state: registered in Koin (for code that resolves it there) and provided as
+    // LocalAppNavigator, which the feature navigation modules use.
+    val appNavigator: Navigator<AppNavKey> = remember(navigationState) { AppNavigator(navigationState) }
+
     key(navigationState) {
         val navigationModule = LocalKoinNavigationModule.current
 
@@ -77,7 +80,7 @@ fun Nav3App(
             unloadModules = true
         ) {
             val navigatorModule = module {
-                single<Navigator<AppNavKey>> { AppNavigator(navigationState) }
+                single<Navigator<AppNavKey>> { appNavigator }
             }
 
             listOf(
@@ -90,9 +93,9 @@ fun Nav3App(
 
     CompositionLocalProvider(
         LocalNavigationState provides navigationState,
-        LocalNavigator provides koinInject()
+        LocalAppNavigator provides appNavigator
     ) {
-        val navigator = LocalNavigator.current
+        val navigator = appNavigator
 
         val howzappHorizontalPagerSceneStrategy = remember {
             HowzappHorizontalPagerSceneStrategy(bottomTabs.map { it.route })

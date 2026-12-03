@@ -14,4 +14,9 @@ dependencies:
   - ../root/root-navigation
   - ../feature/chats/presentation/chats-presentation-api
   - ../feature/status/presentation/status-presentation-api
+  - ../feature/auth/domain/auth-domain-api
+  - ../feature/auth/presentation/auth-presentation-api
+  - ../feature/profile/presentation/profile-presentation-api
+  - $libs.koin.compose
+  - $libs.androidx.lifecycle.viewmodel.compose
   - $libs.kotlinx.coroutines.core

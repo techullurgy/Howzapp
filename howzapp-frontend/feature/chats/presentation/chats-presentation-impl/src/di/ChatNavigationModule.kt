@@ -5,9 +5,7 @@ import com.techullurgy.howzapp.feature.chats.presentation.api.ChatRoute
 import com.techullurgy.howzapp.feature.chats.presentation.api.screens.IConversationListScreen
 import com.techullurgy.howzapp.feature.chats.presentation.api.screens.IConversationScreen
 import com.techullurgy.howzapp.feature.chats.presentation.api.screens.IVideoMessagePlayerScreen
-import com.techullurgy.howzapp.core.navigation.AppNavKey
-import com.techullurgy.howzapp.core.navigation.Navigator
-import org.koin.compose.koinInject
+import com.techullurgy.howzapp.core.navigation.LocalAppNavigator
 import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.dsl.module
 import org.koin.dsl.navigation3.navigation
@@ -16,13 +14,13 @@ import org.koin.dsl.navigation3.navigation
 val chatNavigationModule = module {
     // The Chats tab.
     navigation<ChatRoute.ConversationListRoute>(metadata = TopLevelDestination.applyAsDestination()) {
-        val navigator = koinInject<Navigator<AppNavKey>>()
+        val navigator = LocalAppNavigator.current
         get<IConversationListScreen>().invoke(
             onOpenConversation = { navigator.navigate(ChatRoute.ConversationRoute(it)) }
         )
     }
     navigation<ChatRoute.ConversationRoute> {
-        val navigator = koinInject<Navigator<AppNavKey>>()
+        val navigator = LocalAppNavigator.current
         get<IConversationScreen>().invoke(
             conversationId = it.conversationId,
             onOpenVideo = { messageId ->
@@ -31,7 +29,7 @@ val chatNavigationModule = module {
         )
     }
     navigation<ChatRoute.VideoMessagePlayerRoute> {
-        val navigator = koinInject<Navigator<AppNavKey>>()
+        val navigator = LocalAppNavigator.current
         get<IVideoMessagePlayerScreen>().invoke(
             conversationId = it.conversationId,
             messageId = it.messageId,

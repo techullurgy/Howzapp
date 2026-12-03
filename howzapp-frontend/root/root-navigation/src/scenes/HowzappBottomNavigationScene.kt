@@ -18,14 +18,14 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation3.scene.Scene
 import com.techullurgy.howzapp.core.navigation.AppNavKey
 import com.techullurgy.howzapp.root.navigation.core.LocalNavigationState
-import com.techullurgy.howzapp.root.navigation.core.LocalNavigator
+import com.techullurgy.howzapp.core.navigation.LocalAppNavigator
 
 internal class HowzappBottomNavigationScene<T: AppNavKey>(
     private val tabs: List<BottomTab>,
     scene: Scene<T>
 ): Scene<T> by scene {
     override val content: @Composable (() -> Unit) = {
-        val navigator = LocalNavigator.current
+        val navigator = LocalAppNavigator.current
         val currentTopLevelRoute = LocalNavigationState.current.topLevelRoute
 
         val selectedTabIndex = tabs.indexOfFirst { it.route == currentTopLevelRoute }

@@ -12,6 +12,4 @@ dependencies:
   - ../presentation/status-presentation-impl
   - ../domain/status-domain-impl
   - ../status-data
-  - ../../users/domain/users-domain-impl
-  - ../../users/users-data
   - $libs.kotlinx.coroutines.core

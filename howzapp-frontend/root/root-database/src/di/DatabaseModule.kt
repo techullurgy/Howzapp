@@ -2,6 +2,7 @@
 
 package com.techullurgy.howzapp.root.database.di
 
+import com.techullurgy.howzapp.feature.profile.db.dao.PrivacySettingsDao
 import com.techullurgy.howzapp.core.database.Database
 import com.techullurgy.howzapp.root.database.HowzappDatabaseImpl
 import androidx.room3.RoomDatabase
@@ -45,6 +46,7 @@ internal class DatabaseDaoModule {
     @Singleton internal fun statusViewerDao(db: HowzappRoomDatabase): StatusViewerDao = db.statusViewerDao
     @Singleton internal fun statusViewReceiptDao(db: HowzappRoomDatabase): StatusViewReceiptDao = db.statusViewReceiptDao
     @Singleton internal fun statusOutboxDao(db: HowzappRoomDatabase): StatusOutboxDao = db.statusOutboxDao
+    @Singleton internal fun privacySettingsDao(db: HowzappRoomDatabase): PrivacySettingsDao = db.privacySettingsDao
 }
 
 @Module(includes = [PlatformModule::class, DatabaseDaoModule::class])

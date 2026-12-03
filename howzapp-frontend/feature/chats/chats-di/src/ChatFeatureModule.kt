@@ -5,8 +5,6 @@ import com.techullurgy.howzapp.feature.chats.domain.impl.di.ChatDomainModule
 import com.techullurgy.howzapp.feature.chats.presentation.impl.di.ChatPresentationModule
 import com.techullurgy.howzapp.feature.chats.presentation.impl.di.chatConversationScopeModule
 import com.techullurgy.howzapp.feature.chats.presentation.impl.di.chatNavigationModule
-import com.techullurgy.howzapp.feature.users.data.di.UsersDataModule
-import com.techullurgy.howzapp.feature.users.domain.impl.di.UsersDomainModule
 import com.techullurgy.howzapp.core.download.FileDownloader
 import com.techullurgy.howzapp.core.download.MediaStorage
 import com.techullurgy.howzapp.core.download.createFileDownloader
@@ -21,9 +19,6 @@ import org.koin.plugin.module.dsl.module
         ChatDomainModule::class,
         ChatDataModule::class,
         ChatPresentationModule::class,
-        // The chat screens resolve senders through the users feature.
-        UsersDomainModule::class,
-        UsersDataModule::class,
     ]
 )
 internal class ChatFeatureModule
