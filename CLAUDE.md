@@ -48,6 +48,9 @@ Gradle files (`settings.gradle.kts`, `build.gradle.kts`, `gradlew`, `howzapp-fro
 ### Current state
 - Active in `project.yaml`: `howzapp-common` and the `howzapp-frontend` modules.
 - `howzapp-backend` modules already have `module.yaml` files (`product: jvm/app`) but are commented out in `project.yaml` – migration pending.
+- `howzapp-fake-server` (active): an in-memory Ktor backend with seeded data that implements the `howzapp-common` contract,
+  for running the app locally (`./kotlin run -m howzapp-fake-server`). When a contract route, DTO or websocket event
+  changes, update it too and `knowledge-base/fake-server.md`.
 
 ## Knowledge base (keep it current)
 

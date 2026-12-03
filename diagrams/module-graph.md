@@ -1,8 +1,9 @@
 # Module graph (Kotlin Toolchain)
 
-All 63 active modules of [`project.yaml`](../project.yaml) and the 141 dependencies between them, top-down, each module
+All 64 active modules of [`project.yaml`](../project.yaml) and the 142 dependencies between them, top-down, each module
 in a box for its parent folder (`howzapp-frontend/…`): `app` → `shared` → `root` → `features` (auth, chats, profile, status, users) →
-`infra` / `base` → `core`, plus `howzapp-common`.
+`infra` / `base` → `core`, plus `howzapp-common` and `howzapp-fake-server` (the in-memory dev backend, which uses only
+`howzapp-common`).
 
 - **Colours:** every module has its own colour (border; the fill is a light tint of it). Every arrow has the colour of
   the module it points to, so all arrows into a module share its colour.
@@ -130,6 +131,9 @@ flowchart TB
     subgraph G_howzapp_common["howzapp-common"]
         M_howzapp_common["howzapp-common"]
     end
+    subgraph G_howzapp_fake_server["howzapp-fake-server"]
+        M_howzapp_fake_server["howzapp-fake-server"]
+    end
     M_app_androidApp --> M_shared
     M_app_desktopApp --> M_shared
     M_app_iosApp --> M_shared
@@ -239,6 +243,7 @@ flowchart TB
     M_features_users_users_di --> M_features_users_users_domain_impl
     M_features_users_users_domain_api ==> M_core_core_domain
     M_features_users_users_domain_impl --> M_features_users_users_domain_api
+    M_howzapp_fake_server --> M_howzapp_common
     M_infra_infra_sync_api ==> M_core_core_domain
     M_infra_infra_sync_impl --> M_core_core_network_system
     M_infra_infra_sync_impl --> M_core_core_network_websockets
@@ -335,6 +340,7 @@ flowchart TB
     style M_core_core_ui_voicerecorder fill:#faddd1,stroke:#c44c1c,stroke-width:2px,color:#111
     style M_core_core_utils fill:#fad1f2,stroke:#c41ca2,stroke-width:2px,color:#111
     style M_howzapp_common fill:#d1d1fa,stroke:#1718a1,stroke-width:2px,color:#111
+    style M_howzapp_fake_server fill:#d1eefa,stroke:#1c9ec4,stroke-width:2px,color:#111
     %% Each arrow takes the colour of the module it points to (its destination)
     linkStyle 25 stroke:#c41caf,stroke-width:1.5px
     linkStyle 26 stroke:#c41caf,stroke-width:1.5px
@@ -445,36 +451,37 @@ flowchart TB
     linkStyle 131 stroke:#1751a1,stroke-width:1.5px
     linkStyle 132 stroke:#c4bd1c,stroke-width:3px
     linkStyle 133 stroke:#c41c32,stroke-width:1.5px
-    linkStyle 134 stroke:#c4bd1c,stroke-width:3px
-    linkStyle 135 stroke:#4417a1,stroke-width:1.5px
-    linkStyle 136 stroke:#1cc422,stroke-width:1.5px
-    linkStyle 137 stroke:#5ca117,stroke-width:1.5px
-    linkStyle 138 stroke:#1718a1,stroke-width:1.5px
-    linkStyle 139 stroke:#1cc493,stroke-width:3px
-    linkStyle 140 stroke:#c41c6a,stroke-width:1.5px
-    linkStyle 141 stroke:#23c41c,stroke-width:1.5px
-    linkStyle 142 stroke:#a15c16,stroke-width:1.5px
-    linkStyle 143 stroke:#691cc4,stroke-width:1.5px
-    linkStyle 144 stroke:#a017a1,stroke-width:1.5px
-    linkStyle 145 stroke:#2ea117,stroke-width:1.5px
-    linkStyle 146 stroke:#301cc4,stroke-width:1.5px
-    linkStyle 147 stroke:#a11667,stroke-width:1.5px
-    linkStyle 148 stroke:#1bafc4,stroke-width:1.5px
-    linkStyle 149 stroke:#a11745,stroke-width:1.5px
-    linkStyle 150 stroke:#95a117,stroke-width:1.5px
-    linkStyle 151 stroke:#3f1bc4,stroke-width:1.5px
-    linkStyle 152 stroke:#17a12e,stroke-width:1.5px
-    linkStyle 153 stroke:#1723a1,stroke-width:1.5px
-    linkStyle 154 stroke:#22a116,stroke-width:1.5px
-    linkStyle 155 stroke:#c41c32,stroke-width:1.5px
-    linkStyle 156 stroke:#a15017,stroke-width:1.5px
-    linkStyle 157 stroke:#17a18a,stroke-width:1.5px
-    linkStyle 158 stroke:#177fa1,stroke-width:1.5px
-    linkStyle 159 stroke:#1bafc4,stroke-width:1.5px
-    linkStyle 160 stroke:#771bc4,stroke-width:1.5px
-    linkStyle 161 stroke:#17a15c,stroke-width:1.5px
-    linkStyle 162 stroke:#85c41b,stroke-width:1.5px
-    linkStyle 163 stroke:#a11773,stroke-width:1.5px
-    linkStyle 164 stroke:#c4771c,stroke-width:1.5px
-    linkStyle 165 stroke:#3917a1,stroke-width:1.5px
+    linkStyle 134 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 135 stroke:#c4bd1c,stroke-width:3px
+    linkStyle 136 stroke:#4417a1,stroke-width:1.5px
+    linkStyle 137 stroke:#1cc422,stroke-width:1.5px
+    linkStyle 138 stroke:#5ca117,stroke-width:1.5px
+    linkStyle 139 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 140 stroke:#1cc493,stroke-width:3px
+    linkStyle 141 stroke:#c41c6a,stroke-width:1.5px
+    linkStyle 142 stroke:#23c41c,stroke-width:1.5px
+    linkStyle 143 stroke:#a15c16,stroke-width:1.5px
+    linkStyle 144 stroke:#691cc4,stroke-width:1.5px
+    linkStyle 145 stroke:#a017a1,stroke-width:1.5px
+    linkStyle 146 stroke:#2ea117,stroke-width:1.5px
+    linkStyle 147 stroke:#301cc4,stroke-width:1.5px
+    linkStyle 148 stroke:#a11667,stroke-width:1.5px
+    linkStyle 149 stroke:#1bafc4,stroke-width:1.5px
+    linkStyle 150 stroke:#a11745,stroke-width:1.5px
+    linkStyle 151 stroke:#95a117,stroke-width:1.5px
+    linkStyle 152 stroke:#3f1bc4,stroke-width:1.5px
+    linkStyle 153 stroke:#17a12e,stroke-width:1.5px
+    linkStyle 154 stroke:#1723a1,stroke-width:1.5px
+    linkStyle 155 stroke:#22a116,stroke-width:1.5px
+    linkStyle 156 stroke:#c41c32,stroke-width:1.5px
+    linkStyle 157 stroke:#a15017,stroke-width:1.5px
+    linkStyle 158 stroke:#17a18a,stroke-width:1.5px
+    linkStyle 159 stroke:#177fa1,stroke-width:1.5px
+    linkStyle 160 stroke:#1bafc4,stroke-width:1.5px
+    linkStyle 161 stroke:#771bc4,stroke-width:1.5px
+    linkStyle 162 stroke:#17a15c,stroke-width:1.5px
+    linkStyle 163 stroke:#85c41b,stroke-width:1.5px
+    linkStyle 164 stroke:#a11773,stroke-width:1.5px
+    linkStyle 165 stroke:#c4771c,stroke-width:1.5px
+    linkStyle 166 stroke:#3917a1,stroke-width:1.5px
 ```

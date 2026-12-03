@@ -11,6 +11,9 @@ modules:
   
   # Common
   - howzapp-common
+
+  # Fake backend (in-memory Ktor server for local development)
+  - howzapp-fake-server
   
   # Frontend
   - howzapp-frontend/app/androidApp

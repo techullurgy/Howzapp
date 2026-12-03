@@ -27,6 +27,7 @@ A module that is reached along several paths is drawn once, with several arrows 
 | base | [base-network](#tree-base-base-network) (8), [base-session](#tree-base-base-session) (1) |
 | core | [core-database](#tree-core-core-database) (0), [core-domain](#tree-core-core-domain) (0), [core-download](#tree-core-core-download) (0), [core-files](#tree-core-core-files) (0), [core-navigation](#tree-core-core-navigation) (0), [core-network-fileupload](#tree-core-core-network-fileupload) (2), [core-network-http](#tree-core-core-network-http) (0), [core-network-system](#tree-core-core-network-system) (0), [core-network-websockets](#tree-core-core-network-websockets) (1), [core-presentation](#tree-core-core-presentation) (0), [core-qualifiers](#tree-core-core-qualifiers) (0), [core-session](#tree-core-core-session) (0), [core-ui-camera](#tree-core-core-ui-camera) (0), [core-ui-filepicker](#tree-core-core-ui-filepicker) (1), [core-ui-media](#tree-core-core-ui-media) (0), [core-ui-permissions](#tree-core-core-ui-permissions) (1), [core-ui-videoeditor](#tree-core-core-ui-videoeditor) (0), [core-ui-voicerecorder](#tree-core-core-ui-voicerecorder) (0), [core-utils](#tree-core-core-utils) (0) |
 | howzapp-common | [howzapp-common](#tree-howzapp-common) (0) |
+| howzapp-fake-server | [howzapp-fake-server](#tree-howzapp-fake-server) (1) |
 
 <a id="tree-app-androidapp"></a>
 
@@ -3832,6 +3833,24 @@ Depends on no other module (a leaf).
 flowchart TB
     M_howzapp_common["howzapp-common<br/><small>howzapp-common</small>"]
     style M_howzapp_common fill:#d1d1fa,stroke:#1718a1,stroke-width:4px,color:#111
+```
+
+[↑ Modules](#modules)
+
+<a id="tree-howzapp-fake-server"></a>
+
+## howzapp-fake-server
+
+Depends directly on 1 and in total on 1 module.
+
+```mermaid
+flowchart TB
+    M_howzapp_fake_server["howzapp-fake-server<br/><small>howzapp-fake-server</small>"]
+    M_howzapp_common["howzapp-common<br/><small>howzapp-common</small>"]
+    M_howzapp_fake_server --> M_howzapp_common
+    style M_howzapp_fake_server fill:#d1eefa,stroke:#1c9ec4,stroke-width:4px,color:#111
+    style M_howzapp_common fill:#d1d1fa,stroke:#1718a1,stroke-width:2px,color:#111
+    linkStyle 0 stroke:#1718a1,stroke-width:1.5px
 ```
 
 [↑ Modules](#modules)

@@ -24,6 +24,10 @@ client view of the same items: `todo-auth.md`, `todo-users.md`, `todo-profile.md
 | conversation-service | none (use cases only: new message, acks, reactions, delete, queries) | §4 |
 | websocket-service | `/ws` handler; `processIncomingFrame` empty | events in §6 |
 
+A fake backend that already implements this whole contract in memory, for running the app end to end today, is
+`howzapp-fake-server` (`knowledge-base/fake-server.md`). Its fake-only routes (conversation details, group CRUD, edit /
+delete / star / poll vote) are a starting point for the open items in §4.
+
 ## 1. Platform
 
 - [ ] **Kotlin Toolchain migration:** move each service's Gradle dependencies (Spring Boot, WebFlux, Cassandra, R2DBC,
