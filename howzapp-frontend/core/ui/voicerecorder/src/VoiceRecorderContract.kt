@@ -18,13 +18,20 @@ enum class RecorderStatus {
  *
  * @param sampleRateHz Sample rate in Hz (default 44 100).
  * @param bitRateKbps  AAC encoding bit-rate in kbps (default 128).
- * @param maxDurationMs Hard cap on recording length in milliseconds (default 5 min).
+ * @param timeoutMs    Optional limit on recorded time in milliseconds (paused time does not count).
+ *                     When reached, recording stops and the file is kept, exactly as if
+ *                     [RecorderCommand.Stop] was dispatched ([RecorderStatus.STOPPED] with
+ *                     [RecordingState.cachedFilePath]). `null` (default) = no limit; it runs until stopped.
  */
 data class RecorderConfig(
     val sampleRateHz: Int = 44_100,
     val bitRateKbps: Int = 128,
-    val maxDurationMs: Long = 5 * 60 * 1_000L
-)
+    val timeoutMs: Long? = null
+) {
+    init {
+        require(timeoutMs == null || timeoutMs > 0) { "timeoutMs must be positive, was $timeoutMs" }
+    }
+}
 
 /**
  * Immutable snapshot of recorder state observed by the UI.

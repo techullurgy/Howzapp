@@ -9,6 +9,9 @@ dependencies:
   - $libs.appstate.statestore
   - $libs.androidx.lifecycle.runtime.compose
 
+test-dependencies:
+  - $libs.kotlinx.coroutines.test
+
 settings:
   compose: enabled
   android:

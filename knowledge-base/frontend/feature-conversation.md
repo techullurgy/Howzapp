@@ -329,6 +329,7 @@ Versions: `libs.versions.toml` (repo root); references `$libs.<alias>`.
 | Media3 1.11.1 | Android audio/video behind `core/ui/media` (`MediaPlayerWrapper`) | voice notes |
 | Android `DownloadManager`, iOS `NSURLSession` (background), `androidx.startup` + `androidx.core` (ktx) | platform downloads, Android context init, receiver registration | `core/download` |
 | Internal: `core/download` (`FileDownloader`, `MediaStorage`), `core/ui/filepicker`, `core/ui/voicerecorder`, `core/ui/permissions`, `core/files` (`PlatformFile`), `core/utils` (`bufferUniqueSequential`), `core/domain` (`AppConnectionState`), `infra/sync/sync-api` | platform capabilities | presentation / data |
+| `core/ui/voicerecorder` `RecorderConfig.timeoutMs`: optional limit on recorded time (pauses excluded), enforced by `DefaultVoiceRecorderWrapper`; reaching it stops and keeps the file like `Stop`. Chats sets none, so voice notes run until the user stops them | voice-note length | presentation |
 | App permissions: Android `RECORD_AUDIO` (`app/androidApp` manifest), iOS `NSMicrophoneUsageDescription` (`app/iosApp/src/Info.plist`) | voice-note recording (runtime request via `core/ui/permissions`) | app modules |
 | Other features: **users** (`UsersDomainModule`, `UsersDataModule`) | sender info, owner (`OWNER` row), presence | chats-di |
 | Test: kotlinx-coroutines-test, Mokkery (`mokkery` template), compose-uitest, Robolectric 4.18.1 (DAO tests, JVM only) | tests | `test/` dirs |

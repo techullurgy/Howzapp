@@ -27,11 +27,9 @@ import java.io.File
  * it ideal for a VU-meter: we poll at 100 ms intervals and normalise the raw
  * [0, 32768] PCM value to [0, 1].
  *
- * ### Max-duration
- * [MediaRecorder.setMaxDuration] fires [MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED]
- * through [MediaRecorder.OnInfoListener] on the main thread when the limit is
- * reached. We treat this as a normal stop — the file is flushed and surfaced
- * via [NativeRecorderEvent.Stopped].
+ * ### Timeout
+ * [RecorderConfig.timeoutMs] is enforced by [DefaultVoiceRecorderWrapper] (it counts recorded
+ * time and dispatches [RecorderEngineCommand.Stop]); no native limit is set here.
  *
  * ### Pause / Resume
  * Requires API 24+ ([MediaRecorder.pause] / [MediaRecorder.resume]). Since the
@@ -86,16 +84,7 @@ class AndroidRecorderEngine(private val context: Context) : NativeRecorderEngine
                 setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
                 setAudioSamplingRate(command.config.sampleRateHz)
                 setAudioEncodingBitRate(command.config.bitRateKbps * 1_000)
-                setMaxDuration(command.config.maxDurationMs.toInt())
                 setOutputFile(command.outputFilePath)
-
-                // Treat reaching the max duration limit as a normal stop so the
-                // recorded file is saved and surfaced to the UI (not discarded).
-                setOnInfoListener { _, what, _ ->
-                    if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED) {
-                        handleStop()
-                    }
-                }
 
                 prepare()
                 start()
@@ -156,8 +145,8 @@ class AndroidRecorderEngine(private val context: Context) : NativeRecorderEngine
     }
 
     /**
-     * Flush and close the file. Called by the wrapper's [RecorderCommand.Stop]
-     * and also by the max-duration [MediaRecorder.OnInfoListener].
+     * Flush and close the file. Sent by the wrapper on [RecorderCommand.Stop]
+     * and when [RecorderConfig.timeoutMs] is reached.
      */
     private fun handleStop() {
         stopAmplitudePolling()

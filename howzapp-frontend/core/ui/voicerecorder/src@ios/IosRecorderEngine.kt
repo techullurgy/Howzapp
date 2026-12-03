@@ -43,12 +43,9 @@ import kotlin.math.pow
  * and [AVAudioRecorder.peakPowerForChannel] every 100 ms to obtain a dB value in
  * [−160, 0]. This is converted to a linear [0, 1] scale via `10^(dB / 20)`.
  *
- * ### Max-duration
- * [AVAudioRecorder] has no built-in duration limit, so we implement one with a
- * coroutine-based countdown job. When the job fires it calls [handleStop]
- * directly, treating it as a normal stop (file is saved and surfaced to the UI).
- * The countdown runs continuously (it is NOT paused when recording is paused),
- * acting as a wall-clock upper bound on the session.
+ * ### Timeout
+ * [RecorderConfig.timeoutMs] is enforced by [DefaultVoiceRecorderWrapper] (it counts recorded
+ * time and dispatches [RecorderEngineCommand.Stop]); the engine has no limit of its own.
  */
 class IosRecorderEngine : NativeRecorderEngine {
 
@@ -62,7 +59,6 @@ class IosRecorderEngine : NativeRecorderEngine {
 
     private var recorder: AVAudioRecorder? = null
     private var amplitudeJob: Job? = null
-    private var maxDurationJob: Job? = null
     private var currentSessionId: Int = -1
 
     override fun dispatch(command: RecorderEngineCommand) {
@@ -148,7 +144,6 @@ class IosRecorderEngine : NativeRecorderEngine {
                 )
             )
             startAmplitudePolling(command.sessionId)
-            startMaxDurationCountdown(command.config.maxDurationMs)
 
         } catch (e: Exception) {
             silentlyReleaseRecorder()
@@ -162,7 +157,6 @@ class IosRecorderEngine : NativeRecorderEngine {
     }
 
     private fun handlePause() {
-        // Amplitude polling stops; max-duration countdown continues (wall-clock limit).
         recorder?.pause()
         amplitudeJob?.cancel()
         amplitudeJob = null
@@ -176,8 +170,8 @@ class IosRecorderEngine : NativeRecorderEngine {
     }
 
     /**
-     * Flush and close the file. Called by explicit [RecorderEngineCommand.Stop]
-     * AND by the max-duration coroutine.
+     * Flush and close the file. Sent by the wrapper on [RecorderCommand.Stop]
+     * and when [RecorderConfig.timeoutMs] is reached.
      */
     private fun handleStop() {
         stopAllJobs()
@@ -229,26 +223,10 @@ class IosRecorderEngine : NativeRecorderEngine {
         }
     }
 
-    // ── Max-duration countdown ────────────────────────────────────────────────
-
-    /**
-     * Fires [handleStop] after [durationMs] wall-clock milliseconds.
-     * The countdown is NOT paused when recording is paused — it acts as an
-     * absolute upper bound on the total session lifetime.
-     */
-    private fun startMaxDurationCountdown(durationMs: Long) {
-        maxDurationJob?.cancel()
-        maxDurationJob = scope.launch {
-            delay(durationMs)
-            handleStop()
-        }
-    }
-
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     private fun stopAllJobs() {
         amplitudeJob?.cancel(); amplitudeJob = null
-        maxDurationJob?.cancel(); maxDurationJob = null
     }
 
     private fun silentlyReleaseRecorder() {

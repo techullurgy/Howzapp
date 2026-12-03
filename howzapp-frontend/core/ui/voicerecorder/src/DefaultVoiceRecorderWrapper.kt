@@ -45,22 +45,27 @@ private class RecorderStateKey : StateStoreKey<RecordingState>(defaultValue = Re
  * and cancelled on [RecorderCommand.Pause], [RecorderCommand.Stop],
  * [RecorderCommand.Cancel], and [RecorderCommand.Release].
  *
+ * ### Timeout
+ * With [RecorderConfig.timeoutMs] set, the ticker stops the recording once that much time has
+ * been recorded (paused time excluded) and the file is kept — the same as [RecorderCommand.Stop].
+ * Without it, recording runs until stopped.
+ *
  * ### Amplitude
  * Amplitude snapshots are pushed by the engine every ~100 ms while recording.
  * The wrapper relays them directly to [StateStore].
  *
  * @param engine        Platform-specific recorder engine (injected; testable via mock).
- * @param contextRef    Platform context used to generate cache file paths.
+ * @param newCacheFilePath Generates the output file path for each new session.
  * @param stateStore    AppState [StateStore] — each wrapper instance uses its own
  *                      [RecorderStateKey] so multiple wrappers sharing a store
  *                      remain fully isolated.
  * @param mainDispatcher Dispatcher for the wrapper's coroutine scope (override in tests).
- * @param config         Recording configuration (sample rate, bit-rate, max duration).
+ * @param config         Recording configuration (sample rate, bit-rate, optional timeout).
  */
 @OptIn(ExperimentalAtomicApi::class)
 class DefaultVoiceRecorderWrapper internal constructor(
     val engine: NativeRecorderEngine,
-    private val contextRef: RecorderPlatformContext,
+    private val newCacheFilePath: () -> String,
     private val stateStore: StateStore = StateStore(),
     mainDispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
     private val config: RecorderConfig = RecorderConfig()
@@ -76,7 +81,7 @@ class DefaultVoiceRecorderWrapper internal constructor(
         mainDispatcher: CoroutineDispatcher = Dispatchers.Main.immediate
     ) : this(
         engine = provideNativeRecorderEngine(context),
-        contextRef = context,
+        newCacheFilePath = context::newCacheFilePath,
         stateStore = StateStore(),
         config = config,
         mainDispatcher = mainDispatcher
@@ -102,7 +107,7 @@ class DefaultVoiceRecorderWrapper internal constructor(
     /**
      * Output file path for the current session. Set in [dispatch] before the
      * engine command is sent so it is always available when [NativeRecorderEvent.Stopped]
-     * is processed — even if max-duration fires before [NativeRecorderEvent.Started]
+     * is processed — even if the timeout fires before [NativeRecorderEvent.Started]
      * is collected.
      */
     private var currentFilePath: String? = null
@@ -143,7 +148,7 @@ class DefaultVoiceRecorderWrapper internal constructor(
                     }
 
                     is NativeRecorderEvent.Stopped -> {
-                        // Can arrive from explicit Stop OR engine-side max-duration.
+                        // Arrives for an explicit Stop and for the timeout alike.
                         stopElapsedTicker()
                         stateStore.updateState(stateKey) { current ->
                             current.copy(
@@ -188,8 +193,8 @@ class DefaultVoiceRecorderWrapper internal constructor(
                     elapsedMs = 0L
 
                     // Set file path BEFORE dispatching so Stopped can always read it,
-                    // even if max-duration fires before Started is collected.
-                    val path = contextRef.newCacheFilePath()
+                    // even if the timeout fires before Started is collected.
+                    val path = newCacheFilePath()
                     currentFilePath = path
 
                     // Optimistic UI update — engine will confirm with Started event.
@@ -214,12 +219,7 @@ class DefaultVoiceRecorderWrapper internal constructor(
                     engine.dispatch(RecorderEngineCommand.Resume)
                 }
 
-                RecorderCommand.Stop -> {
-                    // Increment to drop any trailing amplitude events from this session.
-                    currentSessionId.incrementAndFetch()
-                    stopElapsedTicker()
-                    engine.dispatch(RecorderEngineCommand.Stop)
-                }
+                RecorderCommand.Stop -> stopRecording()
 
                 RecorderCommand.Cancel -> {
                     currentSessionId.incrementAndFetch()
@@ -240,11 +240,20 @@ class DefaultVoiceRecorderWrapper internal constructor(
         }
     }
 
-    // ── Elapsed ticker ────────────────────────────────────────────────────────
+    /** Used by [RecorderCommand.Stop] and by the [RecorderConfig.timeoutMs] limit. */
+    private fun stopRecording() {
+        // Increment to drop any trailing amplitude events from this session.
+        currentSessionId.incrementAndFetch()
+        stopElapsedTicker()
+        engine.dispatch(RecorderEngineCommand.Stop)
+    }
+
+    // ── Elapsed ticker + timeout ──────────────────────────────────────────────
 
     /**
      * Idempotent — does nothing if a ticker is already active.
-     * Updates [RecordingState.elapsedMs] every 100 ms.
+     * Updates [RecordingState.elapsedMs] every 100 ms and stops the recording once
+     * [RecorderConfig.timeoutMs] (if set) is reached. Paused time is not counted.
      */
     private fun startElapsedTicker() {
         if (elapsedTickerJob?.isActive == true) return
@@ -254,6 +263,12 @@ class DefaultVoiceRecorderWrapper internal constructor(
                 elapsedMs += 100L
                 stateStore.updateState(stateKey) { current ->
                     current.copy(elapsedMs = elapsedMs)
+                }
+                val timeout = config.timeoutMs
+                if (timeout != null && elapsedMs >= timeout) {
+                    // The timeout keeps the recording: same as the user stopping it.
+                    stopRecording()
+                    return@launch
                 }
             }
         }
