@@ -54,3 +54,7 @@ feature's knowledge-base file up to date when adding an area.
 One concern per file: a ViewModel-bound composable (`ConversationInputBar`) and its stateless counterpart (`ChatInputBar`) live in
 separate files; a ViewModel file holds only the ViewModel (its `remember…`/composition-local glue goes beside it, e.g.
 `RememberMediaDownload.kt`); a helper used by more than one area moves to `common` instead of staying in the file that first needed it.
+
+Message items (chats): whole-message gestures are `MessageEvent`s sent to `LocalMessageEvents` (handled by
+`MessageInteractionsViewModel`), never new `MessagesList` parameters; a message type gets its own `XxxMessageViewModel`
+(`MessageItemViewModel`, bound by `XxxMessageItem`) only when it has behaviour. See `feature-conversation.md` "Message events".

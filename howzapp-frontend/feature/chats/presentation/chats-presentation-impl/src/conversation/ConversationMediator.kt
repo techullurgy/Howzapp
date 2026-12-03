@@ -13,6 +13,11 @@ import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.mode
 
 internal class ConversationScope
 
+/** A request from inside the conversation to leave it for another screen; the screen performs it. */
+internal sealed interface ConversationNavigationRequest {
+    data class OpenVideo(val messageId: String) : ConversationNavigationRequest
+}
+
 @Scope(ConversationScope::class)
 @Scoped
 internal class ConversationMediator {
@@ -29,6 +34,9 @@ internal class ConversationMediator {
 
     private val _scrollToMessageEvents = MutableSharedFlow<String>(extraBufferCapacity = 16)
     val scrollToMessageEvents: SharedFlow<String> = _scrollToMessageEvents.asSharedFlow()
+
+    private val _navigationRequests = MutableSharedFlow<ConversationNavigationRequest>(extraBufferCapacity = 16)
+    val navigationRequests: SharedFlow<ConversationNavigationRequest> = _navigationRequests.asSharedFlow()
 
     fun selectReplyTarget(message: MessageUiItem) {
         _replyToMessage.value = message
@@ -58,5 +66,9 @@ internal class ConversationMediator {
 
     fun requestScrollToMessage(messageId: String) {
         _scrollToMessageEvents.tryEmit(messageId)
+    }
+
+    fun requestNavigation(request: ConversationNavigationRequest) {
+        _navigationRequests.tryEmit(request)
     }
 }

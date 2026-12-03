@@ -16,16 +16,18 @@ import com.techullurgy.howzapp.core.presentation.components.AppPreview
 import com.techullurgy.howzapp.feature.chats.domain.api.models.content.TextMessage
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.item.AnchorDirection
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.item.PersonMessageItem
-import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.model.MessageUiItem
 import com.techullurgy.howzapp.feature.chats.presentation.impl.preview.ChatPreview
 
+/**
+ * The bubble's whole-message gestures and its selected highlight. It only reports taps and
+ * long-presses; what they mean (select, toggle selection) is decided by the event handler.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun SelectableMessage(
-    message: MessageUiItem,
     selected: Boolean,
-    selectionMode: Boolean,
-    onToggleSelection: (MessageUiItem) -> Unit,
+    onTap: () -> Unit,
+    onLongPress: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val highlight = if (selected) {
@@ -38,29 +40,24 @@ internal fun SelectableMessage(
             .fillMaxWidth()
             .then(highlight)
             .combinedClickable(
-                onClick = { if (selectionMode) onToggleSelection(message) },
-                onLongClick = { onToggleSelection(message) }
+                onClick = onTap,
+                onLongClick = onLongPress
             ),
         content = content
     )
 }
 
-private data class SelectablePreviewState(val selected: Boolean, val selectionMode: Boolean)
-
-private class SelectablePreviewProvider : PreviewParameterProvider<SelectablePreviewState> {
-    override val values = sequenceOf(
-        SelectablePreviewState(selected = false, selectionMode = false),
-        SelectablePreviewState(selected = false, selectionMode = true),
-        SelectablePreviewState(selected = true, selectionMode = true),
-    )
+private class SelectablePreviewProvider : PreviewParameterProvider<Boolean> {
+    // Whether the message is selected (highlighted).
+    override val values = sequenceOf(false, true)
 }
 
 @Preview
 @Composable
-private fun SelectableMessagePreview(@PreviewParameter(SelectablePreviewProvider::class) state: SelectablePreviewState) {
+private fun SelectableMessagePreview(@PreviewParameter(SelectablePreviewProvider::class) selected: Boolean) {
     AppPreview {
         val message = ChatPreview.message(TextMessage(ChatPreview.shortText))
-        SelectableMessage(message, state.selected, state.selectionMode, onToggleSelection = {}) {
+        SelectableMessage(selected = selected, onTap = {}, onLongPress = {}) {
             PersonMessageItem(message, AnchorDirection.LEFT)
         }
     }

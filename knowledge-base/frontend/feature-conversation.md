@@ -40,14 +40,14 @@ One folder (= one package) per screen/area; inside it the screen wiring, ViewMod
 | `conversationlist` | `ConversationListScreenImpl`, `ConversationListViewModel`, `ConversationListMappers`, `ConversationListItemUi` (UI models) |
 | `conversationlist.components` | `ConversationListContent`, `ConversationListItem`, `ConversationAvatar`, `UnreadCountBadge` |
 | `conversation` | screen + scope: `ConversationScreenImpl`, `ConversationScopeHolder`, `ConversationViewModelStore`, `ConversationMediator`, `ConversationAudioCoordinator` |
-| `conversation.messages` | message list: `ConversationMessages` (ViewModel-bound) + stateless `MessagesList`, `MessageGrouping` (bubble anchor, lazy content types), `ChatContentViewModel`, `ConversationUiMappers`, `SelectableMessage`, `SwipeToReply`, pending rows, `ReportSeenIncomingMessages` |
-| `conversation.messages.item` | the bubble chrome: `MessageContainer`, `PersonMessageItem`, `PersonMessageRow` (side + avatar), `ReplyQuote`, status icon, system banner/message, profile marker |
-| `conversation.messages.item.content` | one file per message type (`TextMessageUiItem`, `ImageMessageUiItem`, …) and their parts (`ImageTile`, `WavePattern`, `VoiceNoteMessageViewModel`) |
+| `conversation.messages` | message list: `ConversationMessages` (ViewModel-bound) + stateless `MessagesList`, `MessageGrouping` (bubble anchor, lazy content types), `ChatContentViewModel`, `MessageEvent` + `LocalMessageEvents` + `MessageInteractionsViewModel` (whole-message events), `ConversationUiMappers`, `SelectableMessage`, `SwipeToReply`, pending rows, `ReportSeenIncomingMessages` |
+| `conversation.messages.item` | `MessageItemViewModel` contract + `rememberMessageItemViewModel`; the bubble chrome: `MessageContainer`, `PersonMessageItem`, `PersonMessageRow` (side + avatar), `ReplyQuote`, status icon, system banner/message, profile marker |
+| `conversation.messages.item.content` | one file per message type (`TextMessageUiItem`, `ImageMessageUiItem`, …) and their parts (`ImageTile`, `WavePattern`); for types with behaviour also `XxxMessageViewModel` + binding `XxxMessageItem` (voice, audio, video; `PlayableAudioItemViewModel` shared by voice/audio) |
 | `conversation.messages.separator` | date / unread / combined separators |
 | `conversation.input` | `ConversationInputBar` (ViewModel-bound) + stateless `ChatInputBar`, `WaveformDownsample`, `ChatInputViewModel`, `VoiceRecorderRow`, `ReplyPreview`, action buttons |
 | `conversation.topbar` | `ConversationTopBar` (ViewModel-bound) + stateless `ChatTopAppBar`, `ChatTopBarViewModel`, `SelectionTopBar`, `HeaderProfilePicture` |
 | `conversation.media` | `MediaDownloadViewModel`, `RememberMediaDownload` (`rememberMediaDownload`, `MediaDownloadBinding`, `LocalMediaDownloads`), `MediaDownloadButton`, `MediaDownloadStatusUi` (`needsAction`, `actionIcon`, `progressText`, …), `ProgressRing`, `FormatFileSize` |
-| `conversation.videoplayer` | video player: `VideoMessagePlayerScreenImpl`, `VideoMessagePlayerViewModel`, stateless `VideoMessagePlayerContent` (+ `VideoPlayerTopBar`, `VideoPlayerControls`, `VideoSeekBar`), `VideoSource` (`resolveVideoSource`), `VideoMessageOpener` |
+| `conversation.videoplayer` | video player: `VideoMessagePlayerScreenImpl`, `VideoMessagePlayerViewModel`, stateless `VideoMessagePlayerContent` (+ `VideoPlayerTopBar`, `VideoPlayerControls`, `VideoSeekBar`), `VideoSource` (`resolveVideoSource`) |
 | `conversation.common` | helpers used across areas: `MessagePreviewText` (`previewText`, `senderName`, call/system labels), `OwnerMetadataColors` (`tint`, `muted`), `DurationFormat` (`formatDuration`), `TimeFormat` (`instantFormatToString`, `formatLastSeen`, `toLocalDateTime`) |
 | `conversation.model` | UI models: `ConversationUiItem`, `ListItem`, `MessageUiItem`, `OwnerMetadata`, … |
 | `di`, `preview` | Koin modules (`@ComponentScan` covers all sub-packages), preview fixtures (`ChatPreview`) |
@@ -73,16 +73,40 @@ Put a new file in the package of the area it belongs to; a new area gets a new p
   leaves. Scaffold = `ConversationTopBar` + `ConversationMessages` + `ConversationInputBar`.
 - **Atomic UI:** each part has its own ViewModel (`@KoinViewModel`, `@Scope(ConversationScope::class)`,
   `@InjectedParam conversationId`):
-  - `ChatContentViewModel` — paged messages + date/unread separators (`insertSeparators`), pending
-    (outbox) messages, retry/delete of failed ones, marks messages read, scroll-to-first-unread /
-    to-message offsets.
+  - `ChatContentViewModel` — the list's data only: paged messages + date/unread separators
+    (`insertSeparators`), pending (outbox) messages, marks messages read, scroll-to-first-unread /
+    to-message offsets (it follows the mediator's scroll requests).
   - `ChatInputViewModel` — draft text, reply target, sends text / images / document / voice via
     `SendMessageUseCase`; clears draft only after the enqueue succeeded.
   - `ChatTopBarViewModel` — conversation header (direct peer with live presence, or group), selection
     mode, reply-to-selection.
-  - `VoiceNoteMessageViewModel` — one per voice note item; observes the shared audio coordinator.
+  - `MessageInteractionsViewModel` — handles `MessageEvent`s, the gestures/actions every message shares
+    (see "Message events" below).
+  - Item ViewModels (`VoiceMessageViewModel`, `AudioMessageViewModel`, `VideoMessageViewModel`) — one per
+    visible item of that type (see "Message events").
 - **`ConversationMediator`** (`@Scoped` in `ConversationScope`): the only channel between the
-  component ViewModels — reply target, selected messages, scroll-to-message events.
+  component ViewModels — reply target, selected messages, scroll-to-message events, and navigation
+  requests (`ConversationNavigationRequest.OpenVideo`) that the screen turns into `onOpenVideo`.
+- **Message events (how a message's events reach a ViewModel):**
+  - *Whole-message* events — `MessageEvent.Tapped / LongPressed / SwipedToReply / ReplyQuoteClicked /
+    RetryPendingClicked / DeletePendingClicked` — are sent to `LocalMessageEvents`, provided by
+    `ConversationMessages` with `MessageInteractionsViewModel::onEvent`. It decides what they mean (long-press
+    selects, a tap toggles selection only while something is selected, swipe sets the reply target, quote
+    asks the list to jump, retry/delete call the outbox use cases), keeping cross-message state in the mediator.
+    `MessagesList` therefore takes no event callbacks (only `onIncomingMessagesSeen`, which is list-level).
+    A new gesture on every message (e.g. double-tap to like) = one `MessageEvent` case + its handling.
+  - *Content* events go to the item's own ViewModel: each type with behaviour has `XxxMessageUiState`,
+    sealed `XxxMessageEvent`, `XxxMessageViewModel : MessageItemViewModel<S, E>` (`@Scope(ConversationScope)`,
+    `@InjectedParam messageId`), stateless `XxxMessageUiItem` and a binding `XxxMessageItem(message, content)`
+    that creates the ViewModel with `rememberMessageItemViewModel(messageId)` (tied to the item's composition;
+    null outside a conversation screen, so previews/component tests render from the message alone).
+    Voice/audio: `TogglePlayback(localPath) / Play / Pause / SeekTo` through the audio coordinator; video: `Open`
+    (refused for unsent `outbox_…` messages) → mediator navigation request.
+  - Types without behaviour (text, image, GIF, sticker, document, location, contact, poll, call, system,
+    separators) have no ViewModel yet; downloads stay in the per-media `MediaDownloadViewModel` (an image has
+    one per photo), and the binding routes the download action there. An item ViewModel is cleared when its
+    item scrolls away, so it keeps only state that can be rebuilt (durable state goes in the DB or a
+    conversation-scoped holder like the audio coordinator).
 - **`ConversationAudioCoordinator`**: owns the conversation's single `MediaPlayerWrapper` (created on
   demand, released on stop/end and when the scope closes via `conversationScopeModule`'s `onClose`).
 - **Components** (packages below `conversation.*`): `MessagesList` (reverse layout, paging), `PersonMessageItem`,
@@ -104,10 +128,10 @@ Put a new file in the package of the area it belongs to; a new area gets a new p
   (NotDownloaded/Failed), cancels (Queued/Downloading) or does nothing.
   - `ImageMessageUiItem` (per-tile `ImageTile`): Downloaded → local file (`asFileUrl`); Unsupported (desktop) → remote
     url; otherwise thumbnail or grey placeholder + `MediaDownloadButton` (nothing else is fetched before download).
-  - `VideoMessageUiItem`: thumbnail + play icon + duration, **always playable**: tapping calls `onOpen` (→ `LocalVideoMessageOpener` → `VideoMessagePlayerRoute`); while the video is not on the device a small download chip (corner) only starts/cancels the download and never opens the player. A message still being sent (`outbox_…`) is not clickable.
+  - `VideoMessageUiItem`: thumbnail + play icon + duration, **always playable**: tapping calls `onOpen` (→ `VideoMessageViewModel` → mediator navigation request → screen's `onOpenVideo` → `VideoMessagePlayerRoute`); while the video is not on the device a small download chip (corner) only starts/cancels the download and never opens the player. A message still being sent (`outbox_…`) is not clickable.
   - Voice / Audio (`PersonMessageItem`): play button becomes download / progress / retry until the file is on the
-    device; the playback ViewModel (`VoiceNoteMessageViewModel`) is created only then, with the **local path**; the
-    `ConversationAudioCoordinator` plays `MediaRequest.Local` only.
+    device; once it is, the button sends `TogglePlayback(localPath)` to the item's `VoiceMessageViewModel` /
+    `AudioMessageViewModel`; the `ConversationAudioCoordinator` plays `MediaRequest.Local` only.
   - `DocumentMessageUiItem`: file icon becomes the download action, subtitle shows "Downloading n%".
   - `MediaDownloadButton` (round overlay: download + size, progress ring + cancel, retry) is a ViewModel-free composable.
   - Components default `conversationId = null` (previews/tests): no gating, media shown from its url.
@@ -116,7 +140,7 @@ Put a new file in the package of the area it belongs to; a new area gets a new p
 ### 2.1b Video message player
 
 - **Route/API:** `ChatRoute.VideoMessagePlayerRoute(conversationId, messageId)` (ids only: serializable, survives process death), `IVideoMessagePlayerScreen(conversationId, messageId, onClose)`;
-  `IConversationScreen(conversationId, onOpenVideo)` gets the navigation callback from `chatNavigationModule`, the screen hands it down with the `LocalVideoMessageOpener` composition local.
+  `IConversationScreen(conversationId, onOpenVideo)` gets the navigation callback from `chatNavigationModule`; the screen collects the mediator's `navigationRequests` and calls it (items never see navigation).
 - **Source:** `ObtainVideoMessageUseCase` loads the video content (null when unknown / deleted / not a video). `resolveVideoSource(media, status)`: `Downloaded` → `MediaRequest.Local(file)`, every other state → `MediaRequest.Video(url)`.
   Chosen **once** when the screen opens; a download finishing or being cancelled while watching never restarts the video. If the downloaded file cannot be played it falls back to the url once.
   Downloading is optional; the player starts playing immediately.
@@ -293,7 +317,7 @@ Versions: `libs.versions.toml` (repo root); references `$libs.<alias>`.
 
 Common `test` source sets (run on JVM/desktop; some also on iOS simulator): `core/download` (paths, fake/unsupported downloader), domain-impl (`DefaultObtainVideoMessageUseCaseTest`, `DefaultObserveConversationSummariesUseCaseTest`; media files, download use cases, observer reconcile/progress, auto download; sync, observers,
 ordered outbox send, converter, mark-read, send use case), data (`ConversationSummaryMappersTest`; API, mediator, mappers/local repo, upload task,
-sync manager, event mappers), presentation (`VideoMessagePlayerViewModelTest`, `VideoSourceTest`, `VideoDownloadSourceOfTruthTest`, `VideoMessageUiTest`; `ConversationListMappersTest`, `ConversationListViewModelTest`, `ConversationListUiTest`; `MediaDownloadViewModelTest`, `MediaDownloadUiTest` per media component and state, ViewModels, mediator, scope holder/resolution, UI tests for
+sync manager, event mappers), presentation (`VideoMessagePlayerViewModelTest`, `VideoSourceTest`, `VideoDownloadSourceOfTruthTest`, `VideoMessageUiTest`; `ConversationListMappersTest`, `ConversationListViewModelTest`, `ConversationListUiTest`; `MediaDownloadViewModelTest`, `MediaDownloadUiTest` per media component and state, `MessageInteractionsViewModelTest`, `MessageItemViewModelsTest` (video open/outbox, voice+audio sharing the player), `MessageEventsUiTest` (gestures leave the list as events), ViewModels, mediator, scope holder/resolution, UI tests for
 messages list, image item, swipe + presence, whole feature). DAO tests: `root-database/test@jvm/test/outbox/*` and `root-database/test/test/media/MediaDownloadDaoTest.kt`. The Android `DownloadManager` and iOS `URLSession` actuals only compile in CI here and need manual verification (download, cancel, kill app mid-download then relaunch, 404, airplane mode).
 Koin tip: don't use `KoinIsolatedContext` / `koinApplication` in new presentation tests of this module: the compiler plugin then validates scoped lookups of the existing tests and fails; use `LocalMediaDownloads` (see `MediaDownloadTestSupport.kt`).
 Run e.g. `kotlin test -m chats-domain-impl -p jvm`.

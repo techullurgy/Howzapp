@@ -1,5 +1,10 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl.conversation
 
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.item.content.AudioMessageViewModel
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.item.content.VideoMessageViewModel
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.item.content.VoiceMessageViewModel
+import org.koin.core.parameter.parametersOf
+import kotlin.test.assertNotNull
 import PlayerCommand
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -44,6 +49,24 @@ class ConversationScopeResolutionTest {
             val coordinator = scope.get<ConversationAudioCoordinator>()
             assertSame(coordinator, scope.get<ConversationAudioCoordinator>())
             assertSame(scope.get<ConversationMediator>(), scope.get<ConversationMediator>())
+        } finally {
+            scope.close()
+            koin.close()
+        }
+    }
+
+    @Test
+    fun `when message item ViewModels are resolved from the conversation scope then they get its mediator and audio coordinator`() {
+        val koin = koinApplication {
+            module<ChatPresentationModule>()
+            modules(conversationScopeModule(playerFactory = { FakeMediaPlayer() }))
+        }.koin
+        val scope = koin.getOrCreateScope<ConversationScope>("conversation_test")
+
+        try {
+            assertNotNull(scope.get<VoiceMessageViewModel> { parametersOf("voice_1") })
+            assertNotNull(scope.get<AudioMessageViewModel> { parametersOf("audio_1") })
+            assertTrue(scope.get<VideoMessageViewModel> { parametersOf("video_1") }.state.value.canOpen)
         } finally {
             scope.close()
             koin.close()

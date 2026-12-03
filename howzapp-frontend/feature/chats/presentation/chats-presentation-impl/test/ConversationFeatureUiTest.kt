@@ -40,7 +40,10 @@ import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.inpu
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.input.ChatInputUiState
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.media.FakeMediaDownloads
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.media.WithMediaDownloads
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.LocalMessageEvents
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.MessageEvent
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.MessagesList
+import androidx.compose.runtime.CompositionLocalProvider
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.item.PersonMessageItem
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.item.SystemMessageItem
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.model.ListItem
@@ -97,16 +100,22 @@ class ConversationFeatureUiTest {
 
         setContent {
             AppTheme {
-                MessagesList(
-                    messages = flowOf(PagingData.empty<ListItem>())
-                        .collectAsLazyPagingItems(),
-                    pending = listOf(
-                        pending("o2", PendingSendState.WaitingForEarlier),
-                        pending("o1", PendingSendState.Failed),
-                    ),
-                    onRetryPending = { retried += it },
-                    onDeletePending = { deleted += it },
-                )
+                CompositionLocalProvider(LocalMessageEvents provides { event ->
+                    when (event) {
+                        is MessageEvent.RetryPendingClicked -> retried += event.outboxId
+                        is MessageEvent.DeletePendingClicked -> deleted += event.outboxId
+                        else -> Unit
+                    }
+                }) {
+                    MessagesList(
+                        messages = flowOf(PagingData.empty<ListItem>())
+                            .collectAsLazyPagingItems(),
+                        pending = listOf(
+                            pending("o2", PendingSendState.WaitingForEarlier),
+                            pending("o1", PendingSendState.Failed),
+                        ),
+                    )
+                }
             }
         }
 

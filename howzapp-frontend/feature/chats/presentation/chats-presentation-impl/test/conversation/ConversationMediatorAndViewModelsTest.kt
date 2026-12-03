@@ -10,9 +10,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.paging.PagingData
 import com.techullurgy.howzapp.feature.chats.domain.api.models.Conversation
 import com.techullurgy.howzapp.feature.chats.domain.api.models.content.TextMessage
-import com.techullurgy.howzapp.feature.chats.domain.api.usecases.DeleteFailedOutboxMessageUseCase
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.MarkMessagesAsReadUseCase
-import com.techullurgy.howzapp.feature.chats.domain.api.usecases.RetryFailedOutboxMessageUseCase
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.SendMessageUseCase
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.GetFirstUnreadOffsetUseCase
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.ObserveConversationOutboxMessagesUseCase
@@ -53,7 +51,10 @@ import kotlin.time.Instant
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.input.ChatInputViewModel
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.media.FakeMediaPlayer
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.ChatContentViewModel
-import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.item.content.VoiceNoteMessageViewModel
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.item.content.VoiceMessageEvent
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.item.content.VoiceMessageViewModel
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.MessageEvent
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.MessageInteractionsViewModel
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.model.MessageUiItem
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.model.OwnerMetadata
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.topbar.ChatTopBarViewModel
@@ -62,6 +63,21 @@ import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.topb
 class ConversationMediatorAndViewModelsTest {
 
     private val conversationId = "conv_1"
+
+    private fun textMessage(id: String) = MessageUiItem(
+        id = id,
+        conversationId = conversationId,
+        seqNo = 1L,
+        owner = OwnerMetadata.System,
+        content = TextMessage(id),
+        timestamp = Instant.fromEpochMilliseconds(1000L),
+        reactions = emptyList(),
+        replyTo = null,
+        forwarded = false,
+        edited = false,
+        starred = false,
+        deleted = false
+    )
 
     @BeforeTest
     fun setUp() {
@@ -120,21 +136,20 @@ class ConversationMediatorAndViewModelsTest {
             getFirstUnread,
             resolveOffset,
             observeOutbox,
-            mock<RetryFailedOutboxMessageUseCase>(),
-            mock<DeleteFailedOutboxMessageUseCase>(),
             mock<MarkMessagesAsReadUseCase>(),
             mediator,
             conversationId
         )
         val inputVm = ChatInputViewModel(mock<SendMessageUseCase>(), mediator, conversationId)
+        val interactionsVm = MessageInteractionsViewModel(mock(), mock(), mediator)
 
         val topBarJob = launch { topBarVm.state.collect {} }
         val inputJob = launch { inputVm.state.collect {} }
         runCurrent()
 
-        // Selection coordination: Content -> Mediator -> TopBar -> Mediator -> Content
-        contentVm.onMessageLongPress("msg_1")
-        contentVm.onMessageLongPress("msg_2")
+        // Selection coordination: Message events -> Mediator -> TopBar -> Mediator
+        interactionsVm.onEvent(MessageEvent.LongPressed(textMessage("msg_1")))
+        interactionsVm.onEvent(MessageEvent.LongPressed(textMessage("msg_2")))
         runCurrent()
         assertEquals(2, topBarVm.state.value.selectedCount)
         assertTrue(topBarVm.state.value.isSelectionMode)
@@ -144,7 +159,7 @@ class ConversationMediatorAndViewModelsTest {
         assertEquals(0, topBarVm.state.value.selectedCount)
         assertFalse(topBarVm.state.value.isSelectionMode)
 
-        // Reply + Jump coordination: Content -> Mediator -> Input -> Mediator -> Content
+        // Reply + Jump coordination: Message events -> Mediator -> Input -> Mediator -> Content
         val replyMsg = MessageUiItem(
             id = "msg_42",
             conversationId = conversationId,
@@ -159,7 +174,7 @@ class ConversationMediatorAndViewModelsTest {
             starred = false,
             deleted = false
         )
-        contentVm.onReplyToMessage(replyMsg)
+        interactionsVm.onEvent(MessageEvent.SwipedToReply(replyMsg))
         runCurrent()
         assertEquals(replyMsg, inputVm.state.value.replyTo)
 
@@ -178,24 +193,24 @@ class ConversationMediatorAndViewModelsTest {
     @Test
     fun `when playing second voice note then coordinator automatically stops first voice note`() = runTest {
         val audioCoordinator = ConversationAudioCoordinator(playerFactory = { FakeMediaPlayer() })
-        val voiceA = VoiceNoteMessageViewModel(audioCoordinator, "voice_1", "https://cdn.example.com/v1.m4a")
-        val voiceB = VoiceNoteMessageViewModel(audioCoordinator, "voice_2", "https://cdn.example.com/v2.m4a")
+        val voiceA = VoiceMessageViewModel(audioCoordinator, "voice_1")
+        val voiceB = VoiceMessageViewModel(audioCoordinator, "voice_2")
 
         val jobA = launch { voiceA.state.collect {} }
         val jobB = launch { voiceB.state.collect {} }
         runCurrent()
 
-        voiceA.togglePlayback()
+        voiceA.onEvent(VoiceMessageEvent.TogglePlayback("https://cdn.example.com/v1.m4a"))
         runCurrent()
         assertTrue(voiceA.state.value.isPlaying)
         assertFalse(voiceB.state.value.isPlaying)
 
-        voiceB.togglePlayback()
+        voiceB.onEvent(VoiceMessageEvent.TogglePlayback("https://cdn.example.com/v2.m4a"))
         runCurrent()
         assertFalse(voiceA.state.value.isPlaying)
         assertTrue(voiceB.state.value.isPlaying)
 
-        voiceB.togglePlayback()
+        voiceB.onEvent(VoiceMessageEvent.TogglePlayback("https://cdn.example.com/v2.m4a"))
         runCurrent()
         assertFalse(voiceB.state.value.isPlaying)
 
@@ -227,12 +242,12 @@ class ConversationMediatorAndViewModelsTest {
         }
 
         val audioCoordinator = ConversationAudioCoordinator(playerFactory = { player })
-        val voiceVm = VoiceNoteMessageViewModel(audioCoordinator, "voice_1", "https://cdn.example.com/v1.m4a")
+        val voiceVm = VoiceMessageViewModel(audioCoordinator, "voice_1")
 
-        voiceVm.togglePlayback()
-        voiceVm.togglePlayback()
-        voiceVm.togglePlayback()
-        voiceVm.seekTo(12_000L)
+        voiceVm.onEvent(VoiceMessageEvent.TogglePlayback("https://cdn.example.com/v1.m4a"))
+        voiceVm.onEvent(VoiceMessageEvent.TogglePlayback("https://cdn.example.com/v1.m4a"))
+        voiceVm.onEvent(VoiceMessageEvent.TogglePlayback("https://cdn.example.com/v1.m4a"))
+        voiceVm.onEvent(VoiceMessageEvent.SeekTo(12_000L))
         audioCoordinator.release()
 
         assertEquals(
@@ -281,11 +296,11 @@ class ConversationMediatorAndViewModelsTest {
         // Not created until first play
         assertEquals(0, createdCount)
 
-        val voiceVm = VoiceNoteMessageViewModel(audioCoordinator, "voice_1", "https://cdn.example.com/v1.m4a")
+        val voiceVm = VoiceMessageViewModel(audioCoordinator, "voice_1")
         val job = launch { voiceVm.state.collect {} }
         runCurrent()
 
-        voiceVm.togglePlayback()
+        voiceVm.onEvent(VoiceMessageEvent.TogglePlayback("https://cdn.example.com/v1.m4a"))
         runCurrent()
         assertEquals(1, createdCount)
         assertTrue(voiceVm.state.value.isPlaying)
@@ -304,7 +319,7 @@ class ConversationMediatorAndViewModelsTest {
         assertNull(audioCoordinator.activeAudioMessageId.value)
 
         // Playing again lazily creates a fresh player instance
-        voiceVm.togglePlayback()
+        voiceVm.onEvent(VoiceMessageEvent.TogglePlayback("https://cdn.example.com/v1.m4a"))
         runCurrent()
         assertEquals(2, createdCount)
         assertTrue(voiceVm.state.value.isPlaying)
@@ -324,11 +339,11 @@ class ConversationMediatorAndViewModelsTest {
     fun `when released while playing then releases player and next play creates a fresh one`() = runTest {
         val players = mutableListOf<FakeMediaPlayer>()
         val audioCoordinator = ConversationAudioCoordinator(playerFactory = { FakeMediaPlayer().also(players::add) })
-        val voiceVm = VoiceNoteMessageViewModel(audioCoordinator, "voice_1", "https://cdn.example.com/v1.m4a")
+        val voiceVm = VoiceMessageViewModel(audioCoordinator, "voice_1")
         val job = launch { voiceVm.state.collect {} }
         runCurrent()
 
-        voiceVm.togglePlayback()
+        voiceVm.onEvent(VoiceMessageEvent.TogglePlayback("https://cdn.example.com/v1.m4a"))
         runCurrent()
         assertTrue(voiceVm.state.value.isPlaying)
 
@@ -340,7 +355,7 @@ class ConversationMediatorAndViewModelsTest {
         assertNull(audioCoordinator.activeAudioMessageId.value)
 
         // Still usable afterwards (e.g. ViewModels retained across a configuration change)
-        voiceVm.togglePlayback()
+        voiceVm.onEvent(VoiceMessageEvent.TogglePlayback("https://cdn.example.com/v1.m4a"))
         runCurrent()
         assertEquals(2, players.size)
         assertTrue(voiceVm.state.value.isPlaying)
@@ -353,13 +368,13 @@ class ConversationMediatorAndViewModelsTest {
     fun `when pausing or seeking a voice note that is not active then coordinator ignores it`() = runTest {
         val player = FakeMediaPlayer()
         val audioCoordinator = ConversationAudioCoordinator(playerFactory = { player })
-        val active = VoiceNoteMessageViewModel(audioCoordinator, "voice_1", "https://cdn.example.com/v1.m4a")
-        val other = VoiceNoteMessageViewModel(audioCoordinator, "voice_2", "https://cdn.example.com/v2.m4a")
+        val active = VoiceMessageViewModel(audioCoordinator, "voice_1")
+        val other = VoiceMessageViewModel(audioCoordinator, "voice_2")
 
-        active.play()
-        other.pause()
-        other.seekTo(5_000L)
-        active.play() // already playing: no-op
+        active.onEvent(VoiceMessageEvent.Play("https://cdn.example.com/v1.m4a"))
+        other.onEvent(VoiceMessageEvent.Pause)
+        other.onEvent(VoiceMessageEvent.SeekTo(5_000L))
+        active.onEvent(VoiceMessageEvent.Play("https://cdn.example.com/v1.m4a")) // already playing: no-op
 
         assertEquals(
             listOf<PlayerCommand>(
@@ -383,9 +398,9 @@ class ConversationMediatorAndViewModelsTest {
         val audioCoordinator = ConversationAudioCoordinator(playerFactory = { player })
 
         val store = androidx.lifecycle.ViewModelStore()
-        val first = VoiceNoteMessageViewModel(audioCoordinator, "voice_1", "https://cdn.example.com/v1.m4a")
+        val first = VoiceMessageViewModel(audioCoordinator, "voice_1")
         store.put("voice_1", first)
-        first.play()
+        first.onEvent(VoiceMessageEvent.Play("https://cdn.example.com/v1.m4a"))
         runCurrent()
 
         // Item scrolls out of composition: its ViewModel is cleared.
@@ -395,12 +410,12 @@ class ConversationMediatorAndViewModelsTest {
         assertEquals(0, player.dispatched.count { it == PlayerCommand.Release })
 
         // Item comes back: a fresh ViewModel reflects the ongoing playback.
-        val second = VoiceNoteMessageViewModel(audioCoordinator, "voice_1", "https://cdn.example.com/v1.m4a")
+        val second = VoiceMessageViewModel(audioCoordinator, "voice_1")
         val job = launch { second.state.collect {} }
         runCurrent()
         assertTrue(second.state.value.isPlaying)
 
-        second.pause()
+        second.onEvent(VoiceMessageEvent.Pause)
         runCurrent()
         assertFalse(second.state.value.isPlaying)
         assertEquals(PlayerCommand.Pause, player.dispatched.last())

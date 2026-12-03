@@ -19,9 +19,7 @@ import com.techullurgy.howzapp.feature.chats.domain.api.models.ConversationMessa
 import com.techullurgy.howzapp.feature.chats.domain.api.models.ConversationMessageId
 import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageDeliveryStatus
 import com.techullurgy.howzapp.feature.chats.domain.api.models.content.TextMessage
-import com.techullurgy.howzapp.feature.chats.domain.api.usecases.DeleteFailedOutboxMessageUseCase
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.MarkMessagesAsReadUseCase
-import com.techullurgy.howzapp.feature.chats.domain.api.usecases.RetryFailedOutboxMessageUseCase
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.SendMessageUseCase
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.GetFirstUnreadOffsetUseCase
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.ObserveConversationOutboxMessagesUseCase
@@ -189,8 +187,6 @@ class MessagesListTest {
             observeConversationOutboxMessagesUseCase = mock<ObserveConversationOutboxMessagesUseCase> {
                 every { invoke(any()) } returns flowOf(emptyList())
             },
-            retryFailedOutboxMessageUseCase = mock<RetryFailedOutboxMessageUseCase>(),
-            deleteFailedOutboxMessageUseCase = mock<DeleteFailedOutboxMessageUseCase>(),
             markMessagesAsReadUseCase = mock<MarkMessagesAsReadUseCase>(),
             mediator = ConversationMediator(),
             conversationId = conversationId

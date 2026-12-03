@@ -9,7 +9,6 @@ import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageUploadStat
 import com.techullurgy.howzapp.feature.chats.domain.api.models.OutboxMessage
 import com.techullurgy.howzapp.feature.chats.domain.api.models.OutboxMessageContent
 import com.techullurgy.howzapp.feature.chats.domain.api.models.content.TextMessage
-import com.techullurgy.howzapp.feature.chats.domain.api.usecases.DeleteFailedOutboxMessageUseCase
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.GetFirstUnreadOffsetUseCase
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.MarkMessagesAsReadUseCase
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.ObserveConversationOutboxMessagesUseCase
@@ -17,7 +16,6 @@ import com.techullurgy.howzapp.feature.chats.domain.api.usecases.ObserveConversa
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.ObserveForPagedMessagesUseCase
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.ObserveUnreadMessagesCountUseCase
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.ResolveMessageOffsetUseCase
-import com.techullurgy.howzapp.feature.chats.domain.api.usecases.RetryFailedOutboxMessageUseCase
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.SendMessageUseCase
 import com.techullurgy.howzapp.feature.users.domain.api.models.UserOnlineStatus
 import com.techullurgy.howzapp.feature.users.domain.api.usecases.ObserveUserPresenceUseCase
@@ -252,8 +250,6 @@ class ConversationFeatureViewModelsTest {
             observeConversationOutboxMessagesUseCase = mock<ObserveConversationOutboxMessagesUseCase> {
                 every { invoke(conversationId) } returns flowOf(emptyList())
             },
-            retryFailedOutboxMessageUseCase = mock<RetryFailedOutboxMessageUseCase>(),
-            deleteFailedOutboxMessageUseCase = mock<DeleteFailedOutboxMessageUseCase>(),
             markMessagesAsReadUseCase = markRead,
             mediator = ConversationMediator(),
             conversationId = conversationId

@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreProvider
@@ -18,7 +21,6 @@ import org.koin.core.annotation.KoinDelicateAPI
 import org.koin.core.annotation.KoinExperimentalAPI
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.input.ConversationInputBar
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.ConversationMessages
-import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.videoplayer.LocalVideoMessageOpener
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.topbar.ConversationTopBar
 
 @Factory
@@ -51,10 +53,19 @@ private fun ConversationScreen(
         ConversationScopeHolder(koin, conversationId)
     }
 
+    // Components ask to leave the conversation through the mediator; the screen does the navigating.
+    val currentOnOpenVideo by rememberUpdatedState(onOpenVideo)
+    LaunchedEffect(scopeHolder) {
+        scopeHolder.scope.get<ConversationMediator>().navigationRequests.collect { request ->
+            when (request) {
+                is ConversationNavigationRequest.OpenVideo -> currentOnOpenVideo(request.messageId)
+            }
+        }
+    }
+
     UnboundKoinScope(scope = scopeHolder.scope) {
         CompositionLocalProvider(
             LocalConversationViewModelStoreProvider provides storeProvider,
-            LocalVideoMessageOpener provides onOpenVideo
         ) {
             AppScaffold(
                 topBar = { ConversationTopBar(conversationId) },

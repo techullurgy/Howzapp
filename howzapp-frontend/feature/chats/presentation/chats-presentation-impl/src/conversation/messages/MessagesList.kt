@@ -36,7 +36,6 @@ import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.mess
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.separator.DateSeparatorItem
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.separator.UnreadMessagesSeparatorItem
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.model.ListItem
-import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.model.MessageUiItem
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.model.OwnerMetadata
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.model.PendingMessageUiItem
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.model.PendingSendState
@@ -45,8 +44,9 @@ import com.techullurgy.howzapp.feature.chats.presentation.impl.preview.WithPrevi
 import kotlinx.coroutines.flow.flowOf
 
 /**
- * Sent messages (paged, newest first) with unsent ones below them. Long-press selects a message;
- * while any is selected, a tap toggles selection instead.
+ * Sent messages (paged, newest first) with unsent ones below them. Whole-message gestures (tap,
+ * long-press, swipe to reply) and the unsent messages' retry/delete are sent as [MessageEvent]s to
+ * [LocalMessageEvents]; what they do (e.g. long-press selects) is decided by its handler.
  */
 @OptIn(ExperimentalFlexBoxApi::class)
 @Composable
@@ -55,17 +55,13 @@ internal fun MessagesList(
     modifier: Modifier = Modifier,
     pending: List<PendingMessageUiItem> = emptyList(),
     selectedIds: Set<String> = emptySet(),
-    onToggleSelection: (MessageUiItem) -> Unit = {},
-    onRetryPending: (outboxId: String) -> Unit = {},
-    onDeletePending: (outboxId: String) -> Unit = {},
     onIncomingMessagesSeen: (upToSeqNo: Long) -> Unit = {},
-    onJumpToMessage: (messageId: String) -> Unit = {},
-    onReplyToMessage: (MessageUiItem) -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
 ) {
     ReportSeenIncomingMessages(listState, messages, pendingCount = pending.size, onIncomingMessagesSeen)
 
     val selectionMode = selectedIds.isNotEmpty()
+    val onEvent = LocalMessageEvents.current
 
     LazyColumn(
         state = listState,
@@ -87,8 +83,8 @@ internal fun MessagesList(
                 )
                 PendingStatusRow(
                     item = item,
-                    onRetry = { onRetryPending(item.outboxId) },
-                    onDelete = { onDeletePending(item.outboxId) },
+                    onRetry = { onEvent(MessageEvent.RetryPendingClicked(item.outboxId)) },
+                    onDelete = { onEvent(MessageEvent.DeletePendingClicked(item.outboxId)) },
                     modifier = Modifier.align(Alignment.End)
                 )
             }
@@ -114,18 +110,17 @@ internal fun MessagesList(
                         val message = current.message
                         when(val owner = message.owner) {
                             is OwnerMetadata.Person -> SelectableMessage(
-                                message = message,
                                 selected = message.id in selectedIds,
-                                selectionMode = selectionMode,
-                                onToggleSelection = onToggleSelection
+                                onTap = { onEvent(MessageEvent.Tapped(message)) },
+                                onLongPress = { onEvent(MessageEvent.LongPressed(message)) }
                             ) {
                                 // Swipe is off while selecting: taps toggle selection then.
                                 SwipeToReply(
-                                    onReply = { onReplyToMessage(message) },
+                                    onReply = { onEvent(MessageEvent.SwipedToReply(message)) },
                                     enabled = !selectionMode
                                 ) {
                                     Column(Modifier.fillMaxWidth()) {
-                                        PersonMessageRow(message, owner, anchorDirection, onJumpToMessage)
+                                        PersonMessageRow(message, owner, anchorDirection)
                                     }
                                 }
                             }

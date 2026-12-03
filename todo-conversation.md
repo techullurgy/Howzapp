@@ -62,7 +62,9 @@ The client follows the `howzapp-common` DTOs; the backend still has its own shap
 - [ ] Cancelling an in-flight upload ends up `FAILED` instead of `CANCELLED` (converter overwrites it), and
       there is no cancel action in the UI yet.
 - [ ] Deleting/retrying is limited to FAILED/CANCELLED entries; there is no "delete for me" for pending ones.
-- [ ] Video/GIF tap does nothing (no player/viewer); document tap does not open the file.
+- [ ] GIF/image tap does nothing (no viewer); document tap does not open the file. New per-type behaviour (open image viewer,
+      vote in a poll, open a location, call back, double-tap to like) follows the message-event pattern in
+      `feature-conversation.md` ("Message events"): whole-message gesture → `MessageEvent`; content action → the type's own ViewModel.
 - [ ] Image-message pending items show local files; check Coil loads `content://` URIs on each platform.
 
 ## 3b. Video message player — minimize / move (Nav3's job)

@@ -30,7 +30,6 @@ internal fun ColumnScope.PersonMessageRow(
     message: MessageUiItem,
     owner: OwnerMetadata.Person,
     anchorDirection: AnchorDirection?,
-    onJumpToMessage: (String) -> Unit,
 ) {
     val alignModifier = Modifier.align(
         when (owner) {
@@ -47,10 +46,10 @@ internal fun ColumnScope.PersonMessageRow(
                 AnchorDirection.LEFT -> {
                     ProfileMarkerItem(profile = owner, modifier = Modifier.size(40.dp))
                     Spacer(Modifier.width(6.dp))
-                    PersonMessageItem(message = message, anchorDirection = direction, onReplyQuoteClick = onJumpToMessage)
+                    PersonMessageItem(message = message, anchorDirection = direction)
                 }
                 AnchorDirection.RIGHT -> {
-                    PersonMessageItem(message = message, anchorDirection = direction, onReplyQuoteClick = onJumpToMessage)
+                    PersonMessageItem(message = message, anchorDirection = direction)
                     Spacer(Modifier.width(6.dp))
                     ProfileMarkerItem(profile = owner, modifier = Modifier.size(40.dp))
                 }
@@ -59,7 +58,6 @@ internal fun ColumnScope.PersonMessageRow(
     } ?: PersonMessageItem(
         message = message,
         anchorDirection = null,
-        onReplyQuoteClick = onJumpToMessage,
         modifier = Modifier
             .then(alignModifier)
             .padding(horizontal = 40.dp)
@@ -85,8 +83,7 @@ private fun PersonMessageRowPreview(@PreviewParameter(PersonMessageRowPreviewPro
             PersonMessageRow(
                 message = ChatPreview.message(TextMessage(ChatPreview.shortText), state.owner),
                 owner = state.owner,
-                anchorDirection = state.anchorDirection,
-                onJumpToMessage = {}
+                anchorDirection = state.anchorDirection
             )
         }
     }

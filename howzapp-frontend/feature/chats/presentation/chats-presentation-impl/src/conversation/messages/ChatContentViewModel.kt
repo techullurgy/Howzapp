@@ -6,20 +6,17 @@ import androidx.paging.cachedIn
 import androidx.paging.insertSeparators
 import androidx.paging.map
 import com.techullurgy.howzapp.feature.chats.domain.api.models.ConversationMessage
-import com.techullurgy.howzapp.feature.chats.domain.api.usecases.DeleteFailedOutboxMessageUseCase
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.GetFirstUnreadOffsetUseCase
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.MarkMessagesAsReadUseCase
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.ObserveConversationOutboxMessagesUseCase
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.ObserveForPagedMessagesUseCase
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.ObserveUnreadMessagesCountUseCase
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.ResolveMessageOffsetUseCase
-import com.techullurgy.howzapp.feature.chats.domain.api.usecases.RetryFailedOutboxMessageUseCase
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.ConversationMediator
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.ConversationScope
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.common.instantFormatToString
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.common.toLocalDateTime
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.model.ListItem
-import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.model.MessageUiItem
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.model.OwnerMetadata
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.model.PendingMessageUiItem
 import com.techullurgy.howzapp.feature.users.domain.api.usecases.ObtainUserFromUserIdUseCase
@@ -40,6 +37,11 @@ import org.koin.core.annotation.KoinViewModel
 import org.koin.core.annotation.Provided
 import org.koin.core.annotation.Scope
 
+/**
+ * The message list's data: paged messages with separators, the unsent messages, where the list is
+ * anchored (first unread, or a message jumped to via the mediator) and read reporting. Message
+ * events are handled by [MessageInteractionsViewModel] and the items' own ViewModels.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 @Scope(ConversationScope::class)
 @KoinViewModel
@@ -50,16 +52,12 @@ internal class ChatContentViewModel(
     @Provided private val getFirstUnreadOffsetUseCase: GetFirstUnreadOffsetUseCase,
     @Provided private val resolveMessageOffsetUseCase: ResolveMessageOffsetUseCase,
     @Provided observeConversationOutboxMessagesUseCase: ObserveConversationOutboxMessagesUseCase,
-    @Provided private val retryFailedOutboxMessageUseCase: RetryFailedOutboxMessageUseCase,
-    @Provided private val deleteFailedOutboxMessageUseCase: DeleteFailedOutboxMessageUseCase,
     @Provided private val markMessagesAsReadUseCase: MarkMessagesAsReadUseCase,
     private val mediator: ConversationMediator,
     @InjectedParam private val conversationId: String,
 ) : ViewModel() {
 
     private val anchorOffsetFlow = MutableStateFlow<Int?>(null)
-
-    val selectedMessageIds = mediator.selectedMessageIds
 
     /** Unsent messages, newest first, shown below the sent ones. */
     val pendingMessages: StateFlow<List<PendingMessageUiItem>> =
@@ -169,26 +167,6 @@ internal class ChatContentViewModel(
                 anchorOffsetFlow.value = offset
             }
         }
-    }
-
-    fun onMessageLongPress(messageId: String) {
-        mediator.toggleMessageSelection(messageId)
-    }
-
-    fun onToggleSelection(message: MessageUiItem) {
-        mediator.toggleMessageSelection(message)
-    }
-
-    fun onReplyToMessage(message: MessageUiItem) {
-        mediator.selectReplyTarget(message)
-    }
-
-    fun onRetryPending(outboxId: String) {
-        viewModelScope.launch { retryFailedOutboxMessageUseCase(outboxId) }
-    }
-
-    fun onDeletePending(outboxId: String) {
-        viewModelScope.launch { deleteFailedOutboxMessageUseCase(outboxId) }
     }
 
     /** The newest incoming message on screen; everything up to it counts as read. */
