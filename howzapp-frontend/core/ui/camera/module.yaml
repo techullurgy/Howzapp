@@ -1,7 +1,6 @@
 product:
   type: kmp/lib
   platforms: [android, iosArm64, iosSimulatorArm64, jvm]
-
 dependencies:
   - $compose.runtime
   - $compose.foundation
@@ -10,7 +9,6 @@ dependencies:
   - $libs.appstate.transform
   - $libs.appstate.statestore
   - $libs.androidx.lifecycle.runtime.compose
-
 dependencies@android:
   - $compose.uiTooling
   - $libs.camerax.core
@@ -18,15 +16,12 @@ dependencies@android:
   - $libs.camerax.lifecycle
   - $libs.camerax.video
   - $libs.camerax.compose
-
 test-dependencies:
   - $libs.kotlinx.coroutines.test
-
 settings:
   compose: enabled
   android:
     namespace: com.techullurgy.howzapp.core.ui.camera
-
 apply:
   - //ktc-templates/base.module-template.yaml
   - //ktc-templates/mokkery.module-template.yaml

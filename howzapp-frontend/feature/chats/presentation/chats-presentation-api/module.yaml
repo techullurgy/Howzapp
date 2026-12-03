@@ -1,18 +1,15 @@
 product:
   type: kmp/lib
-  platforms: [ android, iosArm64, iosSimulatorArm64, jvm ]
-
+  platforms: [android, iosArm64, iosSimulatorArm64, jvm]
 apply:
   - //ktc-templates/base.module-template.yaml
   - //ktc-templates/common.module-template.yaml
   - //ktc-templates/cmp.module-template.yaml
-
 settings:
   android:
     namespace: com.techullurgy.howzapp.feature.chats.presentation.api
   kotlin:
     serialization: enabled
-
 dependencies:
   - $kotlin.serialization.json
   - ../../../../core/core-navigation: exported

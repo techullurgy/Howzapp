@@ -42,6 +42,14 @@ external dependencies, tests). Existing: `feature-conversation.md`, `feature-sta
 - Shared sample data lives in a `preview/` package of the feature's presentation module (`ChatPreview`, `StatusPreview`).
 - Make screens previewable by separating a stateless `...Content` composable from the ViewModel-bound one (see `StatusItemContent`).
 - When you add or change a component, add/update its preview states in the same change.
+- **Screen-level previews** (the exception to "same file"): every screen has one in the presentation module's `screenpreviews/`
+  package, `XxxScreenPreview.kt`, drawing the screen's stateless `XxxScreenContent` (whole screen incl. scaffold/bars; parts that
+  own ViewModels or platform wrappers come in as slots, e.g. `ConversationScreenContent`, `StatusCreatorScreenContent`). List
+  **every state the screen can be in** in an `internal class XxxScreenStates : ScreenPreviewParameterProvider<T>()`
+  (`core/presentation/preview`) as `"Readable name" shows state`; it generates a light and a dark preview per state and names
+  each through `getDisplayName` ("Loading", "Loading · Dark"). Draw with `ScreenPreview(case)` (phone-sized, no padding) in an
+  `internal fun XxxScreenPreviewBody(case)` called by the private `@Preview`; `screenpreviews/ScreenPreviewsRenderTest` renders
+  every case on JVM (in inspection mode), so add each new screen there. When a screen gains a state, add a case.
 
 
 ## Kotlin style

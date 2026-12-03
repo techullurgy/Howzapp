@@ -1,6 +1,5 @@
 product:
   type: kmp/lib
-  platforms: [android]
-
+  platforms: [android, iosArm64, iosSimulatorArm64, jvm]
 apply:
   - //base.module-template.yaml

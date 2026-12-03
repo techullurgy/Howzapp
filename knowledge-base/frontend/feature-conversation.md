@@ -37,9 +37,9 @@ One folder (= one package) per screen/area; inside it the screen wiring, ViewMod
 
 | Package (under `...chats.presentation.impl`) | Contents |
 |---|---|
-| `conversationlist` | `ConversationListScreenImpl`, `ConversationListViewModel`, `ConversationListMappers`, `ConversationListItemUi` (UI models) |
+| `conversationlist` | `ConversationListScreenImpl`, stateless `ConversationListScreenContent` (scaffold + list), `ConversationListViewModel`, `ConversationListMappers`, `ConversationListItemUi` (UI models) |
 | `conversationlist.components` | `ConversationListContent`, `ConversationListItem`, `ConversationAvatar`, `UnreadCountBadge` |
-| `conversation` | screen + scope: `ConversationScreenImpl`, `ConversationScopeHolder`, `ConversationViewModelStore`, `ConversationMediator`, `ConversationAudioCoordinator` |
+| `conversation` | screen + scope: `ConversationScreenImpl`, stateless `ConversationScreenContent` (scaffold with top bar / messages / composer slots), `ConversationScopeHolder`, `ConversationViewModelStore`, `ConversationMediator`, `ConversationAudioCoordinator` |
 | `conversation.messages` | message list: `ConversationMessages` (ViewModel-bound) + stateless `MessagesList`, `MessageGrouping` (bubble anchor, lazy content types), `ChatContentViewModel`, `MessageEvent` + `LocalMessageEvents` + `MessageInteractionsViewModel` (whole-message events), `ConversationUiMappers`, `SelectableMessage`, `SwipeToReply`, pending rows, `ReportSeenIncomingMessages` |
 | `conversation.messages.item` | `MessageItemViewModel` contract + `rememberMessageItemViewModel`; the bubble chrome: `MessageContainer`, `PersonMessageItem`, `PersonMessageRow` (side + avatar), `ReplyQuote`, status icon, system banner/message, profile marker |
 | `conversation.messages.item.content` | one file per message type (`TextMessageUiItem`, `ImageMessageUiItem`, …) and their parts (`ImageTile`, `WavePattern`); for types with behaviour also `XxxMessageViewModel` + binding `XxxMessageItem` (voice, audio, video; `PlayableAudioItemViewModel` shared by voice/audio) |
@@ -51,6 +51,7 @@ One folder (= one package) per screen/area; inside it the screen wiring, ViewMod
 | `conversation.common` | helpers used across areas: `MessagePreviewText` (`previewText`, `senderName`, call/system labels), `OwnerMetadataColors` (`tint`, `muted`), `DurationFormat` (`formatDuration`), `TimeFormat` (`instantFormatToString`, `formatLastSeen`, `toLocalDateTime`) |
 | `conversation.model` | UI models: `ConversationUiItem`, `ListItem`, `MessageUiItem`, `OwnerMetadata`, … |
 | `di`, `preview` | Koin modules (`@ComponentScan` covers all sub-packages), preview fixtures (`ChatPreview`) |
+| `screenpreviews` | screen-level previews: `ConversationListScreenPreview`, `ConversationScreenPreview`, `VideoMessagePlayerScreenPreview` (see §6) |
 
 Put a new file in the package of the area it belongs to; a new area gets a new package.
 
@@ -355,3 +356,12 @@ send states, selection, light/dark, empty/long content…). Shared pieces:
 - Not previewed because they only wire ViewModels: `ConversationInputBar`, `ConversationTopBar`, `ConversationMessages`, `ConversationScreen`;
   `ReportSeenIncomingMessages` has no UI. `VoiceRecorderRow` needs the platform recorder (works on device/emulator previews).
 - Convention: when you add or change a component, add/update its preview states in the same file.
+- **Screen previews** (`screenpreviews/`, convention in `CLAUDE.md`): whole screens in every state, light and dark, named via
+  `ScreenPreviewParameterProvider` (`core/presentation/preview`):
+  - `ConversationListScreenPreview` → `ConversationListScreenContent`: loading, no conversations, conversations, all read, media/long previews.
+  - `ConversationScreenPreview` → `ConversationScreenContent` with `ChatTopAppBar`/`SelectionTopBar`, `MessagesList`, `ChatInputBar`:
+    loading, new conversation, chat (online), unread + last seen, group media not downloaded / downloading / downloaded / failed,
+    selecting one / several, messages waiting to send (failed, waiting, uploading, sending), typing, replying, sending, could not send.
+  - `VideoMessagePlayerScreenPreview` → `VideoMessagePlayerContent`: loading, not found, opening, buffering, streaming, paused, muted,
+    streaming while downloading, download failed, playing from device, ended, no caption, network error, not supported.
+  - `test/screenpreviews/ScreenPreviewsRenderTest` renders every case (sets `Dispatchers.Main` for `LazyPagingItems`).

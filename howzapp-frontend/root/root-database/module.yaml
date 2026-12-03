@@ -1,12 +1,10 @@
 product:
   type: kmp/lib
-  platforms: [ android, iosArm64, iosSimulatorArm64, jvm ]
-
+  platforms: [android, iosArm64, iosSimulatorArm64, jvm]
 apply:
   - //ktc-templates/base.module-template.yaml
   - //ktc-templates/common.module-template.yaml
   - //ktc-templates/koin.module-template.yaml
-
 settings:
   android:
     namespace: com.techullurgy.howzapp.root.database
@@ -17,7 +15,6 @@ settings:
         - $libs.androidx.room3.compiler
       processorOptions:
         room.schemaLocation: ./schemas
-
 dependencies:
   - $kotlin.serialization.json
   - ../../core/core-database
@@ -27,10 +24,8 @@ dependencies:
   - $libs.androidx.room3.runtime
   - $libs.androidx.sqlite.bundled
   - $libs.kotlinx.coroutines.core
-
 test-dependencies:
   - $libs.kotlinx.coroutines.test
-
 test-dependencies@android:
   - $libs.junit
   - $libs.robolectric

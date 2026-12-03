@@ -1,21 +1,17 @@
 product:
   type: kmp/lib
   platforms: [android, iosArm64, iosSimulatorArm64, jvm]
-
 dependencies:
   - $compose.runtime
   - $compose.ui
   - $libs.appstate.transform
   - $libs.appstate.statestore
   - $libs.androidx.lifecycle.runtime.compose
-
 test-dependencies:
   - $libs.kotlinx.coroutines.test
-
 settings:
   compose: enabled
   android:
     namespace: com.techullurgy.howzapp.core.ui.voicerecorder
-
 apply:
   - //ktc-templates/base.module-template.yaml

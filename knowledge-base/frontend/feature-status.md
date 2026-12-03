@@ -51,21 +51,22 @@ Also touched outside the feature: `UserDao.findOwner`, `ObtainOwnerUserUseCase` 
 
 | Package (under `...status.presentation.impl`) | Contents |
 |---|---|
-| `entrylist` | status list: `StatusEntryListScreenImpl`, `StatusEntryListViewModel`, `StatusEntryListMappers`, `StatusEntryUiModels` |
+| `entrylist` | status list: `StatusEntryListScreenImpl`, stateless `StatusEntryListScreenContent` (scaffold + create buttons + list), `StatusEntryListViewModel`, `StatusEntryListMappers`, `StatusEntryUiModels` |
 | `entrylist.components` | `StatusEntryListContent`, `MyStatusRow`, `StatusEntryRow`, `StatusRingAvatar`, `StatusSectionHeader` |
 | `viewer` | viewer screen + page ViewModels: `StatusViewerScreenImpl` (ViewModel-bound), stateless `StatusViewerContent` (+ pager), `StatusFeedViewModel`, `UserStatusViewModel`, `StatusViewModelStore`, `StatusUiModels` |
 | `viewer.page` | `UserStatusPage`, `UserStatusPageContent` |
 | `viewer.item` | one status: `StatusItemScreen`, `StatusItemContent`, `StatusItemViewModel`, gesture layer, header, progress bars, caption |
 | `viewer.content` | text / image / video content views |
 | `viewer.viewers` | viewers button, sheet and rows |
-| `creator` | status creator: `IStatusCreatorScreenImpl` + `StatusCreatorScreen` (step switch), `StatusCreatorViewModel`, `StatusCreatorUiModels` (`CaptureMode`, `CreatorStep`, `StatusTextBackgrounds`) |
-| `creator.camera` | `StatusCameraCapture` (owns the camera + gallery pickers + permissions), stateless `StatusCameraControls`, `StatusShutterButton` |
+| `creator` | status creator: `IStatusCreatorScreenImpl` + `StatusCreatorScreen` (ViewModel + platform slots), stateless `StatusCreatorScreenContent` (step switch), `StatusCreatorViewModel`, `StatusCreatorUiModels` (`CaptureMode`, `CreatorStep`, `StatusTextBackgrounds`) |
+| `creator.camera` | `StatusCameraCapture` (owns the camera + gallery pickers + permissions), stateless `StatusCameraControls`, `StatusShutterButton`, `StatusCameraUnavailable` |
 | `creator.text` | `StatusTextComposer` |
 | `creator.audio` | `StatusAudioCapture` (owns the recorder, 30 s timeout), stateless `StatusAudioRecorderContent` (+ `VoiceStatusBackground`) |
 | `creator.review` | `StatusImageReview`, `StatusVideoReview` (owns frame extractor + trimmer) / stateless `StatusVideoReviewContent`, `StatusVideoPreview` (owns the preview player), `StatusAudioReview` (owns its player) / stateless `StatusAudioReviewContent` |
 | `creator.components` | `CreatorModeTabs`, `CaptionBar`, `CreatorIconButton`, `CreatorMessage` |
 | `common` | `StatusAvatar`, `StatusTimeFormat`, `ClockFormat` (`formatClock`) (shared by the screens) |
 | `di`, `preview` | Koin modules, preview fixtures (`StatusPreview`, `CreatorPreview`) |
+| `screenpreviews` | screen-level previews: `StatusEntryListScreenPreview`, `StatusViewerScreenPreview`, `StatusCreatorScreenPreview` (see §8) |
 
 - **Status list** (`IStatusEntryListScreen(onOpenStatus)` → `IStatusEntryListScreenImpl`, route `StatusRoute.StatusEntryListRoute`,
   tap → `StatusViewerRoute(userId)`): `StatusEntryListScreen` (wires `StatusEntryListViewModel`) → stateless `StatusEntryListContent`:
@@ -221,4 +222,14 @@ component, shared sample data in `preview/StatusPreviewFixtures.kt` (`StatusPrev
   `StatusImageReview`, `StatusVideoReviewContent` (frames from `CreatorPreview`), `StatusAudioReviewContent`, `CreatorModeTabs`,
   `CaptionBar`, `CreatorIconButton`, `CreatorMessage`; the list's `CreateStatusButtons`; the viewer's `StatusAudioContent`.
 - Not previewed: `StatusGestureLayer` (no visuals), `StatusItemScreen` / `UserStatusPage` / `UserStatusPageContent` (ViewModel-bound).
+- **Screen previews** (`screenpreviews/`, convention in `CLAUDE.md`): whole screens in every state, light and dark, named via
+  `ScreenPreviewParameterProvider` (`core/presentation/preview`):
+  - `StatusEntryListScreenPreview` → `StatusEntryListScreenContent`: loading, no updates, recent + viewed, own + contacts, only viewed,
+    only own, posting photo / text / voice over own status, video failed.
+  - `StatusViewerScreenPreview` → `StatusViewerContent` (loading, empty) and `StatusItemContent` full-screen (text, long text, photo,
+    photo with caption, video, video with caption, voice, paused, own with/without viewers, viewers sheet open).
+  - `StatusCreatorScreenPreview` → `StatusCreatorScreenContent` with stateless slot contents: camera ready / flash / recording /
+    one lens / denied / no camera, text empty / typed / long / posting, voice ready / recording / near limit, photo review
+    (+ posting), video review whole / loading / trimming / unreadable, voice review / playing / no player / posting, still-posting message.
+  - `test/screenpreviews/ScreenPreviewsRenderTest` renders every case.
   Also not previewed (they own platform wrappers): `StatusCreatorScreen`, `StatusCameraCapture`, `StatusAudioCapture`, `StatusVideoReview`, `StatusVideoPreview`, `StatusAudioReview`.

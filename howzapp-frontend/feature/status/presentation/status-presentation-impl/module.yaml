@@ -1,7 +1,6 @@
 product:
   type: kmp/lib
-  platforms: [ android, iosArm64, iosSimulatorArm64, jvm ]
-
+  platforms: [android, iosArm64, iosSimulatorArm64, jvm]
 apply:
   - //ktc-templates/base.module-template.yaml
   - //ktc-templates/common.module-template.yaml
@@ -9,11 +8,9 @@ apply:
   - //ktc-templates/koin.module-template.yaml
   - //ktc-templates/mokkery.module-template.yaml
   - //ktc-templates/compose-uitest.module-template.yaml
-
 settings:
   android:
     namespace: com.techullurgy.howzapp.feature.status.presentation.impl
-
 dependencies:
   - ../../../../core/presentation
   - ../../../../core/ui/media
@@ -31,6 +28,5 @@ dependencies:
   - $libs.koin.compose
   - $libs.koin.compose.viewmodel
   - $libs.koin.compose.navigation3
-
 test-dependencies:
   - $libs.kotlinx.coroutines.test

@@ -11,23 +11,19 @@ dependencies:
   - $libs.androidx.lifecycle.runtime.compose
   - $libs.appstate.transform
   - $libs.appstate.statestore
-
 dependencies@android:
   - $compose.uiTooling
   - $libs.androidx.startup.runtime
   - $libs.media3.exoplayer
   - $libs.media3.exoplayer.hls
   - $libs.media3.ui.compose
-
 test-dependencies:
   - $libs.turbine
   - $libs.appstate.transform.testing
-
 settings:
   compose: enabled
   android:
     namespace: com.techullurgy.howzapp.core.ui.media
-
 apply:
   - //ktc-templates/base.module-template.yaml
   - //ktc-templates/mokkery.module-template.yaml

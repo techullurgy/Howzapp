@@ -1,19 +1,14 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl.conversation
 
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.techullurgy.howzapp.core.presentation.components.AppScaffold
-import com.techullurgy.howzapp.core.presentation.theme.AppThemeProvider
 import com.techullurgy.howzapp.feature.chats.presentation.api.screens.IConversationScreen
 import org.koin.compose.getKoin
 import org.koin.compose.scope.UnboundKoinScope
@@ -72,17 +67,11 @@ private fun ConversationScreen(
             LocalConversationViewModelStoreProvider provides storeProvider,
             LocalConversationSaveableStateHolder provides componentStates,
         ) {
-            AppScaffold(
+            ConversationScreenContent(
                 topBar = { ConversationTopBar(conversationId) },
-                bottomBar = { ConversationInputBar(conversationId) },
-                containerColor = AppThemeProvider.colors.backgroundColor,
-                modifier = Modifier.fillMaxSize()
-            ) {
-                ConversationMessages(
-                    conversationId = conversationId,
-                    modifier = Modifier.padding(it)
-                )
-            }
+                inputBar = { ConversationInputBar(conversationId) },
+                messages = { modifier -> ConversationMessages(conversationId = conversationId, modifier = modifier) },
+            )
         }
     }
 }

@@ -84,12 +84,8 @@ internal fun StatusCameraCapture(
                 onError = { currentOnError(it) },
             )
             cameraPermission == null || cameraPermission == PermissionStatus.Granted -> Unit // asking
-            else -> CameraUnavailable(
-                text = if (cameraPermission == PermissionStatus.NotSupported) {
-                    "The camera is not available here.\nPick a photo or video instead."
-                } else {
-                    "Allow camera access to take photos and videos.\nTap to try again."
-                },
+            else -> StatusCameraUnavailable(
+                text = if (cameraPermission == PermissionStatus.NotSupported) CameraUnavailableTexts.NO_CAMERA else CameraUnavailableTexts.DENIED,
                 onRetry = { if (cameraPermission != PermissionStatus.NotSupported) cameraRequest.launch() },
                 onPickImage = pickImage::launch,
                 onPickVideo = pickVideo::launch,
@@ -160,42 +156,11 @@ private fun CameraWithControls(
                 onPickVideo = onPickVideo,
             )
         } else {
-            CameraUnavailable(
-                text = "The camera is not available here.\nPick a photo or video instead.",
+            StatusCameraUnavailable(
+                text = CameraUnavailableTexts.NO_CAMERA,
                 onRetry = {},
                 onPickImage = onPickImage,
                 onPickVideo = onPickVideo,
-            )
-        }
-    }
-}
-
-@Composable
-private fun CameraUnavailable(
-    text: String,
-    onRetry: () -> Unit,
-    onPickImage: () -> Unit,
-    onPickVideo: () -> Unit,
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-        modifier = Modifier.fillMaxSize().padding(24.dp)
-    ) {
-        AppText(
-            text = text,
-            style = TextStyle(color = Color.White, fontSize = 15.sp, textAlign = TextAlign.Center),
-            modifier = Modifier.clickable(onClick = onRetry)
-        )
-        listOf("Photo from gallery" to onPickImage, "Video from gallery" to onPickVideo).forEach { (label, onClick) ->
-            AppText(
-                text = label,
-                style = TextStyle(color = Color.White, fontSize = 15.sp),
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(Color.White.copy(alpha = 0.2f))
-                    .clickable(onClick = onClick)
-                    .padding(horizontal = 20.dp, vertical = 10.dp)
             )
         }
     }
