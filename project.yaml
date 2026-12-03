@@ -33,6 +33,7 @@ modules:
   - howzapp-frontend/core/qualifiers
   - howzapp-frontend/core/session
   - howzapp-frontend/core/ui/filepicker
+  - howzapp-frontend/core/ui/camera
   - howzapp-frontend/core/ui/media
   - howzapp-frontend/core/ui/permissions
   - howzapp-frontend/core/ui/voicerecorder

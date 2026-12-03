@@ -93,6 +93,11 @@ The client follows the `howzapp-common` DTOs; the backend still has its own shap
       (until the confirmed message arrives); no "who reacted" sheet, no reaction picker (only double-tap ❤️), and the badge
       does not mark the user's own reaction. A failed send is retried only after the next reconnect.
 
+- [ ] Camera in chats: `core/ui/camera` is built (`CameraWrapper`, `CameraPreview`; Android CameraX, iOS AVFoundation, desktop
+      unsupported) but nothing in the composer opens it yet. Needs a capture screen, runtime permission requests (camera, and
+      microphone for video) via `core/ui/permissions`, and sending the captured file as an image/video message. Engines are compiled
+      only: verify photo, video (limit, audio, cancel), lens switch, flash/torch, pinch zoom and tap-to-focus on devices.
+
 ## 4. Tests still missing
 
 - [ ] Move the DAO tests (`root-database/test@jvm/test/outbox/*`) to the common `test` source set so they

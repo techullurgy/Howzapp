@@ -4,6 +4,9 @@
 
     <!-- Voice notes in conversations (requested at runtime by core/ui/permissions). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Photos and videos (core/ui/camera); the camera is optional so devices without one can install. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
     <!-- Online/offline state for sync (base/network SystemNetworkModule). -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
