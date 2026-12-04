@@ -1,42 +1,5 @@
+// Gradle configuration is derived from this folder's module.yaml (see howzapp-frontend/ktc-build-logic):
+//   src -> commonMain, src@android -> androidMain, src@jvm -> jvmMain, src@ios -> iosMain, test* likewise.
 plugins {
-    alias(projectLibs.plugins.conventions.kmp.library)
-}
-
-kmpConvention {
-    android {
-        localNamespace = "feature.chats.data"
-    }
-    ios {}
-    jvm {}
-    js { enabled = true }
-    wasm { enabled = true }
-
-    room3 {
-        enabled = true
-    }
-
-    koin {
-        enabled = true
-    }
-
-    kmp {
-        datetime = true
-    }
-}
-
-kotlin {
-    sourceSets {
-        commonMain.dependencies {
-            api(projects.feature.chats.domain.api)
-            implementation(projects.feature.chats.db)
-            implementation(projects.core.database)
-            implementation(projects.core.network.fileupload)
-            implementation(projects.infra.sync.api)
-
-            implementation(projectLibs.howzapp.common)
-        }
-        commonTest.dependencies {
-            implementation(app.androidx.paging3.testing)
-        }
-    }
+    id("howzapp.module")
 }
