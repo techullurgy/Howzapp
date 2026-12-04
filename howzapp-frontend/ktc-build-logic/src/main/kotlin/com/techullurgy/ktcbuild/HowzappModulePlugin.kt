@@ -2,6 +2,7 @@ package com.techullurgy.ktcbuild
 
 import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget
 import com.android.build.api.dsl.ApplicationExtension
+import androidx.room3.gradle.RoomExtension
 import com.google.devtools.ksp.gradle.KspExtension
 import org.gradle.api.JavaVersion
 import org.gradle.api.Plugin
@@ -78,9 +79,18 @@ class HowzappModulePlugin : Plugin<Project> {
             if ("dev.mokkery" in config.compilerPluginIds) plugins.apply("dev.mokkery")
             if (config.kspProcessors.isNotEmpty()) {
                 plugins.apply("com.google.devtools.ksp")
-                project.extensions.configure<KspExtension> {
-                    config.kspOptions.forEach { (key, value) ->
-                        arg(key, if (value.startsWith("./")) File(project.projectDir, value).path else value)
+                if (config.kspProcessors.any { "room3" in it }) {
+                    // Room 3 needs its Gradle plugin (it wires the processor's schema location); without it nothing is generated.
+                    plugins.apply("androidx.room3")
+                    val schemas = config.kspOptions["room.schemaLocation"]
+                        ?.let { File(project.projectDir, it) }
+                        ?: project.layout.buildDirectory.dir("schemas").get().asFile
+                    project.extensions.configure<RoomExtension> { schemaDirectory(schemas.path) }
+                } else {
+                    project.extensions.configure<KspExtension> {
+                        config.kspOptions.forEach { (key, value) ->
+                            arg(key, if (value.startsWith("./")) File(project.projectDir, value).path else value)
+                        }
                     }
                 }
             }
@@ -219,10 +229,9 @@ class HowzappModulePlugin : Plugin<Project> {
         fun configureKsp() {
             if (config.kspProcessors.isEmpty()) return
             val processors = config.kspProcessors.map { lib(it.removePrefix("\$libs.").replace('.', '-')) }
-            project.afterEvaluate {
-                for (configuration in listOf("kspAndroid", "kspJvm", "kspIosArm64", "kspIosSimulatorArm64")) {
-                    processors.forEach { project.dependencies.add(configuration, it) }
-                }
+            // One KSP configuration per target; the processors must be on each of them (also the iOS ones, even if not compiled).
+            for (configuration in listOf("kspAndroid", "kspJvm", "kspIosArm64", "kspIosSimulatorArm64")) {
+                processors.forEach { project.dependencies.add(configuration, it) }
             }
         }
 

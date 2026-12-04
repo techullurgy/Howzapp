@@ -12,6 +12,7 @@ dependencies {
     implementation(libs.gradle.plugin.compose)
     implementation(libs.gradle.plugin.android)
     implementation(libs.gradle.plugin.ksp)
+    implementation(libs.gradle.plugin.room3)
     implementation(libs.gradle.plugin.koin.compiler)
     implementation(libs.gradle.plugin.mokkery)
 
