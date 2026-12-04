@@ -21,6 +21,22 @@ This project is developed with **JetBrains Kotlin Toolchain** (the declarative Y
 - Internal module dependencies are relative paths, e.g. `- ../shared`, `- ../root/root-di`.
 - Use the `kotlin` CLI (Kotlin Toolchain) or IntelliJ IDEA 2026.1.2+ with the Kotlin Toolchain plugin to build, run and test.
 
+### Commands
+Use the checked-in wrapper `./kotlin` (pins the toolchain version, 0.14.x). Module names are folder names (`-m`).
+```sh
+./kotlin build                                   # whole project; add -m <module> for one module
+./kotlin test -m chats-presentation-impl -p jvm  # one module's tests, JVM only
+./kotlin test -m <module> --include-classes='com.techullurgy.howzapp.feature.chats.*ViewModelTest'
+./kotlin test -m <module> --include-test=com.example.MyTest.myMethod   # one test method (nested class: Outer/Inner.method)
+./kotlin check                                   # all checks
+./kotlin show modules | dependencies -m <module> | settings   # inspect project/effective config
+./kotlin run -m howzapp-fake-server              # local in-memory backend
+./kotlin clean
+```
+Verify changes with builds and JVM tests (`-p jvm`); don't launch the app on any platform unless asked.
+`ktc-mode-switcher.sh 1|2` rewrites `product.platforms` of every `kmp/lib` module (1 = android+iOS+jvm, 2 = android+jvm,
+which also comments out `iosApp` in `project.yaml`) and deletes all `build/` folders – don't run it unasked.
+
 ### Module layout and names
 The folder name is the module name (used by `-m`, in `project.yaml` and the diagrams), so every module sits directly
 under its group folder and carries the group (or feature) as a prefix, with no deeper nesting:
@@ -58,7 +74,8 @@ table of the trees file. Check that the Mermaid still renders.
 Gradle files (`settings.gradle.kts`, `build.gradle.kts`, `gradlew`, `howzapp-frontend/build-logic`, `gradle/*.versions.toml`, `gradle-wrapper-setup.sh`, `howzapp-frontend/module.sh`) are left over from before the migration. Don't use them as the reference for module setup, and don't add new modules to the Gradle settings unless asked.
 
 ### Current state
-- Active in `project.yaml`: `howzapp-common` and the `howzapp-frontend` modules.
+- Active in `project.yaml`: `howzapp-common`, `howzapp-fake-server`, the `howzapp-frontend` modules and the
+  `howzapp-new-backend` modules (`howzapp-frontend/robolectric-test-lib` exists but isn't registered).
 - `howzapp-new-backend` (active, being built): the Spring Boot WebFlux + coroutines backend that replaces `howzapp-backend`.
   Done: phase 0 (shared `platform-*` modules), phase 1 (auth service, gateway), phase 2 (user service), phase 3 (conversation service, incl. sync), phase 4 (realtime service), phase 5 (media service) and phase 6 (status service): every planned service
   is built; remaining work is in the todo. Architecture, phases and rules:

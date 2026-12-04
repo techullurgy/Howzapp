@@ -1,0 +1,8 @@
+settings:
+  kotlin:
+    compilerPlugins:
+      - id: dev.mokkery
+        dependency: dev.mokkery:mokkery-plugin:3.6.0
+
+dependencies:
+  - dev.mokkery:mokkery-runtime:3.6.0

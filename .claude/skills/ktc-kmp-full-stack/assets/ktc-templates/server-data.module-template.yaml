@@ -1,0 +1,8 @@
+# <service>-data modules: port adapters (R2DBC / Cassandra / Redis repositories, Spring Cloud Stream publishers,
+# @HttpExchange clients). Each module adds its own store starter (e.g. spring-boot-starter-data-r2dbc).
+dependencies:
+  # Adapters are Spring components (@Repository, @Component).
+  - org.springframework:spring-context
+  - org.jetbrains.kotlinx:kotlinx-coroutines-reactor
+  - org.jetbrains.kotlinx:kotlinx-serialization-json
+  - org.slf4j:slf4j-api

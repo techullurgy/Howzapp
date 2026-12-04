@@ -1,0 +1,11 @@
+# <service>-controller modules: REST controllers, websocket/message consumers, request/response mapping.
+# Request/response DTOs come from app-common (the contract shared with the app).
+dependencies:
+  - org.springframework.boot:spring-boot-starter-webflux
+  - org.springframework.boot:spring-boot-starter-validation
+  - org.springframework.boot:spring-boot-starter-kotlinx-serialization-json
+  - org.jetbrains.kotlinx:kotlinx-coroutines-reactor
+
+test-dependencies:
+  - org.springframework.boot:spring-boot-starter-webflux-test
+  - org.springframework.boot:spring-boot-starter-kotlinx-serialization-json-test

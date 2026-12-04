@@ -1,0 +1,23 @@
+product:
+  type: kmp/lib
+  platforms: [android, iosArm64, iosSimulatorArm64, jvm]
+apply:
+  - //ktc-templates/base.module-template.yaml
+  - //ktc-templates/common.module-template.yaml
+  - //ktc-templates/koin.module-template.yaml
+  - //ktc-templates/mokkery.module-template.yaml
+settings:
+  android:
+    namespace: com.example.app.feature.sample.data
+dependencies:
+  - ../../../../app-common        # the shared contract module (DTOs, requests, responses)
+  - ../sample-domain-api: exported
+  - ../sample-db
+  - ../../../core/core-database
+  - ../../../core/core-network-fileupload
+  - ../../../core/core-network-http
+  - ../../../infra/infra-sync-api
+  - $libs.kotlinx.coroutines.core
+test-dependencies:
+  - $libs.kotlinx.coroutines.test
+  - $libs.kotlinx.serialization.json

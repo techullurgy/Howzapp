@@ -1,0 +1,27 @@
+
+
+test-dependencies:
+  - $compose.uiTest
+
+test-dependencies@jvm:
+  - $compose.desktop.currentOs
+
+test-dependencies@android:
+#  - //robolectric-test-lib
+  - $libs.androidx.activity.compose
+  - $libs.robolectric
+  - $libs.androidx.test.core
+
+settings@android:
+  junit: junit-4
+  jvm:
+    test:
+      freeJvmArgs:
+        - --add-opens=java.base/java.lang=ALL-UNNAMED
+        - --add-opens=java.base/java.util=ALL-UNNAMED
+        - --add-opens=java.base/java.io=ALL-UNNAMED
+        - --add-opens=java.base/java.net=ALL-UNNAMED
+        - --add-opens=java.base/java.security=ALL-UNNAMED
+        - --add-opens=java.base/java.text=ALL-UNNAMED
+        - --add-opens=java.base/jdk.internal.access=ALL-UNNAMED
+        - --add-opens=java.desktop/java.awt.font=ALL-UNNAMED
