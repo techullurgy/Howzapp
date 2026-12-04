@@ -1,7 +1,17 @@
 package com.techullurgy.howzapp.core.presentation.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import com.techullurgy.howzapp.core.presentation.animation.bouncyClickable
+import com.techullurgy.howzapp.core.presentation.effects.glass
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -14,21 +24,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.techullurgy.howzapp.core.presentation.theme.AppThemeProvider
 import com.techullurgy.howzapp.core.presentation.theme.icons.arrow_back
 import com.techullurgy.howzapp.core.presentation.theme.icons.more_vert
 
 /**
- * The app's plain top bar: an optional back arrow ([onBack]), a [title] and trailing [actions], on the theme's
- * top-bar colour.
+ * The app's top bar: a floating glass pill under the status bar with an optional round back button ([onBack]), a
+ * [title] that slides in when it changes, and trailing [actions].
  */
 @Composable
 fun AppTopBar(
@@ -37,34 +44,51 @@ fun AppTopBar(
     onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
+    val motion = AppThemeProvider.motion
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(AppThemeProvider.colors.topBarBackgroundColor)
             .statusBarsPadding()
-            .height(56.dp)
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .glass(shape = AppThemeProvider.shapes.card, fill = AppThemeProvider.colors.topBarBackgroundColor)
+            .height(60.dp)
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) {
-            AppIcon(
-                imageVector = arrow_back,
-                contentDescription = "Back",
-                modifier = Modifier.clickable(onClick = onBack).padding(8.dp),
-            )
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(AppThemeProvider.shapes.button)
+                    .background(AppThemeProvider.colors.primaryColor.copy(alpha = 0.14f))
+                    .bouncyClickable(onClickLabel = "Back", onClick = onBack),
+            ) {
+                AppIcon(imageVector = arrow_back, contentDescription = "Back")
+            }
         } else {
             Spacer(Modifier.width(8.dp))
         }
-        AppText(
-            text = title,
-            style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-        )
+        AnimatedContent(
+            targetState = title,
+            transitionSpec = {
+                (slideInVertically(motion.spatial()) { it / 2 } + fadeIn(motion.effects())) togetherWith
+                    (slideOutVertically(motion.spatial()) { -it / 2 } + fadeOut(motion.effects()))
+            },
+            label = "topBarTitle",
+            modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
+        ) { text ->
+            AppText(
+                text = text,
+                style = AppThemeProvider.typography.headline,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
             actions()
         }
+        Spacer(Modifier.width(4.dp))
     }
 }
 

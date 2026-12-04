@@ -2,7 +2,16 @@ package com.techullurgy.howzapp.root.navigation
 
 import com.techullurgy.howzapp.core.navigation.TopLevelDestination
 import org.koin.dsl.navigation3.navigation
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.fillMaxSize
+import com.techullurgy.howzapp.core.presentation.animation.LocalSharedTransitionScope
+import com.techullurgy.howzapp.core.presentation.theme.AppThemeProvider
+import com.techullurgy.howzapp.root.navigation.scenedecorators.AnimatedScopeSceneDecoratorStrategy
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
@@ -39,7 +48,9 @@ import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.dsl.module
 
 /**
- * The app's navigation: one back stack per bottom tab, shown with [NavDisplay].
+ * The app's navigation: one back stack per bottom tab, shown with [NavDisplay] inside a [SharedTransitionLayout]
+ * (provided to the features as `LocalSharedTransitionScope`), with zoom-and-fade scene transitions that follow the
+ * design's motion.
  *
  * @param startRoute the tab shown first; must be one of [bottomTabs].
  * @param bottomTabs the top-level destinations. Their entries need
@@ -106,17 +117,41 @@ fun Nav3App(
         }
 
         val derivedKeySceneDecoratorStrategy = remember { DerivedKeySceneDecoratorStrategy<AppNavKey>() }
+        val animatedScopeSceneDecoratorStrategy = remember { AnimatedScopeSceneDecoratorStrategy<AppNavKey>() }
+        val motion = AppThemeProvider.motion
 
-        NavDisplay(
-            entries = navigationState.toEntries(koinEntryProvider()),
-            sceneStrategies = listOf(howzappHorizontalPagerSceneStrategy),
-            sceneDecoratorStrategies = listOf(
-                derivedKeySceneDecoratorStrategy,
-                bottomNavigationSceneDecoratorStrategy
-            ),
-            onBack = navigator::goBack,
-            modifier = Modifier.fillMaxSize()
-        )
+        // One shared-transition scope around every screen: features mark elements with `sharedElementOrSelf` /
+        // `sharedBoundsOrSelf` (core-presentation) and they fly from one screen to the next.
+        SharedTransitionLayout(Modifier.fillMaxSize()) {
+            CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+                NavDisplay(
+                    entries = navigationState.toEntries(koinEntryProvider()),
+                    sceneStrategies = listOf(howzappHorizontalPagerSceneStrategy),
+                    sceneDecoratorStrategies = listOf(
+                        derivedKeySceneDecoratorStrategy,
+                        bottomNavigationSceneDecoratorStrategy,
+                        animatedScopeSceneDecoratorStrategy,
+                    ),
+                    sharedTransitionScope = this,
+                    // Forward: the new screen zooms up out of the old one, which sinks back and fades.
+                    transitionSpec = {
+                        (fadeIn(motion.effects()) + scaleIn(motion.spatial(), initialScale = 0.92f)) togetherWith
+                            (fadeOut(motion.effects()) + scaleOut(motion.spatial(), targetScale = 1.04f))
+                    },
+                    // Back: the reverse.
+                    popTransitionSpec = {
+                        (fadeIn(motion.effects()) + scaleIn(motion.spatial(), initialScale = 1.04f)) togetherWith
+                            (fadeOut(motion.effects()) + scaleOut(motion.spatial(), targetScale = 0.92f))
+                    },
+                    predictivePopTransitionSpec = {
+                        (fadeIn(motion.effects()) + scaleIn(motion.spatial(), initialScale = 1.04f)) togetherWith
+                            (fadeOut(motion.effects()) + scaleOut(motion.spatial(), targetScale = 0.85f))
+                    },
+                    onBack = navigator::goBack,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+        }
     }
 }
 

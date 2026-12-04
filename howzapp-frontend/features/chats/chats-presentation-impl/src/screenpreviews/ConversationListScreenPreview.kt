@@ -6,6 +6,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import com.techullurgy.howzapp.core.presentation.preview.ScreenPreview
 import com.techullurgy.howzapp.core.presentation.preview.ScreenPreviewCase
 import com.techullurgy.howzapp.core.presentation.preview.ScreenPreviewParameterProvider
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversationlist.ConversationFilter
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversationlist.ConversationListItemUi
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversationlist.ConversationListScreenContent
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversationlist.ConversationListUiState
@@ -23,11 +24,29 @@ internal class ConversationListScreenStates : ScreenPreviewParameterProvider<Con
         item("4", "Family", "Mom", "Dinner on Sunday?", 120, "14 Nov 2023"),
     )
 
+    override val wideCases = listOf(
+        "Conversations" shows ConversationListUiState(isLoading = false, items = everyday + everyday.map { it.copy(conversationId = it.conversationId + "b") }),
+        "Loading" shows ConversationListUiState(isLoading = true),
+    )
+
     override val cases = listOf(
         "Loading" shows ConversationListUiState(isLoading = true),
         "No conversations" shows ConversationListUiState(isLoading = false, items = emptyList()),
         "Conversations" shows ConversationListUiState(isLoading = false, items = everyday),
         "All read" shows ConversationListUiState(isLoading = false, items = everyday.map { it.copy(unreadCount = 0) }),
+        "Unread filter" shows ConversationListUiState(
+            isLoading = false,
+            items = everyday.filter { it.unreadCount > 0 },
+            filter = ConversationFilter.Unread,
+            totalCount = everyday.size,
+        ),
+        "Unread filter, all caught up" shows ConversationListUiState(
+            isLoading = false,
+            items = emptyList(),
+            filter = ConversationFilter.Unread,
+            totalCount = everyday.size,
+            unreadCount = 0,
+        ),
         "Media and long previews" shows ConversationListUiState(
             isLoading = false,
             items = listOf(

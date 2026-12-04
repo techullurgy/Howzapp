@@ -1,6 +1,6 @@
 # Module graph (Kotlin Toolchain)
 
-All 95 active modules of [`project.yaml`](../project.yaml) and the 227 dependencies between them, top-down, each module
+All 95 active modules of [`project.yaml`](../project.yaml) and the 229 dependencies between them, top-down, each module
 in a box for its parent folder (`howzapp-frontend/…`): `app` → `shared` → `root` → `features` (auth, chats, profile, status, users) →
 `infra` / `base` → `core`, plus `howzapp-common` and `howzapp-fake-server` (the in-memory dev backend, which uses only
 `howzapp-common`), and the new Spring Boot backend `howzapp-new-backend` (`platform`, the `auth`, `user` and
@@ -319,6 +319,8 @@ flowchart TB
     M_root_root_di --> M_infra_infra_sync_impl
     M_root_root_di --> M_root_root_database
     M_root_root_navigation --> M_core_core_navigation
+    M_root_root_navigation --> M_core_core_presentation
+    M_shared --> M_core_core_presentation
     M_shared --> M_features_auth_auth_domain_api
     M_shared --> M_features_auth_auth_presentation_api
     M_shared --> M_features_chats_chats_presentation_api
@@ -643,96 +645,98 @@ flowchart TB
     linkStyle 157 stroke:#a15017,stroke-width:1.5px
     linkStyle 158 stroke:#17a18a,stroke-width:1.5px
     linkStyle 159 stroke:#177fa1,stroke-width:1.5px
-    linkStyle 160 stroke:#1bafc4,stroke-width:1.5px
-    linkStyle 161 stroke:#771bc4,stroke-width:1.5px
-    linkStyle 162 stroke:#17a15c,stroke-width:1.5px
-    linkStyle 163 stroke:#85c41b,stroke-width:1.5px
-    linkStyle 164 stroke:#a11773,stroke-width:1.5px
-    linkStyle 165 stroke:#c4771c,stroke-width:1.5px
-    linkStyle 166 stroke:#3917a1,stroke-width:1.5px
-    linkStyle 167 stroke:#6b4f2a,stroke-width:3px
-    linkStyle 168 stroke:#6b4f2a,stroke-width:3px
-    linkStyle 169 stroke:#8a5a00,stroke-width:1.5px
-    linkStyle 170 stroke:#5a008a,stroke-width:1.5px
-    linkStyle 171 stroke:#00708a,stroke-width:1.5px
-    linkStyle 172 stroke:#2a4a6b,stroke-width:1.5px
-    linkStyle 173 stroke:#4f2a6b,stroke-width:1.5px
-    linkStyle 174 stroke:#2a6b4f,stroke-width:1.5px
-    linkStyle 175 stroke:#8a5a00,stroke-width:1.5px
-    linkStyle 176 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 160 stroke:#a12217,stroke-width:1.5px
+    linkStyle 161 stroke:#a12217,stroke-width:1.5px
+    linkStyle 162 stroke:#1bafc4,stroke-width:1.5px
+    linkStyle 163 stroke:#771bc4,stroke-width:1.5px
+    linkStyle 164 stroke:#17a15c,stroke-width:1.5px
+    linkStyle 165 stroke:#85c41b,stroke-width:1.5px
+    linkStyle 166 stroke:#a11773,stroke-width:1.5px
+    linkStyle 167 stroke:#c4771c,stroke-width:1.5px
+    linkStyle 168 stroke:#3917a1,stroke-width:1.5px
+    linkStyle 169 stroke:#6b4f2a,stroke-width:3px
+    linkStyle 170 stroke:#6b4f2a,stroke-width:3px
+    linkStyle 171 stroke:#8a5a00,stroke-width:1.5px
+    linkStyle 172 stroke:#5a008a,stroke-width:1.5px
+    linkStyle 173 stroke:#00708a,stroke-width:1.5px
+    linkStyle 174 stroke:#2a4a6b,stroke-width:1.5px
+    linkStyle 175 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 176 stroke:#2a6b4f,stroke-width:1.5px
     linkStyle 177 stroke:#8a5a00,stroke-width:1.5px
-    linkStyle 178 stroke:#2a6b4f,stroke-width:1.5px
-    linkStyle 179 stroke:#4a6b2a,stroke-width:1.5px
-    linkStyle 180 stroke:#6b4f2a,stroke-width:3px
-    linkStyle 181 stroke:#2a4a6b,stroke-width:1.5px
-    linkStyle 182 stroke:#4f2a6b,stroke-width:1.5px
-    linkStyle 183 stroke:#6b6b00,stroke-width:1.5px
-    linkStyle 184 stroke:#2a2a8a,stroke-width:1.5px
-    linkStyle 185 stroke:#006b5a,stroke-width:1.5px
-    linkStyle 186 stroke:#2a4a6b,stroke-width:1.5px
-    linkStyle 187 stroke:#4f2a6b,stroke-width:1.5px
-    linkStyle 188 stroke:#2a6b4f,stroke-width:1.5px
-    linkStyle 189 stroke:#6b6b00,stroke-width:1.5px
-    linkStyle 190 stroke:#4f2a6b,stroke-width:1.5px
-    linkStyle 191 stroke:#2a6b4f,stroke-width:1.5px
-    linkStyle 192 stroke:#1718a1,stroke-width:1.5px
-    linkStyle 193 stroke:#6b6b00,stroke-width:1.5px
-    linkStyle 194 stroke:#2a6b4f,stroke-width:1.5px
-    linkStyle 195 stroke:#4a6b2a,stroke-width:1.5px
-    linkStyle 196 stroke:#1718a1,stroke-width:1.5px
-    linkStyle 197 stroke:#6b4f2a,stroke-width:3px
-    linkStyle 198 stroke:#3a6b8a,stroke-width:1.5px
-    linkStyle 199 stroke:#006b2f,stroke-width:1.5px
-    linkStyle 200 stroke:#8a6b00,stroke-width:1.5px
-    linkStyle 201 stroke:#2a4a6b,stroke-width:1.5px
-    linkStyle 202 stroke:#4f2a6b,stroke-width:1.5px
-    linkStyle 203 stroke:#2a6b4f,stroke-width:1.5px
-    linkStyle 204 stroke:#3a6b8a,stroke-width:1.5px
-    linkStyle 205 stroke:#4f2a6b,stroke-width:1.5px
-    linkStyle 206 stroke:#2a6b4f,stroke-width:1.5px
-    linkStyle 207 stroke:#1718a1,stroke-width:1.5px
-    linkStyle 208 stroke:#3a6b8a,stroke-width:1.5px
-    linkStyle 209 stroke:#2a6b4f,stroke-width:1.5px
-    linkStyle 210 stroke:#4a6b2a,stroke-width:1.5px
-    linkStyle 211 stroke:#1718a1,stroke-width:1.5px
-    linkStyle 212 stroke:#6b4f2a,stroke-width:3px
-    linkStyle 213 stroke:#8a2a6b,stroke-width:1.5px
-    linkStyle 214 stroke:#5a6b00,stroke-width:1.5px
-    linkStyle 215 stroke:#2a7a7a,stroke-width:1.5px
-    linkStyle 216 stroke:#2a4a6b,stroke-width:1.5px
-    linkStyle 217 stroke:#4f2a6b,stroke-width:1.5px
-    linkStyle 218 stroke:#2a6b4f,stroke-width:1.5px
-    linkStyle 219 stroke:#8a2a6b,stroke-width:1.5px
-    linkStyle 220 stroke:#4f2a6b,stroke-width:1.5px
-    linkStyle 221 stroke:#2a6b4f,stroke-width:1.5px
-    linkStyle 222 stroke:#1718a1,stroke-width:1.5px
-    linkStyle 223 stroke:#8a2a6b,stroke-width:1.5px
-    linkStyle 224 stroke:#2a6b4f,stroke-width:1.5px
-    linkStyle 225 stroke:#6b4f2a,stroke-width:3px
-    linkStyle 226 stroke:#7a4a2a,stroke-width:1.5px
-    linkStyle 227 stroke:#8a2a2a,stroke-width:1.5px
-    linkStyle 228 stroke:#2a5a8a,stroke-width:1.5px
-    linkStyle 229 stroke:#2a4a6b,stroke-width:1.5px
-    linkStyle 230 stroke:#4f2a6b,stroke-width:1.5px
-    linkStyle 231 stroke:#7a4a2a,stroke-width:1.5px
+    linkStyle 178 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 179 stroke:#8a5a00,stroke-width:1.5px
+    linkStyle 180 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 181 stroke:#4a6b2a,stroke-width:1.5px
+    linkStyle 182 stroke:#6b4f2a,stroke-width:3px
+    linkStyle 183 stroke:#2a4a6b,stroke-width:1.5px
+    linkStyle 184 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 185 stroke:#6b6b00,stroke-width:1.5px
+    linkStyle 186 stroke:#2a2a8a,stroke-width:1.5px
+    linkStyle 187 stroke:#006b5a,stroke-width:1.5px
+    linkStyle 188 stroke:#2a4a6b,stroke-width:1.5px
+    linkStyle 189 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 190 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 191 stroke:#6b6b00,stroke-width:1.5px
+    linkStyle 192 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 193 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 194 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 195 stroke:#6b6b00,stroke-width:1.5px
+    linkStyle 196 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 197 stroke:#4a6b2a,stroke-width:1.5px
+    linkStyle 198 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 199 stroke:#6b4f2a,stroke-width:3px
+    linkStyle 200 stroke:#3a6b8a,stroke-width:1.5px
+    linkStyle 201 stroke:#006b2f,stroke-width:1.5px
+    linkStyle 202 stroke:#8a6b00,stroke-width:1.5px
+    linkStyle 203 stroke:#2a4a6b,stroke-width:1.5px
+    linkStyle 204 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 205 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 206 stroke:#3a6b8a,stroke-width:1.5px
+    linkStyle 207 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 208 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 209 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 210 stroke:#3a6b8a,stroke-width:1.5px
+    linkStyle 211 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 212 stroke:#4a6b2a,stroke-width:1.5px
+    linkStyle 213 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 214 stroke:#6b4f2a,stroke-width:3px
+    linkStyle 215 stroke:#8a2a6b,stroke-width:1.5px
+    linkStyle 216 stroke:#5a6b00,stroke-width:1.5px
+    linkStyle 217 stroke:#2a7a7a,stroke-width:1.5px
+    linkStyle 218 stroke:#2a4a6b,stroke-width:1.5px
+    linkStyle 219 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 220 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 221 stroke:#8a2a6b,stroke-width:1.5px
+    linkStyle 222 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 223 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 224 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 225 stroke:#8a2a6b,stroke-width:1.5px
+    linkStyle 226 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 227 stroke:#6b4f2a,stroke-width:3px
+    linkStyle 228 stroke:#7a4a2a,stroke-width:1.5px
+    linkStyle 229 stroke:#8a2a2a,stroke-width:1.5px
+    linkStyle 230 stroke:#2a5a8a,stroke-width:1.5px
+    linkStyle 231 stroke:#2a4a6b,stroke-width:1.5px
     linkStyle 232 stroke:#4f2a6b,stroke-width:1.5px
-    linkStyle 233 stroke:#1718a1,stroke-width:1.5px
-    linkStyle 234 stroke:#7a4a2a,stroke-width:1.5px
-    linkStyle 235 stroke:#4a6b2a,stroke-width:1.5px
-    linkStyle 236 stroke:#6b4f2a,stroke-width:3px
-    linkStyle 237 stroke:#5a3a8a,stroke-width:1.5px
-    linkStyle 238 stroke:#3a8a5a,stroke-width:1.5px
-    linkStyle 239 stroke:#8a5a3a,stroke-width:1.5px
-    linkStyle 240 stroke:#2a4a6b,stroke-width:1.5px
-    linkStyle 241 stroke:#4f2a6b,stroke-width:1.5px
-    linkStyle 242 stroke:#2a6b4f,stroke-width:1.5px
-    linkStyle 243 stroke:#5a3a8a,stroke-width:1.5px
-    linkStyle 244 stroke:#4f2a6b,stroke-width:1.5px
-    linkStyle 245 stroke:#2a6b4f,stroke-width:1.5px
-    linkStyle 246 stroke:#1718a1,stroke-width:1.5px
-    linkStyle 247 stroke:#5a3a8a,stroke-width:1.5px
-    linkStyle 248 stroke:#2a6b4f,stroke-width:1.5px
-    linkStyle 249 stroke:#4a6b2a,stroke-width:1.5px
-    linkStyle 250 stroke:#1718a1,stroke-width:1.5px
-    linkStyle 251 stroke:#6b4f2a,stroke-width:3px
+    linkStyle 233 stroke:#7a4a2a,stroke-width:1.5px
+    linkStyle 234 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 235 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 236 stroke:#7a4a2a,stroke-width:1.5px
+    linkStyle 237 stroke:#4a6b2a,stroke-width:1.5px
+    linkStyle 238 stroke:#6b4f2a,stroke-width:3px
+    linkStyle 239 stroke:#5a3a8a,stroke-width:1.5px
+    linkStyle 240 stroke:#3a8a5a,stroke-width:1.5px
+    linkStyle 241 stroke:#8a5a3a,stroke-width:1.5px
+    linkStyle 242 stroke:#2a4a6b,stroke-width:1.5px
+    linkStyle 243 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 244 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 245 stroke:#5a3a8a,stroke-width:1.5px
+    linkStyle 246 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 247 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 248 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 249 stroke:#5a3a8a,stroke-width:1.5px
+    linkStyle 250 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 251 stroke:#4a6b2a,stroke-width:1.5px
+    linkStyle 252 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 253 stroke:#6b4f2a,stroke-width:3px
 ```

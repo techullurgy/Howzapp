@@ -1,44 +1,85 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl.conversationlist.components
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import com.techullurgy.howzapp.core.presentation.animation.staggeredEntrance
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversationlist.ConversationFilter
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import androidx.compose.ui.unit.sp
 import com.techullurgy.howzapp.core.presentation.components.AppPreview
-import com.techullurgy.howzapp.core.presentation.components.AppText
 import com.techullurgy.howzapp.core.presentation.theme.AppThemeProvider
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversationlist.ConversationListItemUi
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversationlist.ConversationListUiState
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversationlist.ConversationPreviewUi
 
-/** The conversations list, stateless: loading, empty, or one [ConversationListItem] per conversation. */
+/**
+ * The conversations list, stateless: the header with filter chips, then a skeleton while loading, an empty message,
+ * or one [ConversationListItem] card per conversation. The cards sit in an adaptive grid: one column on phones, as
+ * many ~340dp columns as fit on tablets and desktop. Cards cascade in on first show and glide to their new place
+ * when the order changes.
+ */
 @Composable
 internal fun ConversationListContent(
     state: ConversationListUiState,
     onOpenConversation: (conversationId: String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onFilterChange: (ConversationFilter) -> Unit = {},
+    gridState: LazyGridState = rememberLazyGridState(),
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
-    when {
-        state.isLoading -> Unit
-        state.items.isEmpty() -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            AppText(
-                text = "No conversations yet",
-                style = TextStyle(color = AppThemeProvider.colors.messageCardOtherTintContentColor, fontSize = 16.sp)
+    val full: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(minSize = 340.dp),
+        state = gridState,
+        contentPadding = PaddingValues(
+            start = 16.dp + contentPadding.calculateLeftPadding(LayoutDirection.Ltr),
+            end = 16.dp + contentPadding.calculateRightPadding(LayoutDirection.Ltr),
+            top = contentPadding.calculateTopPadding(),
+            bottom = 140.dp + contentPadding.calculateBottomPadding(),
+        ),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = modifier.fillMaxSize(),
+    ) {
+        item(key = "header", span = full) {
+            ConversationListHeader(
+                filter = state.filter,
+                totalCount = state.totalCount,
+                unreadCount = state.unreadCount,
+                onFilterChange = onFilterChange,
             )
         }
-        else -> LazyColumn(modifier = modifier.fillMaxSize()) {
-            items(state.items, key = { it.conversationId }) { item ->
+        when {
+            state.isLoading -> items(6, key = { "skeleton_$it" }) { index ->
+                ConversationCardSkeleton(Modifier.staggeredEntrance(index))
+            }
+            state.items.isEmpty() -> item(key = "empty", span = full) {
+                ConversationListEmpty(filter = state.filter, modifier = Modifier.animateItem())
+            }
+            else -> itemsIndexed(state.items, key = { _, item -> item.conversationId }) { index, item ->
                 ConversationListItem(
                     item = item,
-                    onClick = { onOpenConversation(item.conversationId) }
+                    onClick = { onOpenConversation(item.conversationId) },
+                    modifier = Modifier
+                        .animateItem(
+                            fadeInSpec = AppThemeProvider.motion.effects(),
+                            placementSpec = AppThemeProvider.motion.spatial(),
+                            fadeOutSpec = AppThemeProvider.motion.effects(),
+                        )
+                        .staggeredEntrance(index)
                 )
             }
         }

@@ -5,8 +5,27 @@ import com.techullurgy.howzapp.core.presentation.theme.icons.poll
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalFlexBoxApi
+import androidx.compose.foundation.layout.FlexBox
+import androidx.compose.foundation.layout.FlexJustifyContent
+import androidx.compose.foundation.layout.FlexWrap
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.ui.graphics.graphicsLayer
+import com.techullurgy.howzapp.core.presentation.effects.glass
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,7 +34,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,6 +62,7 @@ import com.techullurgy.howzapp.core.presentation.theme.icons.send
 import com.techullurgy.howzapp.feature.chats.domain.api.models.content.TextMessage
 import com.techullurgy.howzapp.feature.chats.presentation.impl.preview.ChatPreview
 
+@OptIn(ExperimentalFlexBoxApi::class)
 @Composable
 internal fun ChatInputBar(
     state: ChatInputUiState,
@@ -62,13 +81,18 @@ internal fun ChatInputBar(
     onCreatePoll: () -> Unit = {},
 ) {
     val colors = AppThemeProvider.colors
+    val motion = AppThemeProvider.motion
     var showAttachMenu by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(colors.topBarBackgroundColor)
-            .padding(horizontal = 8.dp, vertical = 6.dp)
+            .navigationBarsPadding()
+            .imePadding()
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+            .glass(shape = AppThemeProvider.shapes.card, fill = colors.topBarBackgroundColor)
+            .animateContentSize(motion.spatial())
+            .padding(horizontal = 6.dp, vertical = 6.dp)
     ) {
         state.error?.let { message ->
             Row(
@@ -97,10 +121,19 @@ internal fun ChatInputBar(
             )
         }
 
-        if (showAttachMenu) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.padding(bottom = 4.dp, start = 4.dp)
+        AnimatedVisibility(
+            visible = showAttachMenu,
+            enter = expandVertically(motion.spatial()) + fadeIn(motion.effects()) + scaleIn(motion.spatial(), initialScale = 0.8f),
+            exit = shrinkVertically(motion.effects()) + fadeOut(motion.effects()),
+        ) {
+            // A tray that wraps onto more lines if the actions ever outgrow the width.
+            FlexBox(
+                config = {
+                    wrap(FlexWrap.Wrap)
+                    gap(16.dp)
+                    justifyContent(FlexJustifyContent.Start)
+                },
+                modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp, start = 4.dp)
             ) {
                 LabeledAction(image, "Images") { showAttachMenu = false; onPickImages() }
                 LabeledAction(document, "Document") { showAttachMenu = false; onPickDocument() }
@@ -124,9 +157,9 @@ internal fun ChatInputBar(
                     decorator = { inner ->
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(colors.backgroundColor)
-                                .padding(horizontal = 12.dp, vertical = 10.dp)
+                                .clip(AppThemeProvider.shapes.field)
+                                .background(colors.backgroundColor.copy(alpha = 0.55f))
+                                .padding(horizontal = 14.dp, vertical = 11.dp)
                         ) {
                             if (draft.text.isEmpty()) {
                                 AppText(
@@ -146,17 +179,39 @@ internal fun ChatInputBar(
 
                 Spacer(Modifier.width(6.dp))
 
-                if (state.editing != null) {
-                    if (state.canSendText) RoundAction(check_mark, "Save edit", onSendText)
-                } else if (state.canSendText) {
-                    RoundAction(send, "Send", onSendText)
-                } else {
-                    RoundAction(mic, "Record voice note", startRecording)
+                val action = when {
+                    state.editing != null -> if (state.canSendText) ComposerAction.SaveEdit else null
+                    state.canSendText -> ComposerAction.Send
+                    else -> ComposerAction.Record
+                }
+                // The button morphs (spin + scale) between record, send and save.
+                AnimatedContent(
+                    targetState = action,
+                    transitionSpec = {
+                        (scaleIn(motion.spatial(), initialScale = 0.4f) + fadeIn(motion.effects())) togetherWith
+                            (scaleOut(motion.effects(), targetScale = 0.4f) + fadeOut(motion.effects()))
+                    },
+                    label = "composerAction",
+                ) { target ->
+                    val spin by transition.animateFloat(transitionSpec = { motion.spatial() }, label = "composerSpin") {
+                        if (it == EnterExitState.Visible) 0f else -90f
+                    }
+                    Box(Modifier.graphicsLayer { rotationZ = spin }) {
+                        when (target) {
+                            ComposerAction.SaveEdit -> RoundAction(check_mark, "Save edit", onSendText)
+                            ComposerAction.Send -> RoundAction(send, "Send", onSendText)
+                            ComposerAction.Record -> RoundAction(mic, "Record voice note", startRecording)
+                            null -> Unit
+                        }
+                    }
                 }
             }
         }
     }
 }
+
+/** What the composer's round button does right now. */
+private enum class ComposerAction { Send, Record, SaveEdit }
 
 private data class ChatInputPreviewState(val draft: String, val state: ChatInputUiState)
 

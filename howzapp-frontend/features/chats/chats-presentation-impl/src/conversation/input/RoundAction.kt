@@ -1,10 +1,10 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.input
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import com.techullurgy.howzapp.core.presentation.animation.bouncyClickable
+import com.techullurgy.howzapp.core.presentation.effects.brandGradient
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,15 +25,15 @@ internal fun RoundAction(icon: ImageVector, description: String, onClick: () -> 
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(44.dp)
-            .clip(CircleShape)
-            .background(AppThemeProvider.colors.messageCardYouColor)
-            .clickable(onClick = onClick)
+            .size(46.dp)
+            .clip(AppThemeProvider.shapes.button)
+            .background(brandGradient())
+            .bouncyClickable(onClick = onClick)
     ) {
         AppIcon(
             imageVector = icon,
             contentDescription = description,
-            tint = AppThemeProvider.colors.messageCardYouTintContentColor,
+            tint = AppThemeProvider.colors.onPrimaryColor,
             modifier = Modifier.size(22.dp)
         )
     }

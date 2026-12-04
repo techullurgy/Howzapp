@@ -1,11 +1,21 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl.groupinfo
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalGridApi
+import androidx.compose.foundation.layout.Grid
+import androidx.compose.foundation.layout.GridTrackSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.techullurgy.howzapp.core.presentation.adaptive.AdaptiveBox
+import com.techullurgy.howzapp.core.presentation.animation.staggeredEntrance
+import com.techullurgy.howzapp.core.presentation.effects.glass
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.CircularProgressIndicator
@@ -73,7 +83,7 @@ internal fun GroupInfoScreenContent(
             state.members.isEmpty() && !state.isMember -> Box(Modifier.fillMaxSize().padding(padding).padding(32.dp), contentAlignment = Alignment.Center) {
                 AppText("This group isn't available.", style = TextStyle(textAlign = TextAlign.Center))
             }
-            else -> GroupInfoList(state, actions, Modifier.fillMaxSize().padding(padding))
+            else -> GroupInfoBody(state, actions, Modifier.fillMaxSize().padding(padding))
         }
     }
 
@@ -111,45 +121,96 @@ internal fun GroupInfoScreenContent(
     }
 }
 
+/**
+ * Phones get one scrolling column. Wider screens get a two-pane [Grid]: the group's header, status and "Leave group"
+ * in a glass panel on the left (38%), the members in a glass panel filling the rest.
+ */
+@OptIn(ExperimentalGridApi::class)
 @Composable
-private fun GroupInfoList(state: GroupInfoUiState, actions: GroupInfoActions, modifier: Modifier) {
-    val muted = TextStyle(fontSize = 14.sp, color = LocalContentColor.current.copy(alpha = 0.6f))
-    LazyColumn(modifier) {
-        item(key = "header") {
-            GroupInfoHeader(
-                title = state.title,
-                avatarUrl = state.avatarUrl,
-                memberCount = state.memberCount,
-                canEdit = state.isAdmin && state.isMember,
-                isUploadingPhoto = state.isUploadingPhoto,
-                onPickPhoto = actions.onPickPhoto,
-                onRename = actions.onRename,
-            )
-        }
-        state.error?.let { error ->
-            item(key = "error") {
-                AppText(
-                    error,
-                    style = TextStyle(color = AppThemeProvider.colors.errorColor),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("group_error"),
+private fun GroupInfoBody(state: GroupInfoUiState, actions: GroupInfoActions, modifier: Modifier) {
+    AdaptiveBox(modifier) { width ->
+        if (width.isCompact) {
+            GroupInfoList(state, actions, Modifier.fillMaxSize(), withProfile = true)
+        } else {
+            Grid(
+                config = {
+                    // minmax(0, 1fr) tracks: sized from the free space only, so the lazy member list is never asked
+                    // for its intrinsic size (which lazy layouts can't answer).
+                    column(0.38f)
+                    column(GridTrackSize.MinMax(0.dp, 1.fr))
+                    row(GridTrackSize.MinMax(0.dp, 1.fr))
+                    gap(16.dp)
+                },
+                modifier = Modifier.fillMaxSize().padding(16.dp),
+            ) {
+                Column(
+                    Modifier
+                        .gridItem(row = 1, column = 1)
+                        .fillMaxSize()
+                        .glass()
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 8.dp)
+                ) {
+                    GroupProfile(state, actions)
+                    if (state.isMember) LeaveGroupRow(actions)
+                }
+                GroupInfoList(
+                    state,
+                    actions,
+                    Modifier.gridItem(row = 1, column = 2).fillMaxSize().glass(),
+                    withProfile = false,
                 )
             }
         }
-        if (!state.isMember) {
-            item(key = "not_member") {
-                AppText(
-                    "You're no longer a member of this group.",
-                    style = muted,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                )
-            }
+    }
+}
+
+/** The header (photo, name, member count) and any error or "no longer a member" note. */
+@Composable
+private fun GroupProfile(state: GroupInfoUiState, actions: GroupInfoActions) {
+    GroupInfoHeader(
+        title = state.title,
+        avatarUrl = state.avatarUrl,
+        memberCount = state.memberCount,
+        canEdit = state.isAdmin && state.isMember,
+        isUploadingPhoto = state.isUploadingPhoto,
+        onPickPhoto = actions.onPickPhoto,
+        onRename = actions.onRename,
+    )
+    state.error?.let { error ->
+        AppText(
+            error,
+            style = TextStyle(color = AppThemeProvider.colors.errorColor),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("group_error"),
+        )
+    }
+    if (!state.isMember) {
+        AppText(
+            "You're no longer a member of this group.",
+            style = TextStyle(fontSize = 14.sp, color = AppThemeProvider.colors.mutedContentColor),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+    }
+}
+
+@Composable
+private fun LeaveGroupRow(actions: GroupInfoActions) {
+    AppListRow(title = "Leave group", icon = logout, destructive = true, onClick = actions.onLeave, modifier = Modifier.testTag("leave"))
+}
+
+/** The members (with "Add members" for admins); with [withProfile] the profile and "Leave group" scroll along. */
+@Composable
+private fun GroupInfoList(state: GroupInfoUiState, actions: GroupInfoActions, modifier: Modifier, withProfile: Boolean) {
+    val muted = AppThemeProvider.typography.caption.copy(fontSize = 13.sp, color = AppThemeProvider.colors.mutedContentColor)
+    LazyColumn(modifier, contentPadding = PaddingValues(bottom = 16.dp)) {
+        if (withProfile) {
+            item(key = "profile") { Column { GroupProfile(state, actions) } }
         }
         item(key = "members_title") {
-            HorizontalDivider()
             AppText(
-                if (state.memberCount == 1) "1 member" else "${state.memberCount} members",
+                (if (state.memberCount == 1) "1 member" else "${state.memberCount} members").uppercase(),
                 style = muted,
-                modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp),
+                modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp),
             )
         }
         if (state.isAdmin && state.isMember) {
@@ -157,15 +218,16 @@ private fun GroupInfoList(state: GroupInfoUiState, actions: GroupInfoActions, mo
                 AppListRow(title = "Add members", icon = person_add, onClick = actions.onAddMembers, modifier = Modifier.testTag("add_members"))
             }
         }
-        items(state.members, key = { it.userId }) { member ->
+        itemsIndexed(state.members, key = { _, member -> member.userId }) { index, member ->
             val canManage = state.isAdmin && state.isMember && !member.isMe
-            GroupMemberRow(member, onClick = if (canManage) ({ actions.onMemberClick(member) }) else null)
+            GroupMemberRow(
+                member,
+                onClick = if (canManage) ({ actions.onMemberClick(member) }) else null,
+                modifier = Modifier.animateItem().staggeredEntrance(index),
+            )
         }
-        if (state.isMember) {
-            item(key = "leave") {
-                HorizontalDivider(Modifier.padding(top = 8.dp))
-                AppListRow(title = "Leave group", icon = logout, destructive = true, onClick = actions.onLeave, modifier = Modifier.testTag("leave"))
-            }
+        if (withProfile && state.isMember) {
+            item(key = "leave") { LeaveGroupRow(actions) }
         }
     }
 }

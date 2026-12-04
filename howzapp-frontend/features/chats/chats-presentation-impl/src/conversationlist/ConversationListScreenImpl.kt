@@ -23,5 +23,10 @@ internal fun ConversationListScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    ConversationListScreenContent(state = state, onOpenConversation = onOpenConversation, onNewGroup = onNewGroup)
+    ConversationListScreenContent(
+        state = state,
+        onOpenConversation = onOpenConversation,
+        onNewGroup = onNewGroup,
+        onFilterChange = viewModel::onFilterChange,
+    )
 }

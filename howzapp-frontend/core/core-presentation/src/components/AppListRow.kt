@@ -1,6 +1,9 @@
 package com.techullurgy.howzapp.core.presentation.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,7 +29,7 @@ import com.techullurgy.howzapp.core.presentation.theme.icons.lock
 import com.techullurgy.howzapp.core.presentation.theme.icons.logout
 
 /**
- * One row of a settings-style list: optional leading [icon], a [title] with an optional [subtitle], and a chevron
+ * One row of a settings-style list: optional leading [icon] on a tinted chip, a [title] with an optional [subtitle], and a chevron
  * when it opens something ([showChevron]). [destructive] draws it in the error colour.
  */
 @Composable
@@ -48,9 +51,17 @@ fun AppListRow(
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
-        if (icon != null) AppIcon(icon, contentDescription = null, tint = color)
+        if (icon != null) {
+            val tint = if (destructive) color else AppThemeProvider.colors.primaryColor
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.size(40.dp).background(tint.copy(alpha = 0.14f), AppThemeProvider.shapes.chip),
+            ) {
+                AppIcon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+            }
+        }
         Column(Modifier.weight(1f)) {
-            AppText(title, style = TextStyle(fontSize = 16.sp, color = color), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            AppText(title, style = AppThemeProvider.typography.title.copy(color = color), maxLines = 1, overflow = TextOverflow.Ellipsis)
             subtitle?.let {
                 AppText(it, style = TextStyle(fontSize = 13.sp, color = color.copy(alpha = 0.7f)), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }

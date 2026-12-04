@@ -7,7 +7,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.ui.platform.testTag
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.techullurgy.howzapp.core.presentation.animation.SharedElementKeys
+import com.techullurgy.howzapp.core.presentation.animation.bouncyClickable
+import com.techullurgy.howzapp.core.presentation.animation.sharedBoundsOrSelf
+import com.techullurgy.howzapp.core.presentation.animation.sharedElementOrSelf
+import com.techullurgy.howzapp.core.presentation.effects.glass
 import androidx.compose.foundation.MarqueeAnimationMode
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
@@ -23,8 +37,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -71,90 +83,118 @@ internal fun ChatTopAppBar(
         OnlineStatus.Typing -> "typing..."
     }
 
-    Box(
+    val colors = AppThemeProvider.colors
+    val motion = AppThemeProvider.motion
+    Row(
         modifier = modifier
-            .background(AppThemeProvider.colors.topBarBackgroundColor)
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .glass(shape = AppThemeProvider.shapes.card, fill = colors.topBarBackgroundColor)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
+        val headerClick = if (conversation is ConversationUiItem.Group) {
+            Modifier.testTag("chat_header").clickable(onClick = onHeaderClick)
+        } else {
+            Modifier
+        }
+
+        // ProfilePicture: flies in from the conversation list's card.
+        HeaderProfilePicture(
+            title = title,
+            pictureUrl = profilePicture,
+            isOnline = isOnline,
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .sharedElementOrSelf(SharedElementKeys.conversationAvatar(conversation.conversationId))
+                .size(48.dp)
+                .then(headerClick)
+        )
+
+        Spacer(Modifier.width(12.dp))
+
+        Column(
+            modifier = Modifier.weight(1f).then(headerClick)
         ) {
-            val headerClick = if (conversation is ConversationUiItem.Group) {
-                Modifier.testTag("chat_header").clickable(onClick = onHeaderClick)
-            } else {
-                Modifier
-            }
-
-            // ProfilePicture
-            HeaderProfilePicture(
-                pictureUrl = profilePicture,
-                isOnline = isOnline,
-                modifier = Modifier
-                    .size(60.dp)
-                    .then(headerClick)
+            AppText(
+                title,
+                style = AppThemeProvider.typography.title.copy(fontSize = 18.sp),
+                maxLines = 1,
+                modifier = Modifier.sharedBoundsOrSelf(SharedElementKeys.conversationTitle(conversation.conversationId)),
             )
-
-            Spacer(Modifier.width(12.dp))
-
-            Column(
-                modifier = Modifier.weight(1f).then(headerClick)
-            ) {
-                AppText(title, style = TextStyle(fontWeight = FontWeight.Bold))
-                subtitleText?.let { subtitle ->
-                    val canMarquee = onlineStatus is OnlineStatus.LastSeen
-                    AppText(
-                        text = subtitle,
-                        style = TextStyle(fontSize = 14.sp),
-                        modifier = Modifier
-                            .then(
-                                if(canMarquee) {
-                                    Modifier
-                                        .basicMarquee(
-                                            iterations = 1,
-                                            animationMode = MarqueeAnimationMode.Immediately,
-                                            velocity = 40.dp
-                                        )
-                                } else Modifier
-                            )
-                    )
-                }
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(24.dp)
-            ) {
-                AppIcon(
-                    imageVector = videocam,
-                    contentDescription = null,
-                )
-
-                AppIcon(
-                    imageVector = call,
-                    contentDescription = null,
-                )
-
-                Box {
-                    AppIcon(
-                        imageVector = more_vert,
-                        contentDescription = "More options",
-                        modifier = Modifier.testTag("chat_menu").clickable { menuOpen = true },
-                    )
-                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        if (conversation is ConversationUiItem.Group) {
-                            DropdownMenuItem(text = { AppText("Group info") }, onClick = { menuOpen = false; onHeaderClick() })
-                        }
-                        DropdownMenuItem(
-                            text = { AppText("Starred messages") },
-                            onClick = { menuOpen = false; onOpenStarredMessages() },
-                            modifier = Modifier.testTag("menu_starred"),
+            // "Online" / "typing..." / last seen swap with a little slide.
+            AnimatedContent(
+                targetState = subtitleText,
+                transitionSpec = {
+                    (slideInVertically(motion.spatial()) { it } + fadeIn(motion.effects())) togetherWith
+                        (slideOutVertically(motion.spatial()) { -it } + fadeOut(motion.effects()))
+                },
+                label = "chatSubtitle",
+            ) { subtitle ->
+                if (subtitle == null) return@AnimatedContent
+                val canMarquee = onlineStatus is OnlineStatus.LastSeen
+                AppText(
+                    text = subtitle,
+                    style = AppThemeProvider.typography.caption.copy(
+                        color = if (isOnline) colors.onlineIndicatorColor else colors.mutedContentColor,
+                        fontSize = 13.sp,
+                    ),
+                    maxLines = 1,
+                    modifier = Modifier
+                        .then(
+                            if(canMarquee) {
+                                Modifier
+                                    .basicMarquee(
+                                        iterations = 1,
+                                        animationMode = MarqueeAnimationMode.Immediately,
+                                        velocity = 40.dp
+                                    )
+                            } else Modifier
                         )
+                )
+            }
+        }
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            HeaderAction(videocam, null) {}
+            HeaderAction(call, null) {}
+
+            Box {
+                HeaderAction(more_vert, "More options", Modifier.testTag("chat_menu")) { menuOpen = true }
+                DropdownMenu(
+                    expanded = menuOpen,
+                    onDismissRequest = { menuOpen = false },
+                    shape = AppThemeProvider.shapes.card,
+                ) {
+                    if (conversation is ConversationUiItem.Group) {
+                        DropdownMenuItem(text = { AppText("Group info") }, onClick = { menuOpen = false; onHeaderClick() })
                     }
+                    DropdownMenuItem(
+                        text = { AppText("Starred messages") },
+                        onClick = { menuOpen = false; onOpenStarredMessages() },
+                        modifier = Modifier.testTag("menu_starred"),
+                    )
                 }
             }
         }
+    }
+}
+
+/** A round, tinted icon button of the header that squishes when pressed. */
+@Composable
+private fun HeaderAction(icon: ImageVector, contentDescription: String?, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(40.dp)
+            .clip(AppThemeProvider.shapes.button)
+            .background(AppThemeProvider.colors.primaryColor.copy(alpha = 0.12f))
+            .bouncyClickable(onClick = onClick),
+    ) {
+        AppIcon(imageVector = icon, contentDescription = contentDescription, modifier = Modifier.size(20.dp))
     }
 }
 

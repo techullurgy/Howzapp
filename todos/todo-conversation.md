@@ -86,6 +86,10 @@ the chat contract; the conversation DTOs (`ConversationDto`, group/edit/delete/s
       vote in a poll, open a location, call back, double-tap to like) follows the message-event pattern in
       `feature-conversation.md` ("Message events"): whole-message gesture → `MessageEvent`; content action → the type's own ViewModel.
 - [ ] Image-message pending items show local files; check Coil loads `content://` URIs on each platform.
+- [ ] Redesign (design system, `knowledge-base/frontend/design-system.md`) needs a check on devices: the shared-element
+      card → chat transition and the predictive-back pop, the mesh's frame cost on low-end phones (fall back to
+      `AppMeshStyle(animated = false)` or `AppMotion.Reduced` if it drops frames), and the tab rail / two-column group
+      info on tablets and desktop. The Unread filter is not saved across process death.
 
 ## 3b. Video message player — minimize / move (Nav3's job)
 

@@ -32,6 +32,11 @@ internal class GroupInfoScreenStates : ScreenPreviewParameterProvider<GroupInfoS
     )
     private val asMember = asAdmin.copy(members = listOf(me.copy(isAdmin = false), alice, bob), isAdmin = false)
 
+    override val wideCases = listOf(
+        "Admin" shows GroupInfoScreenCase(asAdmin),
+        "Left the group" shows GroupInfoScreenCase(asMember.copy(members = listOf(alice, bob), isMember = false)),
+    )
+
     override val cases = listOf(
         "Loading" shows GroupInfoScreenCase(GroupInfoUiState()),
         "Admin" shows GroupInfoScreenCase(asAdmin),

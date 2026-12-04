@@ -27,8 +27,18 @@ internal data class ConversationPreviewUi(
     enum class Kind { Message, Deleted, Empty }
 }
 
+/** Which conversations the list shows. */
+internal enum class ConversationFilter { All, Unread }
+
+/**
+ * The list screen: [items] are the conversations that pass [filter]; [totalCount] and [unreadCount] count all
+ * conversations (for the filter chips).
+ */
 @Immutable
 internal data class ConversationListUiState(
     val isLoading: Boolean = true,
     val items: List<ConversationListItemUi> = emptyList(),
+    val filter: ConversationFilter = ConversationFilter.All,
+    val totalCount: Int = items.size,
+    val unreadCount: Int = items.count { it.unreadCount > 0 },
 )

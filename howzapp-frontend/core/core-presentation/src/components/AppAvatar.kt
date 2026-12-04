@@ -3,11 +3,11 @@ package com.techullurgy.howzapp.core.presentation.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -21,7 +21,8 @@ import com.techullurgy.howzapp.core.presentation.theme.AppThemeProvider
 import com.techullurgy.howzapp.core.presentation.theme.icons.person
 
 /**
- * A round avatar: the picture at [url], else the [name]'s initials, else a person icon.
+ * An avatar in the design's avatar shape: the picture at [url], else the [name]'s initials on a gradient picked from
+ * the name (so each person keeps their colours), else a person icon.
  */
 @Composable
 fun AppAvatar(
@@ -30,27 +31,40 @@ fun AppAvatar(
     modifier: Modifier = Modifier,
     size: Dp = 48.dp,
 ) {
+    val shape = AppThemeProvider.shapes.avatar
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .size(size)
-            .clip(CircleShape)
-            .background(AppThemeProvider.colors.separatorBackgroundColor),
+            .clip(shape)
+            .background(avatarGradient(name.orEmpty()), shape),
     ) {
         val initials = name?.let(::initialsOf).orEmpty()
+        val onGradient = AppThemeProvider.colors.onPrimaryColor
         when {
             url != null -> AppAsyncImage(url, contentDescription = name, contentScale = ContentScale.Crop, modifier = Modifier.size(size))
             initials.isNotEmpty() -> AppText(
                 initials,
                 style = TextStyle(
                     fontSize = (size.value * 0.38f).sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = AppThemeProvider.colors.separatorTextColor,
+                    fontWeight = FontWeight.Black,
+                    color = onGradient,
                 ),
             )
-            else -> AppIcon(person, contentDescription = null, tint = AppThemeProvider.colors.separatorTextColor, modifier = Modifier.size(size * 0.6f))
+            else -> AppIcon(person, contentDescription = null, tint = onGradient, modifier = Modifier.size(size * 0.6f))
         }
     }
+}
+
+/** A two-colour gradient chosen from the palette by [seed], so the same name always gets the same colours. */
+@Composable
+fun avatarGradient(seed: String): Brush {
+    val colors = AppThemeProvider.colors
+    val hues = listOf(colors.primaryColor, colors.secondaryColor, colors.tertiaryColor, colors.accentColor)
+    val hash = seed.fold(7) { acc, c -> acc * 31 + c.code }.let { if (it < 0) -it else it }
+    val first = hues[hash % hues.size]
+    val second = hues[(hash / hues.size + 1 + hash % hues.size) % hues.size].takeIf { it != first } ?: hues[(hash + 1) % hues.size]
+    return Brush.linearGradient(listOf(first, second))
 }
 
 /** Up to two initials: first letters of the first and last words of [name]. */

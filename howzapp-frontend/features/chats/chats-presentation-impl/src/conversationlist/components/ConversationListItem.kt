@@ -1,6 +1,12 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl.conversationlist.components
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Brush
+import com.techullurgy.howzapp.core.presentation.animation.SharedElementKeys
+import com.techullurgy.howzapp.core.presentation.animation.bouncyClickable
+import com.techullurgy.howzapp.core.presentation.animation.sharedBoundsOrSelf
+import com.techullurgy.howzapp.core.presentation.animation.sharedElementOrSelf
+import com.techullurgy.howzapp.core.presentation.effects.glass
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -27,7 +32,11 @@ import com.techullurgy.howzapp.feature.chats.presentation.impl.conversationlist.
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversationlist.ConversationPreviewUi
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversationlist.displayText
 
-/** Avatar, title, last message line, time and unread count of one conversation. */
+/**
+ * One conversation as a glass card: avatar, title, last message line, time and unread count. The avatar and title
+ * are shared elements, so opening the conversation flies them into its header. Unread cards get a glowing accent
+ * edge.
+ */
 @Composable
 internal fun ConversationListItem(
     item: ConversationListItemUi,
@@ -35,34 +44,46 @@ internal fun ConversationListItem(
     modifier: Modifier = Modifier
 ) {
     val colors = AppThemeProvider.colors
+    val type = AppThemeProvider.typography
     val hasUnread = item.unreadCount > 0
+    val shape = AppThemeProvider.shapes.card
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .sharedBoundsOrSelf(SharedElementKeys.conversationCard(item.conversationId))
+            .glass(shape = shape)
+            .then(
+                if (hasUnread) Modifier.border(1.5.dp, Brush.linearGradient(listOf(colors.accentColor, colors.primaryColor.copy(alpha = 0f))), shape)
+                else Modifier
+            )
+            .bouncyClickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
-        ConversationAvatar(title = item.title, pictureUrl = item.avatarUrl)
+        ConversationAvatar(
+            title = item.title,
+            pictureUrl = item.avatarUrl,
+            modifier = Modifier.sharedElementOrSelf(SharedElementKeys.conversationAvatar(item.conversationId)),
+        )
 
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(14.dp))
 
         Column(
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
             modifier = Modifier.weight(1f)
         ) {
             AppText(
                 text = item.title,
-                style = TextStyle(color = colors.contentColor, fontWeight = FontWeight.Bold, fontSize = 16.sp),
-                modifier = Modifier.fillMaxWidth(),
+                style = type.title.copy(color = colors.contentColor),
+                modifier = Modifier.sharedBoundsOrSelf(SharedElementKeys.conversationTitle(item.conversationId)),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             AppText(
                 text = item.preview.displayText,
-                style = TextStyle(
-                    color = colors.messageCardOtherTintContentColor,
+                style = type.body.copy(
+                    color = if (hasUnread) colors.contentColor else colors.mutedContentColor,
                     fontSize = 14.sp,
                     fontStyle = if (item.preview.kind == ConversationPreviewUi.Kind.Message) FontStyle.Normal else FontStyle.Italic,
                     fontWeight = if (hasUnread) FontWeight.SemiBold else FontWeight.Normal
@@ -82,10 +103,7 @@ internal fun ConversationListItem(
             item.timeLabel?.let { time ->
                 AppText(
                     text = time,
-                    style = TextStyle(
-                        color = if (hasUnread) colors.onlineIndicatorColor else colors.messageCardOtherTintContentColor,
-                        fontSize = 12.sp
-                    ),
+                    style = type.caption.copy(color = if (hasUnread) colors.onlineIndicatorColor else colors.mutedContentColor),
                     maxLines = 1
                 )
             }

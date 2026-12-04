@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,9 +20,13 @@ import androidx.compose.ui.unit.sp
 import com.techullurgy.howzapp.core.presentation.components.AppAsyncImage
 import com.techullurgy.howzapp.core.presentation.components.AppPreview
 import com.techullurgy.howzapp.core.presentation.components.AppText
+import com.techullurgy.howzapp.core.presentation.components.avatarGradient
 import com.techullurgy.howzapp.core.presentation.theme.AppThemeProvider
 
-/** Round picture of a conversation, or the first letter of its [title] when it has none. */
+/**
+ * Picture of a conversation in the design's avatar shape, or the first letter of its [title] on the title's own
+ * gradient when it has none.
+ */
 @Composable
 internal fun ConversationAvatar(
     title: String,
@@ -35,8 +38,8 @@ internal fun ConversationAvatar(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .size(size)
-            .clip(CircleShape)
-            .background(AppThemeProvider.colors.messageCardOtherColor)
+            .clip(AppThemeProvider.shapes.avatar)
+            .background(avatarGradient(title))
     ) {
         if (pictureUrl != null) {
             AppAsyncImage(
@@ -49,8 +52,8 @@ internal fun ConversationAvatar(
             AppText(
                 text = title.trim().firstOrNull()?.uppercase() ?: "?",
                 style = TextStyle(
-                    color = AppThemeProvider.colors.messageCardOtherTintContentColor,
-                    fontWeight = FontWeight.Bold,
+                    color = AppThemeProvider.colors.onPrimaryColor,
+                    fontWeight = FontWeight.Black,
                     fontSize = (size.value * 0.42f).sp
                 )
             )

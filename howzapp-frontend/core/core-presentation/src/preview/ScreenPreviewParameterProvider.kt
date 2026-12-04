@@ -2,11 +2,15 @@ package com.techullurgy.howzapp.core.presentation.preview
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 
-/** One state of a screen preview: [name] is what the preview pane shows for it. */
+/**
+ * One state of a screen preview: [name] is what the preview pane shows for it; [wide] draws it tablet-sized
+ * (see [ScreenPreview]) to check the adaptive layout.
+ */
 data class ScreenPreviewCase<out T>(
     val name: String,
     val state: T,
     val isDarkTheme: Boolean = false,
+    val wide: Boolean = false,
 )
 
 /**
@@ -36,6 +40,12 @@ abstract class ScreenPreviewParameterProvider<T>(
     /** The screen's states, in the order they should appear, each with its display name. */
     protected abstract val cases: List<Pair<String, T>>
 
+    /**
+     * States to draw once more tablet-sized ("Name · Wide"), for screens that rearrange themselves on large screens.
+     * Light theme only.
+     */
+    protected open val wideCases: List<Pair<String, T>> = emptyList()
+
     /** `"Name" shows state` — one entry of [cases]. */
     protected infix fun String.shows(state: T): Pair<String, T> = this to state
 
@@ -45,7 +55,7 @@ abstract class ScreenPreviewParameterProvider<T>(
                 add(ScreenPreviewCase(name, state, isDarkTheme = false))
                 if (includeDarkTheme) add(ScreenPreviewCase("$name · Dark", state, isDarkTheme = true))
             }
-        }
+        } + wideCases.map { (name, state) -> ScreenPreviewCase("$name · Wide", state, wide = true) }
     }
 
     override val values: Sequence<ScreenPreviewCase<T>> get() = expanded.asSequence()

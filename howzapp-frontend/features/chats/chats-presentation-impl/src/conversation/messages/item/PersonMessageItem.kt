@@ -85,7 +85,7 @@ private fun MessageBubble(message: MessageUiItem, anchorDirection: AnchorDirecti
     MessageContainer(
         item = message,
         direction = anchorDirection,
-        modifier = Modifier.widthIn(max = 250.dp)
+        modifier = Modifier.widthIn(max = 320.dp)
     ) {
         Column {
             message.replyTo?.let { replyTo ->

@@ -1,6 +1,14 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.item
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,23 +20,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.innerShadow
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.techullurgy.howzapp.core.presentation.components.AppPreview
@@ -66,33 +63,28 @@ fun MessageContainer(
     }
 
     val readTickColor = AppThemeProvider.colors.readTickColor
+    val colors = AppThemeProvider.colors
+    val mine = item.owner is OwnerMetadata.Person.You
+    val shape = AppThemeProvider.shapes.bubble(mine = mine, tail = direction != null)
+    // Yours glow in a soft brand gradient; theirs are frosted glass.
+    val fill: Brush = if (mine) {
+        Brush.linearGradient(listOf(containerColor, lerp(containerColor, colors.tertiaryColor, if (colors.isDark) 0.35f else 0.22f)))
+    } else {
+        SolidColor(containerColor)
+    }
 
     Box(
         modifier = modifier
-            .drawBehind {
-                if (direction != null) {
-                    drawOutline(
-                        outline = BubbleShape(
-                            direction
-                        ).createOutline(size, LayoutDirection.Ltr, this),
-                        color = containerColor
-                    )
-                } else {
-                    drawRoundRect(
-                        color = containerColor,
-                        cornerRadius = CornerRadius(20f)
-                    )
-                }
+            .dropShadow(shape) {
+                radius = 14f
+                alpha = if (colors.isDark) 0.35f else 0.12f
+                color = if (mine) colors.primaryColor else Color.Black
+                offset = Offset(0f, 4f)
             }
-            .innerShadow(if(direction != null) BubbleShape(
-                direction
-            ) else RectangleShape) {
-                spread = 8f
-                alpha = 0.4f
-                radius = 10f
-                color = Color.Black
-            }
-            .padding(4.dp)
+            .clip(shape)
+            .background(fill, shape)
+            .border(1.dp, colors.surfaceBorderColor.copy(alpha = if (mine) 0.25f else 0.6f), shape)
+            .padding(horizontal = 6.dp, vertical = 4.dp)
     ) {
         Layout(
             content = {
@@ -142,39 +134,7 @@ fun MessageContainer(
     }
 }
 
-class BubbleShape(private val direction: AnchorDirection): Shape {
-    override fun createOutline(
-        size: Size,
-        layoutDirection: LayoutDirection,
-        density: Density
-    ): Outline {
-        val path = with(density) {
-            Path().apply {
-                when (direction) {
-                    AnchorDirection.LEFT -> {
-                        moveTo((-10).dp.toPx(), 0f)
-                        lineTo(size.width, 0f)
-                        lineTo(size.width, size.height)
-                        lineTo(0f, size.height)
-                        lineTo(0f, 10.dp.toPx())
-                        close()
-                    }
-
-                    AnchorDirection.RIGHT -> {
-                        moveTo(size.width + 10.dp.toPx(), 0f)
-                        lineTo(0f, 0f)
-                        lineTo(0f, size.height)
-                        lineTo(size.width, size.height)
-                        lineTo(size.width, 10.dp.toPx())
-                        close()
-                    }
-                }
-            }
-        }
-        return Outline.Generic(path = path)
-    }
-}
-
+/** Which side a bubble that starts a run of messages points from; its shape gets a tight corner there. */
 enum class AnchorDirection {
     LEFT, RIGHT
 }

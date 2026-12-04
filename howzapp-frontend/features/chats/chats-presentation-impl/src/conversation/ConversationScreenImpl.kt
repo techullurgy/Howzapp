@@ -1,5 +1,8 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl.conversation
 
+import androidx.compose.ui.Modifier
+import com.techullurgy.howzapp.core.presentation.animation.SharedElementKeys
+import com.techullurgy.howzapp.core.presentation.animation.sharedBoundsOrSelf
 import com.techullurgy.howzapp.feature.chats.presentation.impl.common.ConversationJumps
 import org.koin.compose.koinInject
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -102,6 +105,8 @@ private fun ConversationScreen(
                 topBar = { ConversationTopBar(conversationId) },
                 inputBar = { ConversationInputBar(conversationId) },
                 messages = { modifier -> ConversationMessages(conversationId = conversationId, modifier = modifier) },
+                // Container transform: the list's card grows into this screen (and shrinks back on return).
+                modifier = Modifier.sharedBoundsOrSelf(SharedElementKeys.conversationCard(conversationId)),
             )
         }
     }

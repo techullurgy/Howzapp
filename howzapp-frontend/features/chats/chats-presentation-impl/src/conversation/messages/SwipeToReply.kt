@@ -20,7 +20,17 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.SeekableTransitionState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.rememberTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import com.techullurgy.howzapp.core.presentation.effects.brandGradient
+import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -41,12 +51,17 @@ import kotlinx.coroutines.flow.filter
 
 internal enum class SwipeToReplyAnchor { Resting, Reply }
 
+/** The length of the reply icon's reveal; the drag seeks through it. */
+private const val RevealMillis = 300
+
 /** How far a message moves left before letting go replies to it. */
 internal val SwipeToReplyDistance = 72.dp
 
 /**
  * Swiping [content] left by [SwipeToReplyDistance] calls [onReply] once it settles there, then
- * springs back. A reply icon fades in behind the message while it is dragged.
+ * springs back. A reply icon grows, spins upright and fills with the brand gradient behind the
+ * message while it is dragged: a [SeekableTransitionState] that the drag distance seeks, so the icon
+ * follows the finger exactly (and plays backwards when the message springs back).
  */
 @Composable
 internal fun SwipeToReply(
@@ -77,17 +92,60 @@ internal fun SwipeToReply(
 
     val offset = state.offset.takeUnless { it.isNaN() } ?: 0f
 
+    val reveal = remember { SeekableTransitionState(SwipeToReplyAnchor.Resting) }
+    LaunchedEffect(reveal, distancePx) {
+        snapshotFlow { ((state.offset.takeUnless { it.isNaN() } ?: 0f).let(::abs) / distancePx).coerceIn(0f, 1f) }
+            .collectLatest { fraction ->
+                if (fraction == 0f) reveal.snapTo(SwipeToReplyAnchor.Resting)
+                else reveal.seekTo(fraction, targetState = SwipeToReplyAnchor.Reply)
+            }
+    }
+    val transition = rememberTransition(reveal, label = "swipeToReply")
+    val iconScale = transition.animateFloat(
+        transitionSpec = {
+            keyframes {
+                durationMillis = RevealMillis
+                0.3f at 0
+                1.25f at (RevealMillis * 0.8f).toInt()
+                1.05f at RevealMillis
+            }
+        },
+        label = "replyIconScale",
+    ) { if (it == SwipeToReplyAnchor.Reply) 1.05f else 0.3f }
+    val iconTurn = transition.animateFloat(
+        transitionSpec = { tween(RevealMillis, easing = LinearEasing) },
+        label = "replyIconTurn",
+    ) { if (it == SwipeToReplyAnchor.Reply) 0f else -140f }
+    val fill = transition.animateFloat(
+        transitionSpec = { tween(RevealMillis, easing = LinearEasing) },
+        label = "replyIconFill",
+    ) { if (it == SwipeToReplyAnchor.Reply) 1f else 0f }
+    val brand = brandGradient()
+    val idleTint = AppThemeProvider.colors.contentColor
+    val onBrand = AppThemeProvider.colors.onPrimaryColor
+
     Box(modifier = modifier.fillMaxWidth()) {
-        AppIcon(
-            imageVector = reply,
-            contentDescription = null,
-            tint = AppThemeProvider.colors.contentColor,
+        Box(
+            contentAlignment = Alignment.Center,
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .padding(end = 12.dp)
-                .size(22.dp)
-                .alpha((abs(offset) / distancePx).coerceIn(0f, 1f))
-        )
+                .size(36.dp)
+                .graphicsLayer {
+                    alpha = fill.value.coerceAtLeast(0.001f)
+                    scaleX = iconScale.value
+                    scaleY = iconScale.value
+                    rotationZ = iconTurn.value
+                }
+                .drawBehind { drawCircle(brand, alpha = fill.value) }
+        ) {
+            AppIcon(
+                imageVector = reply,
+                contentDescription = null,
+                tint = lerp(idleTint, onBrand, fill.value),
+                modifier = Modifier.size(20.dp)
+            )
+        }
         Box(
             modifier = Modifier
                 .fillMaxWidth()

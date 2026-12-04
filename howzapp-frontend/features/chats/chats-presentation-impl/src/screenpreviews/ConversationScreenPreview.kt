@@ -133,59 +133,59 @@ internal class ConversationScreenStates : ScreenPreviewParameterProvider<Convers
     private val data = ConversationScreenPreviewData
 
     override val cases = listOf(
-//        "Loading" shows ConversationScreenState(conversation = null),
-//        "New conversation, no messages" shows ConversationScreenState(data.direct),
-//        "Chat, contact online" shows ConversationScreenState(data.direct, data.chat),
+        "Loading" shows ConversationScreenState(conversation = null),
+        "New conversation, no messages" shows ConversationScreenState(data.direct),
+        "Chat, contact online" shows ConversationScreenState(data.direct, data.chat),
         "Unread messages, last seen" shows ConversationScreenState(data.directLastSeen, data.withUnread),
-//        "Group with media, not downloaded" shows ConversationScreenState(data.group, data.groupMedia),
-//        "Group with media, downloading" shows ConversationScreenState(data.group, data.groupMedia, downloads = MediaDownloadStatus.Downloading(0.4f)),
-//        "Group with media, downloaded" shows ConversationScreenState(
-//            data.group, data.groupMedia, downloads = MediaDownloadStatus.Downloaded("/media/preview/file")
-//        ),
-//        "Group with media, downloads failed" shows ConversationScreenState(
-//            data.group, data.groupMedia, downloads = MediaDownloadStatus.Failed("HTTP 404")
-//        ),
-//        "Selecting one message" shows ConversationScreenState(
-//            data.direct, data.chat, selection = SelectionPreview(1, SelectionActions(canReply = true, canStar = true)), selectedIds = setOf("m5")
-//        ),
-//        "Selecting your message" shows ConversationScreenState(
-//            data.direct, data.chat,
-//            selection = SelectionPreview(1, SelectionActions(canReply = true, canEdit = true, canStar = true, canDeleteForEveryone = true, canDeleteForMe = true)),
-//            selectedIds = setOf("m5")
-//        ),
-//        "Editing a message" shows ConversationScreenState(
-//            data.direct, data.chat,
-//            input = ChatInputUiState(hasDraftText = true, editing = EditingMessage("c1", "m5", 5, ChatPreview.shortText)),
-//            draft = "On my way, 10 minutes"
-//        ),
-//        "Message action failed" shows ConversationScreenState(
-//            data.direct, data.chat, input = ChatInputUiState(error = "That message can't be changed anymore.")
-//        ),
-//        "Selecting several messages" shows ConversationScreenState(
-//            data.direct, data.chat, selection = SelectionPreview(3, SelectionActions(canStar = true, canDeleteForEveryone = true, canDeleteForMe = true)), selectedIds = setOf("m5", "m4", "m2")
-//        ),
-//        "Messages waiting to send" shows ConversationScreenState(
-//            data.direct, data.chat,
-//            pending = listOf(
-//                data.pending("1", PendingSendState.Failed),
-//                data.pending("2", PendingSendState.WaitingForEarlier),
-//                data.pending("3", PendingSendState.Uploading(60), ImageMessage(listOf(ChatPreview.media("p3_image")), null)),
-//                data.pending("4", PendingSendState.Sending),
-//            )
-//        ),
-//        "Typing a message" shows ConversationScreenState(
-//            data.direct, data.chat, input = ChatInputUiState(hasDraftText = true), draft = "On my way, 10 minutes"
-//        ),
-//        "Replying to a message" shows ConversationScreenState(
-//            data.direct, data.chat, input = ChatInputUiState(hasDraftText = true, replyTo = data.replyTarget), draft = "Yes!"
-//        ),
-//        "Sending" shows ConversationScreenState(
-//            data.direct, data.chat, input = ChatInputUiState(hasDraftText = true, isSending = true), draft = "Sending this"
-//        ),
-//        "Could not send" shows ConversationScreenState(
-//            data.direct, data.chat,
-//            input = ChatInputUiState(hasDraftText = true, error = "The message could not be queued."), draft = "Try again"
-//        ),
+        "Group with media, not downloaded" shows ConversationScreenState(data.group, data.groupMedia),
+        "Group with media, downloading" shows ConversationScreenState(data.group, data.groupMedia, downloads = MediaDownloadStatus.Downloading(0.4f)),
+        "Group with media, downloaded" shows ConversationScreenState(
+            data.group, data.groupMedia, downloads = MediaDownloadStatus.Downloaded("/media/preview/file")
+        ),
+        "Group with media, downloads failed" shows ConversationScreenState(
+            data.group, data.groupMedia, downloads = MediaDownloadStatus.Failed("HTTP 404")
+        ),
+        "Selecting one message" shows ConversationScreenState(
+            data.direct, data.chat, selection = SelectionPreview(1, SelectionActions(canReply = true, canStar = true)), selectedIds = setOf("m5")
+        ),
+        "Selecting your message" shows ConversationScreenState(
+            data.direct, data.chat,
+            selection = SelectionPreview(1, SelectionActions(canReply = true, canEdit = true, canStar = true, canDeleteForEveryone = true, canDeleteForMe = true)),
+            selectedIds = setOf("m5")
+        ),
+        "Editing a message" shows ConversationScreenState(
+            data.direct, data.chat,
+            input = ChatInputUiState(hasDraftText = true, editing = EditingMessage("c1", "m5", 5, ChatPreview.shortText)),
+            draft = "On my way, 10 minutes"
+        ),
+        "Message action failed" shows ConversationScreenState(
+            data.direct, data.chat, input = ChatInputUiState(error = "That message can't be changed anymore.")
+        ),
+        "Selecting several messages" shows ConversationScreenState(
+            data.direct, data.chat, selection = SelectionPreview(3, SelectionActions(canStar = true, canDeleteForEveryone = true, canDeleteForMe = true)), selectedIds = setOf("m5", "m4", "m2")
+        ),
+        "Messages waiting to send" shows ConversationScreenState(
+            data.direct, data.chat,
+            pending = listOf(
+                data.pending("1", PendingSendState.Failed),
+                data.pending("2", PendingSendState.WaitingForEarlier),
+                data.pending("3", PendingSendState.Uploading(60), ImageMessage(listOf(ChatPreview.media("p3_image")), null)),
+                data.pending("4", PendingSendState.Sending),
+            )
+        ),
+        "Typing a message" shows ConversationScreenState(
+            data.direct, data.chat, input = ChatInputUiState(hasDraftText = true), draft = "On my way, 10 minutes"
+        ),
+        "Replying to a message" shows ConversationScreenState(
+            data.direct, data.chat, input = ChatInputUiState(hasDraftText = true, replyTo = data.replyTarget), draft = "Yes!"
+        ),
+        "Sending" shows ConversationScreenState(
+            data.direct, data.chat, input = ChatInputUiState(hasDraftText = true, isSending = true), draft = "Sending this"
+        ),
+        "Could not send" shows ConversationScreenState(
+            data.direct, data.chat,
+            input = ChatInputUiState(hasDraftText = true, error = "The message could not be queued."), draft = "Try again"
+        ),
     )
 }
 

@@ -14,6 +14,7 @@ settings:
     serialization: enabled
 dependencies:
   - ../../core/core-navigation
+  - ../../core/core-presentation
   - $kotlin.serialization.json
   - $libs.jetbrains.navigation3
   - $libs.androidx.savedstate.compose

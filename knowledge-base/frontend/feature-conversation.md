@@ -37,8 +37,8 @@ One folder (= one package) per screen/area; inside it the screen wiring, ViewMod
 
 | Package (under `...chats.presentation.impl`) | Contents |
 |---|---|
-| `conversationlist` | `ConversationListScreenImpl`, stateless `ConversationListScreenContent` (scaffold + list), `ConversationListViewModel`, `ConversationListMappers`, `ConversationListItemUi` (UI models) |
-| `conversationlist.components` | `ConversationListContent`, `ConversationListItem`, `ConversationAvatar`, `UnreadCountBadge` |
+| `conversationlist` | `ConversationListScreenImpl`, stateless `ConversationListScreenContent` (scaffold + list), `ConversationListViewModel`, `ConversationListMappers`, `ConversationListItemUi` (UI models, `ConversationFilter` All / Unread) |
+| `conversationlist.components` | `ConversationListContent`, `ConversationListHeader` (title + filter chips), `ConversationListItem`, `ConversationCardSkeleton`, `ConversationListEmpty`, `ConversationAvatar`, `UnreadCountBadge` |
 | `conversation` | screen + scope: `ConversationScreenImpl`, stateless `ConversationScreenContent` (scaffold with top bar / messages / composer slots), `ConversationScopeHolder`, `ConversationViewModelStore`, `ConversationMediator`, `ConversationAudioCoordinator` |
 | `conversation.messages` | message list: `ConversationMessages` (ViewModel-bound) + stateless `MessagesList`, `MessageGrouping` (bubble anchor, lazy content types), `ChatContentViewModel`, `MessageEvent` + `LocalMessageEvents` + `MessageInteractionsViewModel` (whole-message events), `ConversationUiMappers`, `SelectableMessage`, `SwipeToReply`, pending rows, `ReportSeenIncomingMessages` |
 | `conversation.messages.item` | `MessageItemViewModel` contract + `rememberMessageItemViewModel`; the bubble chrome: `MessageContainer`, `PersonMessageItem`, `PersonMessageRow` (side + avatar), `ReplyQuote`, status icon, system banner/message, profile marker |
@@ -63,13 +63,29 @@ One folder (= one package) per screen/area; inside it the screen wiring, ViewMod
 
 Put a new file in the package of the area it belongs to; a new area gets a new package.
 
+- **Look & motion** (design system: [`design-system.md`](design-system.md)): bubbles take their shape from
+  `AppThemeProvider.shapes.bubble(mine, tail)` (your messages get the brand gradient); message rows enter with
+  `animateItem` + `staggeredEntrance`; `SwipeToReply` drives a `SeekableTransitionState` with the drag fraction (the reply
+  icon scales, turns and fills as you pull, then settles); `ChatTopAppBar` is a floating glass pill whose subtitle
+  (typing / online / last seen) swaps with `AnimatedContent` and whose avatar has a pulsing ring when online;
+  `ChatInputBar` is a glass pill whose attach menu (`FlexBox`) appears with `AnimatedVisibility` and whose
+  send / mic / save button morphs with `AnimatedContent`.
+
 - **Entry:** `IConversationScreen(conversationId)` (impl `IConversationScreenImpl`, `@Factory`). Navigation:
   `ChatRoute.ConversationRoute(conversationId)` is bound in `chatNavigationModule` (Nav3 `navigation<>`). Its entries navigate with `LocalAppNavigator.current` (`core-navigation`, provided by `Nav3App`), never `koinInject<Navigator>()`: the navigator exists only at runtime, so Koin's compile-time check (KOIN-D003) would fail.
   `ChatRoute.ConversationListRoute` is bound to the conversations list (below); tapping a row navigates to `ConversationRoute`.
 - **Conversations list** (`IConversationListScreen(onOpenConversation, onNewGroup)`, impl `IConversationListScreenImpl`;
   a "New group" floating button opens `ChatRoute.NewGroupRoute`):
-  `ConversationListScreen` (wires `ConversationListViewModel`) → stateless `ConversationListContent` (loading / empty / `LazyColumn`)
-  → `ConversationListItem` = `ConversationAvatar` (picture or first letter) + title + last-message line + time + `UnreadCountBadge` ("99+" above 99).
+  `ConversationListScreen` (wires `ConversationListViewModel`) → stateless `ConversationListContent`: a `LazyVerticalGrid`
+  (`GridCells.Adaptive(340.dp)`: one column on phones, more on wide windows) whose full-span first item is
+  `ConversationListHeader` (gradient "Chats" title, `FlexBox` of filter chips "All · n" / "Unread · n", tags
+  `filter_all` / `filter_unread`); then six shimmering `ConversationCardSkeleton`s while loading, `ConversationListEmpty`
+  ("No conversations yet", or "All caught up" under the Unread filter) or the cards (`animateItem` + `staggeredEntrance`)
+  → `ConversationListItem` = glass card (accent border when unread) with `ConversationAvatar` (picture or first letter) + title + last-message line + time + `UnreadCountBadge` ("99+" above 99, the count rolls and pops when it changes).
+  The filter lives in the ViewModel (`onFilterChange`, not saved); `ConversationListUiState` carries `filter`, `totalCount` and `unreadCount`.
+  The "New group" `AppFab` (tag `new_group`) shows its label only while the grid is at the top.
+  The card, its avatar and title are shared elements (`SharedElementKeys.conversationCard/Avatar/Title(id)`): opening a chat grows
+  the card into the conversation screen (`sharedBoundsOrSelf` on `ConversationScreenContent`) and flies avatar and title into `ChatTopAppBar`.
   `ConversationListViewModel` observes the signed-in user (`ObserveOwnerUserUseCase`) and the users it needs (`ObserveUsersUseCase`,
   so a name stored after the list was built shows up at once),
   then `ConversationSummary.toListItemUi` (`screens/ConversationListMappers.kt`) builds `ConversationListItemUi`:
@@ -233,6 +249,10 @@ bar hides what is too late (`selectionActions(selected, count, now)`).
   screen shows "You're no longer a member" and only the group.
 - **Add members** (`AddGroupMembersViewModel(conversationId)`): the same picker; current members are listed greyed out
   ("Already in the group") and can't be picked; "Add" → `ManageGroupMembersUseCase.add`, closes on success.
+- **Layout:** group info is adaptive (`AdaptiveBox`): compact windows use one `LazyColumn`; medium and wider a two-column
+  `Grid` (profile card at 38 %, members list beside it; tracks are `MinMax(0.dp, 1.fr)` so the grid never asks the lazy
+  list for intrinsic sizes). `SelectedMembersRow` is a wrapping `FlexBox` inside a `LookaheadScope`: chips glide to their
+  new place (`animateBounds`) when one is added or removed.
 
 ### 2.1b Video message player
 
@@ -518,4 +538,6 @@ send states, selection, light/dark, empty/long content…). Shared pieces:
     selecting one / several, messages waiting to send (failed, waiting, uploading, sending), typing, replying, sending, could not send.
   - `VideoMessagePlayerScreenPreview` → `VideoMessagePlayerContent`: loading, not found, opening, buffering, streaming, paused, muted,
     streaming while downloading, download failed, playing from device, ended, no caption, network error, not supported.
+  - `ConversationListScreenPreview` also has the Unread filter (with and without unread chats); it and `GroupInfoScreenPreview`
+    add "· Wide" cases (`wideCases`, drawn at 1024 × 720) for the adaptive layouts.
   - `test/screenpreviews/ScreenPreviewsRenderTest` renders every case (sets `Dispatchers.Main` for `LazyPagingItems`).

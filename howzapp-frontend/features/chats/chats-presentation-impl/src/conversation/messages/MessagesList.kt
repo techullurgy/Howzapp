@@ -14,6 +14,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import com.techullurgy.howzapp.core.presentation.animation.staggeredEntrance
+import com.techullurgy.howzapp.core.presentation.theme.AppThemeProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -62,6 +64,7 @@ internal fun MessagesList(
 
     val selectionMode = selectedIds.isNotEmpty()
     val onEvent = LocalMessageEvents.current
+    val motion = AppThemeProvider.motion
 
     LazyColumn(
         state = listState,
@@ -75,7 +78,7 @@ internal fun MessagesList(
             contentType = { "pending" }
         ) { index ->
             val item = pending[index]
-            Column(Modifier.fillMaxWidth().padding(bottom = 2.dp)) {
+            Column(Modifier.animateItem(placementSpec = motion.spatial()).staggeredEntrance(0).fillMaxWidth().padding(bottom = 2.dp)) {
                 PersonMessageItem(
                     message = item.message,
                     anchorDirection = null,
@@ -103,7 +106,13 @@ internal fun MessagesList(
             val anchorDirection = decideAnchorDirection(previous, current)
 
             Column(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp)
+                // New messages rise in (the visible ones cascade up from the composer when the chat opens) and
+                // the others glide up to make room.
+                modifier = Modifier
+                    .animateItem(placementSpec = motion.spatial())
+                    .staggeredEntrance(index)
+                    .fillMaxWidth()
+                    .padding(bottom = 2.dp)
             ) {
                 when(current) {
                     is ListItem.MessageListItem -> {
