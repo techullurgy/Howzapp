@@ -2,7 +2,7 @@
 
 State: **client built** — sign-in (phone + code), session and token refresh, sign-out with a database wipe
 (`SignOutUseCase`, and `SessionEndedObserver` for forced sign-outs), and the app-shell gate in `shared/App.kt`. Tested on
-JVM. There is no backend auth service yet. Design: `knowledge-base/frontend/feature-auth.md`.
+JVM. The backend auth service and gateway exist (`howzapp-new-backend/auth`, `gateway`). Design: `knowledge-base/frontend/feature-auth.md`.
 
 ## 1. Backend contract
 
@@ -10,15 +10,18 @@ All backend work across features is collected by service in `todo-backend.md`; k
 
 DTOs are in `howzapp-common` (`requests/AuthRequests.kt`, `responses/AuthResponses.kt`).
 
-- [ ] Auth service (none exists): `POST /auth/code/request`, `POST /auth/code/verify` → `AuthResponse(userId,
-      accessToken, refreshToken, isNewUser)`, `POST /auth/refresh` (rotating refresh tokens; the client treats
-      401/403 as "refresh token rejected" and signs out, anything else as temporary), `POST /auth/logout`.
-- [ ] Sending the code (SMS provider), rate limiting, code expiry.
-- [ ] JWT validation in a gateway or each service so `Principal.name` is the user id (sync-service, user-service and
-      the websocket-service handshake already read it).
-- [ ] Websocket handshake accepts the bearer token (`Authorization` on the upgrade request); verify against
-      `KtorWebSocketManager`.
-- [ ] Creating the user record on first verify (user-service), so `GET /me` works right after sign-in.
+- [x] Auth service (`howzapp-new-backend/auth`): `POST /auth/code/request`, `POST /auth/code/verify` → `AuthResponse(userId,
+      accessToken, refreshToken, isNewUser)`, `POST /auth/refresh` (rotating; a rejected token is 401), `POST /auth/logout`.
+      Status codes match `toSignInError()`: 400 invalid phone, 401 wrong code, 410 expired, 429 too many attempts /
+      resend too soon.
+- [x] Code expiry (10 min), resend delay (30 s), attempt limit (5), per-IP rate limit in the gateway.
+- [ ] Sending the code by SMS (only a log sender exists; the code appears in the auth service's log).
+- [x] JWT validation in the gateway and in every service (RS256, JWKS from the auth service).
+- [x] Websocket handshake: the gateway and the realtime service check the bearer on `/ws`; an expired token closes the
+      connection with code 4001 (the client should refresh before reconnecting).
+- [ ] Creating the user record on first verify (user service, from `auth.account-created`), so `GET /me` works right
+      after sign-in (backend phase 2).
+- [ ] Client config: the HTTP base URL must point at the gateway (none set in `base/base-network` yet).
 - [ ] *(later)* `session.revoked` websocket event; `POST /me/devices` push token registration; account deletion.
 
 ## 2. Token plumbing (client, existing modules)

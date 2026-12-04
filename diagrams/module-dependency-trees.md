@@ -8,7 +8,7 @@ A module that is reached along several paths is drawn once, with several arrows 
   has the colour of the module it points to. The root has a thicker border.
 - `A --> B`: A depends on B (a relative-path entry in A's `module.yaml` `dependencies:`); `A ==> B` (thick): with
   `exported`, so B is also visible to everything that depends on A.
-- Each node shows the module and its parent folder. Library dependencies and the commented-out `howzapp-backend/*`
+- Each node shows the module and its parent folder. Library dependencies, `test-dependencies:` and the commented-out `howzapp-backend/*`
   modules are not shown. Update this file when modules or their dependencies change.
 
 ## Modules
@@ -28,6 +28,14 @@ A module that is reached along several paths is drawn once, with several arrows 
 | core | [core-database](#tree-core-core-database) (0), [core-domain](#tree-core-core-domain) (0), [core-download](#tree-core-core-download) (0), [core-files](#tree-core-core-files) (0), [core-navigation](#tree-core-core-navigation) (0), [core-network-fileupload](#tree-core-core-network-fileupload) (2), [core-network-http](#tree-core-core-network-http) (0), [core-network-system](#tree-core-core-network-system) (0), [core-network-websockets](#tree-core-core-network-websockets) (1), [core-presentation](#tree-core-core-presentation) (0), [core-qualifiers](#tree-core-core-qualifiers) (0), [core-session](#tree-core-core-session) (0), [core-ui-camera](#tree-core-core-ui-camera) (0), [core-ui-filepicker](#tree-core-core-ui-filepicker) (1), [core-ui-media](#tree-core-core-ui-media) (0), [core-ui-permissions](#tree-core-core-ui-permissions) (1), [core-ui-videoeditor](#tree-core-core-ui-videoeditor) (0), [core-ui-voicerecorder](#tree-core-core-ui-voicerecorder) (0), [core-utils](#tree-core-core-utils) (0) |
 | howzapp-common | [howzapp-common](#tree-howzapp-common) (0) |
 | howzapp-fake-server | [howzapp-fake-server](#tree-howzapp-fake-server) (1) |
+| howzapp-new-backend/platform | [platform-domain](#tree-new-backend-platform-platform-domain) (0), [platform-messaging](#tree-new-backend-platform-platform-messaging) (0), [platform-r2dbc](#tree-new-backend-platform-platform-r2dbc) (0), [platform-security](#tree-new-backend-platform-platform-security) (1), [platform-testing](#tree-new-backend-platform-platform-testing) (0), [platform-web](#tree-new-backend-platform-platform-web) (1) |
+| howzapp-new-backend/auth | [auth-service-app](#tree-new-backend-auth-auth-service-app) (9), [auth-service-controller](#tree-new-backend-auth-auth-service-controller) (3), [auth-service-data](#tree-new-backend-auth-auth-service-data) (4), [auth-service-domain](#tree-new-backend-auth-auth-service-domain) (1) |
+| howzapp-new-backend/gateway | [gateway-service-app](#tree-new-backend-gateway-gateway-service-app) (3) |
+| howzapp-new-backend/user | [user-service-app](#tree-new-backend-user-user-service-app) (9), [user-service-controller](#tree-new-backend-user-user-service-controller) (5), [user-service-data](#tree-new-backend-user-user-service-data) (5), [user-service-domain](#tree-new-backend-user-user-service-domain) (1) |
+| howzapp-new-backend/conversation | [conversation-service-app](#tree-new-backend-conversation-conversation-service-app) (9), [conversation-service-controller](#tree-new-backend-conversation-conversation-service-controller) (5), [conversation-service-data](#tree-new-backend-conversation-conversation-service-data) (5), [conversation-service-domain](#tree-new-backend-conversation-conversation-service-domain) (1) |
+| howzapp-new-backend/realtime | [realtime-service-app](#tree-new-backend-realtime-realtime-service-app) (8), [realtime-service-controller](#tree-new-backend-realtime-realtime-service-controller) (5), [realtime-service-data](#tree-new-backend-realtime-realtime-service-data) (3), [realtime-service-domain](#tree-new-backend-realtime-realtime-service-domain) (1) |
+| howzapp-new-backend/media | [media-service-app](#tree-new-backend-media-media-service-app) (8), [media-service-controller](#tree-new-backend-media-media-service-controller) (4), [media-service-data](#tree-new-backend-media-media-service-data) (3), [media-service-domain](#tree-new-backend-media-media-service-domain) (1) |
+| howzapp-new-backend/status | [status-service-app](#tree-new-backend-status-status-service-app) (9), [status-service-controller](#tree-new-backend-status-status-service-controller) (5), [status-service-data](#tree-new-backend-status-status-service-data) (5), [status-service-domain](#tree-new-backend-status-status-service-domain) (1) |
 
 <a id="tree-app-androidapp"></a>
 
@@ -3851,6 +3859,994 @@ flowchart TB
     style M_howzapp_fake_server fill:#d1eefa,stroke:#1c9ec4,stroke-width:4px,color:#111
     style M_howzapp_common fill:#d1d1fa,stroke:#1718a1,stroke-width:2px,color:#111
     linkStyle 0 stroke:#1718a1,stroke-width:1.5px
+```
+
+[↑ Modules](#modules)
+
+<a id="tree-new-backend-platform-platform-domain"></a>
+
+## howzapp-new-backend/platform/platform-domain
+
+Depends on no other module (a leaf).
+
+```mermaid
+flowchart TB
+    M_new_backend_platform_platform_domain["platform-domain<br/><small>howzapp-new-backend/platform</small>"]
+    style M_new_backend_platform_platform_domain fill:#ede4d6,stroke:#6b4f2a,stroke-width:4px,color:#111
+```
+
+[↑ Modules](#modules)
+
+<a id="tree-new-backend-platform-platform-messaging"></a>
+
+## howzapp-new-backend/platform/platform-messaging
+
+Depends on no other module (a leaf).
+
+```mermaid
+flowchart TB
+    M_new_backend_platform_platform_messaging["platform-messaging<br/><small>howzapp-new-backend/platform</small>"]
+    style M_new_backend_platform_platform_messaging fill:#d6ede4,stroke:#2a6b4f,stroke-width:4px,color:#111
+```
+
+[↑ Modules](#modules)
+
+<a id="tree-new-backend-platform-platform-r2dbc"></a>
+
+## howzapp-new-backend/platform/platform-r2dbc
+
+Depends on no other module (a leaf).
+
+```mermaid
+flowchart TB
+    M_new_backend_platform_platform_r2dbc["platform-r2dbc<br/><small>howzapp-new-backend/platform</small>"]
+    style M_new_backend_platform_platform_r2dbc fill:#e1edd6,stroke:#4a6b2a,stroke-width:4px,color:#111
+```
+
+[↑ Modules](#modules)
+
+<a id="tree-new-backend-platform-platform-security"></a>
+
+## howzapp-new-backend/platform/platform-security
+
+Depends directly on 1 and in total on 1 module.
+
+```mermaid
+flowchart TB
+    M_new_backend_platform_platform_security["platform-security<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_domain["platform-domain<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_security ==> M_new_backend_platform_platform_domain
+    style M_new_backend_platform_platform_security fill:#e4d6ed,stroke:#4f2a6b,stroke-width:4px,color:#111
+    style M_new_backend_platform_platform_domain fill:#ede4d6,stroke:#6b4f2a,stroke-width:2px,color:#111
+    linkStyle 0 stroke:#6b4f2a,stroke-width:3px
+```
+
+[↑ Modules](#modules)
+
+<a id="tree-new-backend-platform-platform-testing"></a>
+
+## howzapp-new-backend/platform/platform-testing
+
+Depends on no other module (a leaf).
+
+```mermaid
+flowchart TB
+    M_new_backend_platform_platform_testing["platform-testing<br/><small>howzapp-new-backend/platform</small>"]
+    style M_new_backend_platform_platform_testing fill:#edd6e1,stroke:#6b2a4a,stroke-width:4px,color:#111
+```
+
+[↑ Modules](#modules)
+
+<a id="tree-new-backend-platform-platform-web"></a>
+
+## howzapp-new-backend/platform/platform-web
+
+Depends directly on 1 and in total on 1 module.
+
+```mermaid
+flowchart TB
+    M_new_backend_platform_platform_web["platform-web<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_domain["platform-domain<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_web ==> M_new_backend_platform_platform_domain
+    style M_new_backend_platform_platform_web fill:#d6e1ed,stroke:#2a4a6b,stroke-width:4px,color:#111
+    style M_new_backend_platform_platform_domain fill:#ede4d6,stroke:#6b4f2a,stroke-width:2px,color:#111
+    linkStyle 0 stroke:#6b4f2a,stroke-width:3px
+```
+
+[↑ Modules](#modules)
+
+<a id="tree-new-backend-auth-auth-service-app"></a>
+
+## howzapp-new-backend/auth/auth-service-app
+
+Depends directly on 6 and in total on 9 modules.
+
+```mermaid
+flowchart TB
+    M_new_backend_auth_auth_service_app["auth-service-app<br/><small>howzapp-new-backend/auth</small>"]
+    M_new_backend_auth_auth_service_domain["auth-service-domain<br/><small>howzapp-new-backend/auth</small>"]
+    M_new_backend_auth_auth_service_controller["auth-service-controller<br/><small>howzapp-new-backend/auth</small>"]
+    M_new_backend_auth_auth_service_data["auth-service-data<br/><small>howzapp-new-backend/auth</small>"]
+    M_new_backend_platform_platform_web["platform-web<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_security["platform-security<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_messaging["platform-messaging<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_domain["platform-domain<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_r2dbc["platform-r2dbc<br/><small>howzapp-new-backend/platform</small>"]
+    M_howzapp_common["howzapp-common<br/><small>howzapp-common</small>"]
+    M_new_backend_auth_auth_service_app --> M_new_backend_auth_auth_service_domain
+    M_new_backend_auth_auth_service_app --> M_new_backend_auth_auth_service_controller
+    M_new_backend_auth_auth_service_app --> M_new_backend_auth_auth_service_data
+    M_new_backend_auth_auth_service_app --> M_new_backend_platform_platform_web
+    M_new_backend_auth_auth_service_app --> M_new_backend_platform_platform_security
+    M_new_backend_auth_auth_service_app --> M_new_backend_platform_platform_messaging
+    M_new_backend_auth_auth_service_domain ==> M_new_backend_platform_platform_domain
+    M_new_backend_auth_auth_service_controller --> M_new_backend_auth_auth_service_domain
+    M_new_backend_auth_auth_service_controller --> M_howzapp_common
+    M_new_backend_auth_auth_service_data --> M_new_backend_auth_auth_service_domain
+    M_new_backend_auth_auth_service_data --> M_new_backend_platform_platform_messaging
+    M_new_backend_auth_auth_service_data --> M_new_backend_platform_platform_r2dbc
+    M_new_backend_platform_platform_web ==> M_new_backend_platform_platform_domain
+    M_new_backend_platform_platform_security ==> M_new_backend_platform_platform_domain
+    style M_new_backend_auth_auth_service_app fill:#efccd8,stroke:#8a0030,stroke-width:4px,color:#111
+    style M_new_backend_auth_auth_service_domain fill:#f3e6cc,stroke:#8a5a00,stroke-width:2px,color:#111
+    style M_new_backend_auth_auth_service_controller fill:#e6ccef,stroke:#5a008a,stroke-width:2px,color:#111
+    style M_new_backend_auth_auth_service_data fill:#cce8ef,stroke:#00708a,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_web fill:#d6e1ed,stroke:#2a4a6b,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_security fill:#e4d6ed,stroke:#4f2a6b,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_messaging fill:#d6ede4,stroke:#2a6b4f,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_domain fill:#ede4d6,stroke:#6b4f2a,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_r2dbc fill:#e1edd6,stroke:#4a6b2a,stroke-width:2px,color:#111
+    style M_howzapp_common fill:#d1d1fa,stroke:#1718a1,stroke-width:2px,color:#111
+    linkStyle 0 stroke:#8a5a00,stroke-width:1.5px
+    linkStyle 1 stroke:#5a008a,stroke-width:1.5px
+    linkStyle 2 stroke:#00708a,stroke-width:1.5px
+    linkStyle 3 stroke:#2a4a6b,stroke-width:1.5px
+    linkStyle 4 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 5 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 6 stroke:#6b4f2a,stroke-width:3px
+    linkStyle 7 stroke:#8a5a00,stroke-width:1.5px
+    linkStyle 8 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 9 stroke:#8a5a00,stroke-width:1.5px
+    linkStyle 10 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 11 stroke:#4a6b2a,stroke-width:1.5px
+    linkStyle 12 stroke:#6b4f2a,stroke-width:3px
+    linkStyle 13 stroke:#6b4f2a,stroke-width:3px
+```
+
+[↑ Modules](#modules)
+
+<a id="tree-new-backend-auth-auth-service-controller"></a>
+
+## howzapp-new-backend/auth/auth-service-controller
+
+Depends directly on 2 and in total on 3 modules.
+
+```mermaid
+flowchart TB
+    M_new_backend_auth_auth_service_controller["auth-service-controller<br/><small>howzapp-new-backend/auth</small>"]
+    M_new_backend_auth_auth_service_domain["auth-service-domain<br/><small>howzapp-new-backend/auth</small>"]
+    M_howzapp_common["howzapp-common<br/><small>howzapp-common</small>"]
+    M_new_backend_platform_platform_domain["platform-domain<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_auth_auth_service_controller --> M_new_backend_auth_auth_service_domain
+    M_new_backend_auth_auth_service_controller --> M_howzapp_common
+    M_new_backend_auth_auth_service_domain ==> M_new_backend_platform_platform_domain
+    style M_new_backend_auth_auth_service_controller fill:#e6ccef,stroke:#5a008a,stroke-width:4px,color:#111
+    style M_new_backend_auth_auth_service_domain fill:#f3e6cc,stroke:#8a5a00,stroke-width:2px,color:#111
+    style M_howzapp_common fill:#d1d1fa,stroke:#1718a1,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_domain fill:#ede4d6,stroke:#6b4f2a,stroke-width:2px,color:#111
+    linkStyle 0 stroke:#8a5a00,stroke-width:1.5px
+    linkStyle 1 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 2 stroke:#6b4f2a,stroke-width:3px
+```
+
+[↑ Modules](#modules)
+
+<a id="tree-new-backend-auth-auth-service-data"></a>
+
+## howzapp-new-backend/auth/auth-service-data
+
+Depends directly on 3 and in total on 4 modules.
+
+```mermaid
+flowchart TB
+    M_new_backend_auth_auth_service_data["auth-service-data<br/><small>howzapp-new-backend/auth</small>"]
+    M_new_backend_auth_auth_service_domain["auth-service-domain<br/><small>howzapp-new-backend/auth</small>"]
+    M_new_backend_platform_platform_messaging["platform-messaging<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_r2dbc["platform-r2dbc<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_domain["platform-domain<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_auth_auth_service_data --> M_new_backend_auth_auth_service_domain
+    M_new_backend_auth_auth_service_data --> M_new_backend_platform_platform_messaging
+    M_new_backend_auth_auth_service_data --> M_new_backend_platform_platform_r2dbc
+    M_new_backend_auth_auth_service_domain ==> M_new_backend_platform_platform_domain
+    style M_new_backend_auth_auth_service_data fill:#cce8ef,stroke:#00708a,stroke-width:4px,color:#111
+    style M_new_backend_auth_auth_service_domain fill:#f3e6cc,stroke:#8a5a00,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_messaging fill:#d6ede4,stroke:#2a6b4f,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_r2dbc fill:#e1edd6,stroke:#4a6b2a,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_domain fill:#ede4d6,stroke:#6b4f2a,stroke-width:2px,color:#111
+    linkStyle 0 stroke:#8a5a00,stroke-width:1.5px
+    linkStyle 1 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 2 stroke:#4a6b2a,stroke-width:1.5px
+    linkStyle 3 stroke:#6b4f2a,stroke-width:3px
+```
+
+[↑ Modules](#modules)
+
+<a id="tree-new-backend-auth-auth-service-domain"></a>
+
+## howzapp-new-backend/auth/auth-service-domain
+
+Depends directly on 1 and in total on 1 module.
+
+```mermaid
+flowchart TB
+    M_new_backend_auth_auth_service_domain["auth-service-domain<br/><small>howzapp-new-backend/auth</small>"]
+    M_new_backend_platform_platform_domain["platform-domain<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_auth_auth_service_domain ==> M_new_backend_platform_platform_domain
+    style M_new_backend_auth_auth_service_domain fill:#f3e6cc,stroke:#8a5a00,stroke-width:4px,color:#111
+    style M_new_backend_platform_platform_domain fill:#ede4d6,stroke:#6b4f2a,stroke-width:2px,color:#111
+    linkStyle 0 stroke:#6b4f2a,stroke-width:3px
+```
+
+[↑ Modules](#modules)
+
+<a id="tree-new-backend-gateway-gateway-service-app"></a>
+
+## howzapp-new-backend/gateway/gateway-service-app
+
+Depends directly on 2 and in total on 3 modules.
+
+```mermaid
+flowchart TB
+    M_new_backend_gateway_gateway_service_app["gateway-service-app<br/><small>howzapp-new-backend/gateway</small>"]
+    M_new_backend_platform_platform_web["platform-web<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_security["platform-security<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_domain["platform-domain<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_gateway_gateway_service_app --> M_new_backend_platform_platform_web
+    M_new_backend_gateway_gateway_service_app --> M_new_backend_platform_platform_security
+    M_new_backend_platform_platform_web ==> M_new_backend_platform_platform_domain
+    M_new_backend_platform_platform_security ==> M_new_backend_platform_platform_domain
+    style M_new_backend_gateway_gateway_service_app fill:#dbe9cc,stroke:#2f6b00,stroke-width:4px,color:#111
+    style M_new_backend_platform_platform_web fill:#d6e1ed,stroke:#2a4a6b,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_security fill:#e4d6ed,stroke:#4f2a6b,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_domain fill:#ede4d6,stroke:#6b4f2a,stroke-width:2px,color:#111
+    linkStyle 0 stroke:#2a4a6b,stroke-width:1.5px
+    linkStyle 1 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 2 stroke:#6b4f2a,stroke-width:3px
+    linkStyle 3 stroke:#6b4f2a,stroke-width:3px
+```
+
+[↑ Modules](#modules)
+
+<a id="tree-new-backend-user-user-service-app"></a>
+
+## howzapp-new-backend/user/user-service-app
+
+Depends directly on 6 and in total on 9 modules.
+
+```mermaid
+flowchart TB
+    M_new_backend_user_user_service_app["user-service-app<br/><small>howzapp-new-backend/user</small>"]
+    M_new_backend_user_user_service_domain["user-service-domain<br/><small>howzapp-new-backend/user</small>"]
+    M_new_backend_user_user_service_controller["user-service-controller<br/><small>howzapp-new-backend/user</small>"]
+    M_new_backend_user_user_service_data["user-service-data<br/><small>howzapp-new-backend/user</small>"]
+    M_new_backend_platform_platform_web["platform-web<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_security["platform-security<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_messaging["platform-messaging<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_domain["platform-domain<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_r2dbc["platform-r2dbc<br/><small>howzapp-new-backend/platform</small>"]
+    M_howzapp_common["howzapp-common<br/><small>howzapp-common</small>"]
+    M_new_backend_user_user_service_app --> M_new_backend_user_user_service_domain
+    M_new_backend_user_user_service_app --> M_new_backend_user_user_service_controller
+    M_new_backend_user_user_service_app --> M_new_backend_user_user_service_data
+    M_new_backend_user_user_service_app --> M_new_backend_platform_platform_web
+    M_new_backend_user_user_service_app --> M_new_backend_platform_platform_security
+    M_new_backend_user_user_service_app --> M_new_backend_platform_platform_messaging
+    M_new_backend_user_user_service_domain ==> M_new_backend_platform_platform_domain
+    M_new_backend_user_user_service_controller --> M_new_backend_user_user_service_domain
+    M_new_backend_user_user_service_controller --> M_new_backend_platform_platform_security
+    M_new_backend_user_user_service_controller --> M_new_backend_platform_platform_messaging
+    M_new_backend_user_user_service_controller --> M_howzapp_common
+    M_new_backend_user_user_service_data --> M_new_backend_user_user_service_domain
+    M_new_backend_user_user_service_data --> M_new_backend_platform_platform_messaging
+    M_new_backend_user_user_service_data --> M_new_backend_platform_platform_r2dbc
+    M_new_backend_user_user_service_data --> M_howzapp_common
+    M_new_backend_platform_platform_web ==> M_new_backend_platform_platform_domain
+    M_new_backend_platform_platform_security ==> M_new_backend_platform_platform_domain
+    style M_new_backend_user_user_service_app fill:#efdccc,stroke:#8a3a00,stroke-width:4px,color:#111
+    style M_new_backend_user_user_service_domain fill:#e9e9cc,stroke:#6b6b00,stroke-width:2px,color:#111
+    style M_new_backend_user_user_service_controller fill:#d4d4ef,stroke:#2a2a8a,stroke-width:2px,color:#111
+    style M_new_backend_user_user_service_data fill:#cce9e4,stroke:#006b5a,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_web fill:#d6e1ed,stroke:#2a4a6b,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_security fill:#e4d6ed,stroke:#4f2a6b,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_messaging fill:#d6ede4,stroke:#2a6b4f,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_domain fill:#ede4d6,stroke:#6b4f2a,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_r2dbc fill:#e1edd6,stroke:#4a6b2a,stroke-width:2px,color:#111
+    style M_howzapp_common fill:#d1d1fa,stroke:#1718a1,stroke-width:2px,color:#111
+    linkStyle 0 stroke:#6b6b00,stroke-width:1.5px
+    linkStyle 1 stroke:#2a2a8a,stroke-width:1.5px
+    linkStyle 2 stroke:#006b5a,stroke-width:1.5px
+    linkStyle 3 stroke:#2a4a6b,stroke-width:1.5px
+    linkStyle 4 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 5 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 6 stroke:#6b4f2a,stroke-width:3px
+    linkStyle 7 stroke:#6b6b00,stroke-width:1.5px
+    linkStyle 8 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 9 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 10 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 11 stroke:#6b6b00,stroke-width:1.5px
+    linkStyle 12 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 13 stroke:#4a6b2a,stroke-width:1.5px
+    linkStyle 14 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 15 stroke:#6b4f2a,stroke-width:3px
+    linkStyle 16 stroke:#6b4f2a,stroke-width:3px
+```
+
+[↑ Modules](#modules)
+
+<a id="tree-new-backend-user-user-service-controller"></a>
+
+## howzapp-new-backend/user/user-service-controller
+
+Depends directly on 4 and in total on 5 modules.
+
+```mermaid
+flowchart TB
+    M_new_backend_user_user_service_controller["user-service-controller<br/><small>howzapp-new-backend/user</small>"]
+    M_new_backend_user_user_service_domain["user-service-domain<br/><small>howzapp-new-backend/user</small>"]
+    M_new_backend_platform_platform_security["platform-security<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_messaging["platform-messaging<br/><small>howzapp-new-backend/platform</small>"]
+    M_howzapp_common["howzapp-common<br/><small>howzapp-common</small>"]
+    M_new_backend_platform_platform_domain["platform-domain<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_user_user_service_controller --> M_new_backend_user_user_service_domain
+    M_new_backend_user_user_service_controller --> M_new_backend_platform_platform_security
+    M_new_backend_user_user_service_controller --> M_new_backend_platform_platform_messaging
+    M_new_backend_user_user_service_controller --> M_howzapp_common
+    M_new_backend_user_user_service_domain ==> M_new_backend_platform_platform_domain
+    M_new_backend_platform_platform_security ==> M_new_backend_platform_platform_domain
+    style M_new_backend_user_user_service_controller fill:#d4d4ef,stroke:#2a2a8a,stroke-width:4px,color:#111
+    style M_new_backend_user_user_service_domain fill:#e9e9cc,stroke:#6b6b00,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_security fill:#e4d6ed,stroke:#4f2a6b,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_messaging fill:#d6ede4,stroke:#2a6b4f,stroke-width:2px,color:#111
+    style M_howzapp_common fill:#d1d1fa,stroke:#1718a1,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_domain fill:#ede4d6,stroke:#6b4f2a,stroke-width:2px,color:#111
+    linkStyle 0 stroke:#6b6b00,stroke-width:1.5px
+    linkStyle 1 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 2 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 3 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 4 stroke:#6b4f2a,stroke-width:3px
+    linkStyle 5 stroke:#6b4f2a,stroke-width:3px
+```
+
+[↑ Modules](#modules)
+
+<a id="tree-new-backend-user-user-service-data"></a>
+
+## howzapp-new-backend/user/user-service-data
+
+Depends directly on 4 and in total on 5 modules.
+
+```mermaid
+flowchart TB
+    M_new_backend_user_user_service_data["user-service-data<br/><small>howzapp-new-backend/user</small>"]
+    M_new_backend_user_user_service_domain["user-service-domain<br/><small>howzapp-new-backend/user</small>"]
+    M_new_backend_platform_platform_messaging["platform-messaging<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_r2dbc["platform-r2dbc<br/><small>howzapp-new-backend/platform</small>"]
+    M_howzapp_common["howzapp-common<br/><small>howzapp-common</small>"]
+    M_new_backend_platform_platform_domain["platform-domain<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_user_user_service_data --> M_new_backend_user_user_service_domain
+    M_new_backend_user_user_service_data --> M_new_backend_platform_platform_messaging
+    M_new_backend_user_user_service_data --> M_new_backend_platform_platform_r2dbc
+    M_new_backend_user_user_service_data --> M_howzapp_common
+    M_new_backend_user_user_service_domain ==> M_new_backend_platform_platform_domain
+    style M_new_backend_user_user_service_data fill:#cce9e4,stroke:#006b5a,stroke-width:4px,color:#111
+    style M_new_backend_user_user_service_domain fill:#e9e9cc,stroke:#6b6b00,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_messaging fill:#d6ede4,stroke:#2a6b4f,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_r2dbc fill:#e1edd6,stroke:#4a6b2a,stroke-width:2px,color:#111
+    style M_howzapp_common fill:#d1d1fa,stroke:#1718a1,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_domain fill:#ede4d6,stroke:#6b4f2a,stroke-width:2px,color:#111
+    linkStyle 0 stroke:#6b6b00,stroke-width:1.5px
+    linkStyle 1 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 2 stroke:#4a6b2a,stroke-width:1.5px
+    linkStyle 3 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 4 stroke:#6b4f2a,stroke-width:3px
+```
+
+[↑ Modules](#modules)
+
+<a id="tree-new-backend-user-user-service-domain"></a>
+
+## howzapp-new-backend/user/user-service-domain
+
+Depends directly on 1 and in total on 1 module.
+
+```mermaid
+flowchart TB
+    M_new_backend_user_user_service_domain["user-service-domain<br/><small>howzapp-new-backend/user</small>"]
+    M_new_backend_platform_platform_domain["platform-domain<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_user_user_service_domain ==> M_new_backend_platform_platform_domain
+    style M_new_backend_user_user_service_domain fill:#e9e9cc,stroke:#6b6b00,stroke-width:4px,color:#111
+    style M_new_backend_platform_platform_domain fill:#ede4d6,stroke:#6b4f2a,stroke-width:2px,color:#111
+    linkStyle 0 stroke:#6b4f2a,stroke-width:3px
+```
+
+[↑ Modules](#modules)
+
+<a id="tree-new-backend-conversation-conversation-service-app"></a>
+
+## howzapp-new-backend/conversation/conversation-service-app
+
+Depends directly on 6 and in total on 9 modules.
+
+```mermaid
+flowchart TB
+    M_new_backend_conversation_conversation_service_app["conversation-service-app<br/><small>howzapp-new-backend/conversation</small>"]
+    M_new_backend_conversation_conversation_service_domain["conversation-service-domain<br/><small>howzapp-new-backend/conversation</small>"]
+    M_new_backend_conversation_conversation_service_controller["conversation-service-controller<br/><small>howzapp-new-backend/conversation</small>"]
+    M_new_backend_conversation_conversation_service_data["conversation-service-data<br/><small>howzapp-new-backend/conversation</small>"]
+    M_new_backend_platform_platform_web["platform-web<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_security["platform-security<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_messaging["platform-messaging<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_domain["platform-domain<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_r2dbc["platform-r2dbc<br/><small>howzapp-new-backend/platform</small>"]
+    M_howzapp_common["howzapp-common<br/><small>howzapp-common</small>"]
+    M_new_backend_conversation_conversation_service_app --> M_new_backend_conversation_conversation_service_domain
+    M_new_backend_conversation_conversation_service_app --> M_new_backend_conversation_conversation_service_controller
+    M_new_backend_conversation_conversation_service_app --> M_new_backend_conversation_conversation_service_data
+    M_new_backend_conversation_conversation_service_app --> M_new_backend_platform_platform_web
+    M_new_backend_conversation_conversation_service_app --> M_new_backend_platform_platform_security
+    M_new_backend_conversation_conversation_service_app --> M_new_backend_platform_platform_messaging
+    M_new_backend_conversation_conversation_service_domain ==> M_new_backend_platform_platform_domain
+    M_new_backend_conversation_conversation_service_controller --> M_new_backend_conversation_conversation_service_domain
+    M_new_backend_conversation_conversation_service_controller --> M_new_backend_platform_platform_security
+    M_new_backend_conversation_conversation_service_controller --> M_new_backend_platform_platform_messaging
+    M_new_backend_conversation_conversation_service_controller --> M_howzapp_common
+    M_new_backend_conversation_conversation_service_data --> M_new_backend_conversation_conversation_service_domain
+    M_new_backend_conversation_conversation_service_data --> M_new_backend_platform_platform_messaging
+    M_new_backend_conversation_conversation_service_data --> M_new_backend_platform_platform_r2dbc
+    M_new_backend_conversation_conversation_service_data --> M_howzapp_common
+    M_new_backend_platform_platform_web ==> M_new_backend_platform_platform_domain
+    M_new_backend_platform_platform_security ==> M_new_backend_platform_platform_domain
+    style M_new_backend_conversation_conversation_service_app fill:#e2cfeb,stroke:#6b0f8a,stroke-width:4px,color:#111
+    style M_new_backend_conversation_conversation_service_domain fill:#d8e4ec,stroke:#3a6b8a,stroke-width:2px,color:#111
+    style M_new_backend_conversation_conversation_service_controller fill:#cce9d8,stroke:#006b2f,stroke-width:2px,color:#111
+    style M_new_backend_conversation_conversation_service_data fill:#efe6cc,stroke:#8a6b00,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_web fill:#d6e1ed,stroke:#2a4a6b,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_security fill:#e4d6ed,stroke:#4f2a6b,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_messaging fill:#d6ede4,stroke:#2a6b4f,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_domain fill:#ede4d6,stroke:#6b4f2a,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_r2dbc fill:#e1edd6,stroke:#4a6b2a,stroke-width:2px,color:#111
+    style M_howzapp_common fill:#d1d1fa,stroke:#1718a1,stroke-width:2px,color:#111
+    linkStyle 0 stroke:#3a6b8a,stroke-width:1.5px
+    linkStyle 1 stroke:#006b2f,stroke-width:1.5px
+    linkStyle 2 stroke:#8a6b00,stroke-width:1.5px
+    linkStyle 3 stroke:#2a4a6b,stroke-width:1.5px
+    linkStyle 4 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 5 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 6 stroke:#6b4f2a,stroke-width:3px
+    linkStyle 7 stroke:#3a6b8a,stroke-width:1.5px
+    linkStyle 8 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 9 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 10 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 11 stroke:#3a6b8a,stroke-width:1.5px
+    linkStyle 12 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 13 stroke:#4a6b2a,stroke-width:1.5px
+    linkStyle 14 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 15 stroke:#6b4f2a,stroke-width:3px
+    linkStyle 16 stroke:#6b4f2a,stroke-width:3px
+```
+
+[↑ Modules](#modules)
+
+<a id="tree-new-backend-conversation-conversation-service-controller"></a>
+
+## howzapp-new-backend/conversation/conversation-service-controller
+
+Depends directly on 4 and in total on 5 modules.
+
+```mermaid
+flowchart TB
+    M_new_backend_conversation_conversation_service_controller["conversation-service-controller<br/><small>howzapp-new-backend/conversation</small>"]
+    M_new_backend_conversation_conversation_service_domain["conversation-service-domain<br/><small>howzapp-new-backend/conversation</small>"]
+    M_new_backend_platform_platform_security["platform-security<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_messaging["platform-messaging<br/><small>howzapp-new-backend/platform</small>"]
+    M_howzapp_common["howzapp-common<br/><small>howzapp-common</small>"]
+    M_new_backend_platform_platform_domain["platform-domain<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_conversation_conversation_service_controller --> M_new_backend_conversation_conversation_service_domain
+    M_new_backend_conversation_conversation_service_controller --> M_new_backend_platform_platform_security
+    M_new_backend_conversation_conversation_service_controller --> M_new_backend_platform_platform_messaging
+    M_new_backend_conversation_conversation_service_controller --> M_howzapp_common
+    M_new_backend_conversation_conversation_service_domain ==> M_new_backend_platform_platform_domain
+    M_new_backend_platform_platform_security ==> M_new_backend_platform_platform_domain
+    style M_new_backend_conversation_conversation_service_controller fill:#cce9d8,stroke:#006b2f,stroke-width:4px,color:#111
+    style M_new_backend_conversation_conversation_service_domain fill:#d8e4ec,stroke:#3a6b8a,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_security fill:#e4d6ed,stroke:#4f2a6b,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_messaging fill:#d6ede4,stroke:#2a6b4f,stroke-width:2px,color:#111
+    style M_howzapp_common fill:#d1d1fa,stroke:#1718a1,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_domain fill:#ede4d6,stroke:#6b4f2a,stroke-width:2px,color:#111
+    linkStyle 0 stroke:#3a6b8a,stroke-width:1.5px
+    linkStyle 1 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 2 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 3 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 4 stroke:#6b4f2a,stroke-width:3px
+    linkStyle 5 stroke:#6b4f2a,stroke-width:3px
+```
+
+[↑ Modules](#modules)
+
+<a id="tree-new-backend-conversation-conversation-service-data"></a>
+
+## howzapp-new-backend/conversation/conversation-service-data
+
+Depends directly on 4 and in total on 5 modules.
+
+```mermaid
+flowchart TB
+    M_new_backend_conversation_conversation_service_data["conversation-service-data<br/><small>howzapp-new-backend/conversation</small>"]
+    M_new_backend_conversation_conversation_service_domain["conversation-service-domain<br/><small>howzapp-new-backend/conversation</small>"]
+    M_new_backend_platform_platform_messaging["platform-messaging<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_r2dbc["platform-r2dbc<br/><small>howzapp-new-backend/platform</small>"]
+    M_howzapp_common["howzapp-common<br/><small>howzapp-common</small>"]
+    M_new_backend_platform_platform_domain["platform-domain<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_conversation_conversation_service_data --> M_new_backend_conversation_conversation_service_domain
+    M_new_backend_conversation_conversation_service_data --> M_new_backend_platform_platform_messaging
+    M_new_backend_conversation_conversation_service_data --> M_new_backend_platform_platform_r2dbc
+    M_new_backend_conversation_conversation_service_data --> M_howzapp_common
+    M_new_backend_conversation_conversation_service_domain ==> M_new_backend_platform_platform_domain
+    style M_new_backend_conversation_conversation_service_data fill:#efe6cc,stroke:#8a6b00,stroke-width:4px,color:#111
+    style M_new_backend_conversation_conversation_service_domain fill:#d8e4ec,stroke:#3a6b8a,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_messaging fill:#d6ede4,stroke:#2a6b4f,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_r2dbc fill:#e1edd6,stroke:#4a6b2a,stroke-width:2px,color:#111
+    style M_howzapp_common fill:#d1d1fa,stroke:#1718a1,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_domain fill:#ede4d6,stroke:#6b4f2a,stroke-width:2px,color:#111
+    linkStyle 0 stroke:#3a6b8a,stroke-width:1.5px
+    linkStyle 1 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 2 stroke:#4a6b2a,stroke-width:1.5px
+    linkStyle 3 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 4 stroke:#6b4f2a,stroke-width:3px
+```
+
+[↑ Modules](#modules)
+
+<a id="tree-new-backend-conversation-conversation-service-domain"></a>
+
+## howzapp-new-backend/conversation/conversation-service-domain
+
+Depends directly on 1 and in total on 1 module.
+
+```mermaid
+flowchart TB
+    M_new_backend_conversation_conversation_service_domain["conversation-service-domain<br/><small>howzapp-new-backend/conversation</small>"]
+    M_new_backend_platform_platform_domain["platform-domain<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_conversation_conversation_service_domain ==> M_new_backend_platform_platform_domain
+    style M_new_backend_conversation_conversation_service_domain fill:#d8e4ec,stroke:#3a6b8a,stroke-width:4px,color:#111
+    style M_new_backend_platform_platform_domain fill:#ede4d6,stroke:#6b4f2a,stroke-width:2px,color:#111
+    linkStyle 0 stroke:#6b4f2a,stroke-width:3px
+```
+
+[↑ Modules](#modules)
+
+<a id="tree-new-backend-realtime-realtime-service-app"></a>
+
+## howzapp-new-backend/realtime/realtime-service-app
+
+Depends directly on 6 and in total on 8 modules.
+
+```mermaid
+flowchart TB
+    M_new_backend_realtime_realtime_service_app["realtime-service-app<br/><small>howzapp-new-backend/realtime</small>"]
+    M_new_backend_realtime_realtime_service_domain["realtime-service-domain<br/><small>howzapp-new-backend/realtime</small>"]
+    M_new_backend_realtime_realtime_service_controller["realtime-service-controller<br/><small>howzapp-new-backend/realtime</small>"]
+    M_new_backend_realtime_realtime_service_data["realtime-service-data<br/><small>howzapp-new-backend/realtime</small>"]
+    M_new_backend_platform_platform_web["platform-web<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_security["platform-security<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_messaging["platform-messaging<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_domain["platform-domain<br/><small>howzapp-new-backend/platform</small>"]
+    M_howzapp_common["howzapp-common<br/><small>howzapp-common</small>"]
+    M_new_backend_realtime_realtime_service_app --> M_new_backend_realtime_realtime_service_domain
+    M_new_backend_realtime_realtime_service_app --> M_new_backend_realtime_realtime_service_controller
+    M_new_backend_realtime_realtime_service_app --> M_new_backend_realtime_realtime_service_data
+    M_new_backend_realtime_realtime_service_app --> M_new_backend_platform_platform_web
+    M_new_backend_realtime_realtime_service_app --> M_new_backend_platform_platform_security
+    M_new_backend_realtime_realtime_service_app --> M_new_backend_platform_platform_messaging
+    M_new_backend_realtime_realtime_service_domain ==> M_new_backend_platform_platform_domain
+    M_new_backend_realtime_realtime_service_controller --> M_new_backend_realtime_realtime_service_domain
+    M_new_backend_realtime_realtime_service_controller --> M_new_backend_platform_platform_security
+    M_new_backend_realtime_realtime_service_controller --> M_new_backend_platform_platform_messaging
+    M_new_backend_realtime_realtime_service_controller --> M_howzapp_common
+    M_new_backend_realtime_realtime_service_data --> M_new_backend_realtime_realtime_service_domain
+    M_new_backend_realtime_realtime_service_data --> M_new_backend_platform_platform_messaging
+    M_new_backend_platform_platform_web ==> M_new_backend_platform_platform_domain
+    M_new_backend_platform_platform_security ==> M_new_backend_platform_platform_domain
+    style M_new_backend_realtime_realtime_service_app fill:#ccdcef,stroke:#00478a,stroke-width:4px,color:#111
+    style M_new_backend_realtime_realtime_service_domain fill:#efd4e6,stroke:#8a2a6b,stroke-width:2px,color:#111
+    style M_new_backend_realtime_realtime_service_controller fill:#e4e9cc,stroke:#5a6b00,stroke-width:2px,color:#111
+    style M_new_backend_realtime_realtime_service_data fill:#d1ebeb,stroke:#2a7a7a,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_web fill:#d6e1ed,stroke:#2a4a6b,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_security fill:#e4d6ed,stroke:#4f2a6b,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_messaging fill:#d6ede4,stroke:#2a6b4f,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_domain fill:#ede4d6,stroke:#6b4f2a,stroke-width:2px,color:#111
+    style M_howzapp_common fill:#d1d1fa,stroke:#1718a1,stroke-width:2px,color:#111
+    linkStyle 0 stroke:#8a2a6b,stroke-width:1.5px
+    linkStyle 1 stroke:#5a6b00,stroke-width:1.5px
+    linkStyle 2 stroke:#2a7a7a,stroke-width:1.5px
+    linkStyle 3 stroke:#2a4a6b,stroke-width:1.5px
+    linkStyle 4 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 5 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 6 stroke:#6b4f2a,stroke-width:3px
+    linkStyle 7 stroke:#8a2a6b,stroke-width:1.5px
+    linkStyle 8 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 9 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 10 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 11 stroke:#8a2a6b,stroke-width:1.5px
+    linkStyle 12 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 13 stroke:#6b4f2a,stroke-width:3px
+    linkStyle 14 stroke:#6b4f2a,stroke-width:3px
+```
+
+[↑ Modules](#modules)
+
+<a id="tree-new-backend-realtime-realtime-service-controller"></a>
+
+## howzapp-new-backend/realtime/realtime-service-controller
+
+Depends directly on 4 and in total on 5 modules.
+
+```mermaid
+flowchart TB
+    M_new_backend_realtime_realtime_service_controller["realtime-service-controller<br/><small>howzapp-new-backend/realtime</small>"]
+    M_new_backend_realtime_realtime_service_domain["realtime-service-domain<br/><small>howzapp-new-backend/realtime</small>"]
+    M_new_backend_platform_platform_security["platform-security<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_messaging["platform-messaging<br/><small>howzapp-new-backend/platform</small>"]
+    M_howzapp_common["howzapp-common<br/><small>howzapp-common</small>"]
+    M_new_backend_platform_platform_domain["platform-domain<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_realtime_realtime_service_controller --> M_new_backend_realtime_realtime_service_domain
+    M_new_backend_realtime_realtime_service_controller --> M_new_backend_platform_platform_security
+    M_new_backend_realtime_realtime_service_controller --> M_new_backend_platform_platform_messaging
+    M_new_backend_realtime_realtime_service_controller --> M_howzapp_common
+    M_new_backend_realtime_realtime_service_domain ==> M_new_backend_platform_platform_domain
+    M_new_backend_platform_platform_security ==> M_new_backend_platform_platform_domain
+    style M_new_backend_realtime_realtime_service_controller fill:#e4e9cc,stroke:#5a6b00,stroke-width:4px,color:#111
+    style M_new_backend_realtime_realtime_service_domain fill:#efd4e6,stroke:#8a2a6b,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_security fill:#e4d6ed,stroke:#4f2a6b,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_messaging fill:#d6ede4,stroke:#2a6b4f,stroke-width:2px,color:#111
+    style M_howzapp_common fill:#d1d1fa,stroke:#1718a1,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_domain fill:#ede4d6,stroke:#6b4f2a,stroke-width:2px,color:#111
+    linkStyle 0 stroke:#8a2a6b,stroke-width:1.5px
+    linkStyle 1 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 2 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 3 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 4 stroke:#6b4f2a,stroke-width:3px
+    linkStyle 5 stroke:#6b4f2a,stroke-width:3px
+```
+
+[↑ Modules](#modules)
+
+<a id="tree-new-backend-realtime-realtime-service-data"></a>
+
+## howzapp-new-backend/realtime/realtime-service-data
+
+Depends directly on 2 and in total on 3 modules.
+
+```mermaid
+flowchart TB
+    M_new_backend_realtime_realtime_service_data["realtime-service-data<br/><small>howzapp-new-backend/realtime</small>"]
+    M_new_backend_realtime_realtime_service_domain["realtime-service-domain<br/><small>howzapp-new-backend/realtime</small>"]
+    M_new_backend_platform_platform_messaging["platform-messaging<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_domain["platform-domain<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_realtime_realtime_service_data --> M_new_backend_realtime_realtime_service_domain
+    M_new_backend_realtime_realtime_service_data --> M_new_backend_platform_platform_messaging
+    M_new_backend_realtime_realtime_service_domain ==> M_new_backend_platform_platform_domain
+    style M_new_backend_realtime_realtime_service_data fill:#d1ebeb,stroke:#2a7a7a,stroke-width:4px,color:#111
+    style M_new_backend_realtime_realtime_service_domain fill:#efd4e6,stroke:#8a2a6b,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_messaging fill:#d6ede4,stroke:#2a6b4f,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_domain fill:#ede4d6,stroke:#6b4f2a,stroke-width:2px,color:#111
+    linkStyle 0 stroke:#8a2a6b,stroke-width:1.5px
+    linkStyle 1 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 2 stroke:#6b4f2a,stroke-width:3px
+```
+
+[↑ Modules](#modules)
+
+<a id="tree-new-backend-realtime-realtime-service-domain"></a>
+
+## howzapp-new-backend/realtime/realtime-service-domain
+
+Depends directly on 1 and in total on 1 module.
+
+```mermaid
+flowchart TB
+    M_new_backend_realtime_realtime_service_domain["realtime-service-domain<br/><small>howzapp-new-backend/realtime</small>"]
+    M_new_backend_platform_platform_domain["platform-domain<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_realtime_realtime_service_domain ==> M_new_backend_platform_platform_domain
+    style M_new_backend_realtime_realtime_service_domain fill:#efd4e6,stroke:#8a2a6b,stroke-width:4px,color:#111
+    style M_new_backend_platform_platform_domain fill:#ede4d6,stroke:#6b4f2a,stroke-width:2px,color:#111
+    linkStyle 0 stroke:#6b4f2a,stroke-width:3px
+```
+
+[↑ Modules](#modules)
+
+<a id="tree-new-backend-media-media-service-app"></a>
+
+## howzapp-new-backend/media/media-service-app
+
+Depends directly on 5 and in total on 8 modules.
+
+```mermaid
+flowchart TB
+    M_new_backend_media_media_service_app["media-service-app<br/><small>howzapp-new-backend/media</small>"]
+    M_new_backend_media_media_service_domain["media-service-domain<br/><small>howzapp-new-backend/media</small>"]
+    M_new_backend_media_media_service_controller["media-service-controller<br/><small>howzapp-new-backend/media</small>"]
+    M_new_backend_media_media_service_data["media-service-data<br/><small>howzapp-new-backend/media</small>"]
+    M_new_backend_platform_platform_web["platform-web<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_security["platform-security<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_domain["platform-domain<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_r2dbc["platform-r2dbc<br/><small>howzapp-new-backend/platform</small>"]
+    M_howzapp_common["howzapp-common<br/><small>howzapp-common</small>"]
+    M_new_backend_media_media_service_app --> M_new_backend_media_media_service_domain
+    M_new_backend_media_media_service_app --> M_new_backend_media_media_service_controller
+    M_new_backend_media_media_service_app --> M_new_backend_media_media_service_data
+    M_new_backend_media_media_service_app --> M_new_backend_platform_platform_web
+    M_new_backend_media_media_service_app --> M_new_backend_platform_platform_security
+    M_new_backend_media_media_service_domain ==> M_new_backend_platform_platform_domain
+    M_new_backend_media_media_service_controller --> M_new_backend_media_media_service_domain
+    M_new_backend_media_media_service_controller --> M_new_backend_platform_platform_security
+    M_new_backend_media_media_service_controller --> M_howzapp_common
+    M_new_backend_media_media_service_data --> M_new_backend_media_media_service_domain
+    M_new_backend_media_media_service_data --> M_new_backend_platform_platform_r2dbc
+    M_new_backend_platform_platform_web ==> M_new_backend_platform_platform_domain
+    M_new_backend_platform_platform_security ==> M_new_backend_platform_platform_domain
+    style M_new_backend_media_media_service_app fill:#dcebd1,stroke:#4a7a2a,stroke-width:4px,color:#111
+    style M_new_backend_media_media_service_domain fill:#ecdfd4,stroke:#7a4a2a,stroke-width:2px,color:#111
+    style M_new_backend_media_media_service_controller fill:#efd4d4,stroke:#8a2a2a,stroke-width:2px,color:#111
+    style M_new_backend_media_media_service_data fill:#d4e0ec,stroke:#2a5a8a,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_web fill:#d6e1ed,stroke:#2a4a6b,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_security fill:#e4d6ed,stroke:#4f2a6b,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_domain fill:#ede4d6,stroke:#6b4f2a,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_r2dbc fill:#e1edd6,stroke:#4a6b2a,stroke-width:2px,color:#111
+    style M_howzapp_common fill:#d1d1fa,stroke:#1718a1,stroke-width:2px,color:#111
+    linkStyle 0 stroke:#7a4a2a,stroke-width:1.5px
+    linkStyle 1 stroke:#8a2a2a,stroke-width:1.5px
+    linkStyle 2 stroke:#2a5a8a,stroke-width:1.5px
+    linkStyle 3 stroke:#2a4a6b,stroke-width:1.5px
+    linkStyle 4 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 5 stroke:#6b4f2a,stroke-width:3px
+    linkStyle 6 stroke:#7a4a2a,stroke-width:1.5px
+    linkStyle 7 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 8 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 9 stroke:#7a4a2a,stroke-width:1.5px
+    linkStyle 10 stroke:#4a6b2a,stroke-width:1.5px
+    linkStyle 11 stroke:#6b4f2a,stroke-width:3px
+    linkStyle 12 stroke:#6b4f2a,stroke-width:3px
+```
+
+[↑ Modules](#modules)
+
+<a id="tree-new-backend-media-media-service-controller"></a>
+
+## howzapp-new-backend/media/media-service-controller
+
+Depends directly on 3 and in total on 4 modules.
+
+```mermaid
+flowchart TB
+    M_new_backend_media_media_service_controller["media-service-controller<br/><small>howzapp-new-backend/media</small>"]
+    M_new_backend_media_media_service_domain["media-service-domain<br/><small>howzapp-new-backend/media</small>"]
+    M_new_backend_platform_platform_security["platform-security<br/><small>howzapp-new-backend/platform</small>"]
+    M_howzapp_common["howzapp-common<br/><small>howzapp-common</small>"]
+    M_new_backend_platform_platform_domain["platform-domain<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_media_media_service_controller --> M_new_backend_media_media_service_domain
+    M_new_backend_media_media_service_controller --> M_new_backend_platform_platform_security
+    M_new_backend_media_media_service_controller --> M_howzapp_common
+    M_new_backend_media_media_service_domain ==> M_new_backend_platform_platform_domain
+    M_new_backend_platform_platform_security ==> M_new_backend_platform_platform_domain
+    style M_new_backend_media_media_service_controller fill:#efd4d4,stroke:#8a2a2a,stroke-width:4px,color:#111
+    style M_new_backend_media_media_service_domain fill:#ecdfd4,stroke:#7a4a2a,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_security fill:#e4d6ed,stroke:#4f2a6b,stroke-width:2px,color:#111
+    style M_howzapp_common fill:#d1d1fa,stroke:#1718a1,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_domain fill:#ede4d6,stroke:#6b4f2a,stroke-width:2px,color:#111
+    linkStyle 0 stroke:#7a4a2a,stroke-width:1.5px
+    linkStyle 1 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 2 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 3 stroke:#6b4f2a,stroke-width:3px
+    linkStyle 4 stroke:#6b4f2a,stroke-width:3px
+```
+
+[↑ Modules](#modules)
+
+<a id="tree-new-backend-media-media-service-data"></a>
+
+## howzapp-new-backend/media/media-service-data
+
+Depends directly on 2 and in total on 3 modules.
+
+```mermaid
+flowchart TB
+    M_new_backend_media_media_service_data["media-service-data<br/><small>howzapp-new-backend/media</small>"]
+    M_new_backend_media_media_service_domain["media-service-domain<br/><small>howzapp-new-backend/media</small>"]
+    M_new_backend_platform_platform_r2dbc["platform-r2dbc<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_domain["platform-domain<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_media_media_service_data --> M_new_backend_media_media_service_domain
+    M_new_backend_media_media_service_data --> M_new_backend_platform_platform_r2dbc
+    M_new_backend_media_media_service_domain ==> M_new_backend_platform_platform_domain
+    style M_new_backend_media_media_service_data fill:#d4e0ec,stroke:#2a5a8a,stroke-width:4px,color:#111
+    style M_new_backend_media_media_service_domain fill:#ecdfd4,stroke:#7a4a2a,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_r2dbc fill:#e1edd6,stroke:#4a6b2a,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_domain fill:#ede4d6,stroke:#6b4f2a,stroke-width:2px,color:#111
+    linkStyle 0 stroke:#7a4a2a,stroke-width:1.5px
+    linkStyle 1 stroke:#4a6b2a,stroke-width:1.5px
+    linkStyle 2 stroke:#6b4f2a,stroke-width:3px
+```
+
+[↑ Modules](#modules)
+
+<a id="tree-new-backend-media-media-service-domain"></a>
+
+## howzapp-new-backend/media/media-service-domain
+
+Depends directly on 1 and in total on 1 module.
+
+```mermaid
+flowchart TB
+    M_new_backend_media_media_service_domain["media-service-domain<br/><small>howzapp-new-backend/media</small>"]
+    M_new_backend_platform_platform_domain["platform-domain<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_media_media_service_domain ==> M_new_backend_platform_platform_domain
+    style M_new_backend_media_media_service_domain fill:#ecdfd4,stroke:#7a4a2a,stroke-width:4px,color:#111
+    style M_new_backend_platform_platform_domain fill:#ede4d6,stroke:#6b4f2a,stroke-width:2px,color:#111
+    linkStyle 0 stroke:#6b4f2a,stroke-width:3px
+```
+
+[↑ Modules](#modules)
+
+<a id="tree-new-backend-status-status-service-app"></a>
+
+## howzapp-new-backend/status/status-service-app
+
+Depends directly on 6 and in total on 9 modules.
+
+```mermaid
+flowchart TB
+    M_new_backend_status_status_service_app["status-service-app<br/><small>howzapp-new-backend/status</small>"]
+    M_new_backend_status_status_service_domain["status-service-domain<br/><small>howzapp-new-backend/status</small>"]
+    M_new_backend_status_status_service_controller["status-service-controller<br/><small>howzapp-new-backend/status</small>"]
+    M_new_backend_status_status_service_data["status-service-data<br/><small>howzapp-new-backend/status</small>"]
+    M_new_backend_platform_platform_web["platform-web<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_security["platform-security<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_messaging["platform-messaging<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_domain["platform-domain<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_r2dbc["platform-r2dbc<br/><small>howzapp-new-backend/platform</small>"]
+    M_howzapp_common["howzapp-common<br/><small>howzapp-common</small>"]
+    M_new_backend_status_status_service_app --> M_new_backend_status_status_service_domain
+    M_new_backend_status_status_service_app --> M_new_backend_status_status_service_controller
+    M_new_backend_status_status_service_app --> M_new_backend_status_status_service_data
+    M_new_backend_status_status_service_app --> M_new_backend_platform_platform_web
+    M_new_backend_status_status_service_app --> M_new_backend_platform_platform_security
+    M_new_backend_status_status_service_app --> M_new_backend_platform_platform_messaging
+    M_new_backend_status_status_service_domain ==> M_new_backend_platform_platform_domain
+    M_new_backend_status_status_service_controller --> M_new_backend_status_status_service_domain
+    M_new_backend_status_status_service_controller --> M_new_backend_platform_platform_security
+    M_new_backend_status_status_service_controller --> M_new_backend_platform_platform_messaging
+    M_new_backend_status_status_service_controller --> M_howzapp_common
+    M_new_backend_status_status_service_data --> M_new_backend_status_status_service_domain
+    M_new_backend_status_status_service_data --> M_new_backend_platform_platform_messaging
+    M_new_backend_status_status_service_data --> M_new_backend_platform_platform_r2dbc
+    M_new_backend_status_status_service_data --> M_howzapp_common
+    M_new_backend_platform_platform_web ==> M_new_backend_platform_platform_domain
+    M_new_backend_platform_platform_security ==> M_new_backend_platform_platform_domain
+    style M_new_backend_status_status_service_app fill:#efccdb,stroke:#8a003a,stroke-width:4px,color:#111
+    style M_new_backend_status_status_service_domain fill:#e0d8ef,stroke:#5a3a8a,stroke-width:2px,color:#111
+    style M_new_backend_status_status_service_controller fill:#d6efe0,stroke:#3a8a5a,stroke-width:2px,color:#111
+    style M_new_backend_status_status_service_data fill:#efe0d6,stroke:#8a5a3a,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_web fill:#d6e1ed,stroke:#2a4a6b,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_security fill:#e4d6ed,stroke:#4f2a6b,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_messaging fill:#d6ede4,stroke:#2a6b4f,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_domain fill:#ede4d6,stroke:#6b4f2a,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_r2dbc fill:#e1edd6,stroke:#4a6b2a,stroke-width:2px,color:#111
+    style M_howzapp_common fill:#d1d1fa,stroke:#1718a1,stroke-width:2px,color:#111
+    linkStyle 0 stroke:#5a3a8a,stroke-width:1.5px
+    linkStyle 1 stroke:#3a8a5a,stroke-width:1.5px
+    linkStyle 2 stroke:#8a5a3a,stroke-width:1.5px
+    linkStyle 3 stroke:#2a4a6b,stroke-width:1.5px
+    linkStyle 4 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 5 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 6 stroke:#6b4f2a,stroke-width:3px
+    linkStyle 7 stroke:#5a3a8a,stroke-width:1.5px
+    linkStyle 8 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 9 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 10 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 11 stroke:#5a3a8a,stroke-width:1.5px
+    linkStyle 12 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 13 stroke:#4a6b2a,stroke-width:1.5px
+    linkStyle 14 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 15 stroke:#6b4f2a,stroke-width:3px
+    linkStyle 16 stroke:#6b4f2a,stroke-width:3px
+```
+
+[↑ Modules](#modules)
+
+<a id="tree-new-backend-status-status-service-controller"></a>
+
+## howzapp-new-backend/status/status-service-controller
+
+Depends directly on 4 and in total on 5 modules.
+
+```mermaid
+flowchart TB
+    M_new_backend_status_status_service_controller["status-service-controller<br/><small>howzapp-new-backend/status</small>"]
+    M_new_backend_status_status_service_domain["status-service-domain<br/><small>howzapp-new-backend/status</small>"]
+    M_new_backend_platform_platform_security["platform-security<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_messaging["platform-messaging<br/><small>howzapp-new-backend/platform</small>"]
+    M_howzapp_common["howzapp-common<br/><small>howzapp-common</small>"]
+    M_new_backend_platform_platform_domain["platform-domain<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_status_status_service_controller --> M_new_backend_status_status_service_domain
+    M_new_backend_status_status_service_controller --> M_new_backend_platform_platform_security
+    M_new_backend_status_status_service_controller --> M_new_backend_platform_platform_messaging
+    M_new_backend_status_status_service_controller --> M_howzapp_common
+    M_new_backend_status_status_service_domain ==> M_new_backend_platform_platform_domain
+    M_new_backend_platform_platform_security ==> M_new_backend_platform_platform_domain
+    style M_new_backend_status_status_service_controller fill:#d6efe0,stroke:#3a8a5a,stroke-width:4px,color:#111
+    style M_new_backend_status_status_service_domain fill:#e0d8ef,stroke:#5a3a8a,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_security fill:#e4d6ed,stroke:#4f2a6b,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_messaging fill:#d6ede4,stroke:#2a6b4f,stroke-width:2px,color:#111
+    style M_howzapp_common fill:#d1d1fa,stroke:#1718a1,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_domain fill:#ede4d6,stroke:#6b4f2a,stroke-width:2px,color:#111
+    linkStyle 0 stroke:#5a3a8a,stroke-width:1.5px
+    linkStyle 1 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 2 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 3 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 4 stroke:#6b4f2a,stroke-width:3px
+    linkStyle 5 stroke:#6b4f2a,stroke-width:3px
+```
+
+[↑ Modules](#modules)
+
+<a id="tree-new-backend-status-status-service-data"></a>
+
+## howzapp-new-backend/status/status-service-data
+
+Depends directly on 4 and in total on 5 modules.
+
+```mermaid
+flowchart TB
+    M_new_backend_status_status_service_data["status-service-data<br/><small>howzapp-new-backend/status</small>"]
+    M_new_backend_status_status_service_domain["status-service-domain<br/><small>howzapp-new-backend/status</small>"]
+    M_new_backend_platform_platform_messaging["platform-messaging<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_platform_platform_r2dbc["platform-r2dbc<br/><small>howzapp-new-backend/platform</small>"]
+    M_howzapp_common["howzapp-common<br/><small>howzapp-common</small>"]
+    M_new_backend_platform_platform_domain["platform-domain<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_status_status_service_data --> M_new_backend_status_status_service_domain
+    M_new_backend_status_status_service_data --> M_new_backend_platform_platform_messaging
+    M_new_backend_status_status_service_data --> M_new_backend_platform_platform_r2dbc
+    M_new_backend_status_status_service_data --> M_howzapp_common
+    M_new_backend_status_status_service_domain ==> M_new_backend_platform_platform_domain
+    style M_new_backend_status_status_service_data fill:#efe0d6,stroke:#8a5a3a,stroke-width:4px,color:#111
+    style M_new_backend_status_status_service_domain fill:#e0d8ef,stroke:#5a3a8a,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_messaging fill:#d6ede4,stroke:#2a6b4f,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_r2dbc fill:#e1edd6,stroke:#4a6b2a,stroke-width:2px,color:#111
+    style M_howzapp_common fill:#d1d1fa,stroke:#1718a1,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_domain fill:#ede4d6,stroke:#6b4f2a,stroke-width:2px,color:#111
+    linkStyle 0 stroke:#5a3a8a,stroke-width:1.5px
+    linkStyle 1 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 2 stroke:#4a6b2a,stroke-width:1.5px
+    linkStyle 3 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 4 stroke:#6b4f2a,stroke-width:3px
+```
+
+[↑ Modules](#modules)
+
+<a id="tree-new-backend-status-status-service-domain"></a>
+
+## howzapp-new-backend/status/status-service-domain
+
+Depends directly on 1 and in total on 1 module.
+
+```mermaid
+flowchart TB
+    M_new_backend_status_status_service_domain["status-service-domain<br/><small>howzapp-new-backend/status</small>"]
+    M_new_backend_platform_platform_domain["platform-domain<br/><small>howzapp-new-backend/platform</small>"]
+    M_new_backend_status_status_service_domain ==> M_new_backend_platform_platform_domain
+    style M_new_backend_status_status_service_domain fill:#e0d8ef,stroke:#5a3a8a,stroke-width:4px,color:#111
+    style M_new_backend_platform_platform_domain fill:#ede4d6,stroke:#6b4f2a,stroke-width:2px,color:#111
+    linkStyle 0 stroke:#6b4f2a,stroke-width:3px
 ```
 
 [↑ Modules](#modules)

@@ -54,7 +54,9 @@ sealed interface MessageContentDto {
     data class PollMessageDto(
         val question: String,
         val options: List<PollOptionDto>,
-        val multipleAnswers: Boolean
+        val multipleAnswers: Boolean,
+        /** Closed by its sender: votes are kept, no more can be cast. */
+        val closed: Boolean = false,
     ) : MessageContentDto
 
     @Serializable

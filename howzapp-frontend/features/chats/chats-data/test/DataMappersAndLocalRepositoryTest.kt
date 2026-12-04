@@ -1,5 +1,16 @@
 package com.techullurgy.howzapp.feature.chats.data
 
+import com.techullurgy.howzapp.feature.chats.data.mappers.toPendingMessageAction
+import com.techullurgy.howzapp.feature.chats.data.mappers.toEntity
+import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageRef
+import com.techullurgy.howzapp.feature.chats.domain.api.models.PendingMessageActionKind
+import com.techullurgy.howzapp.feature.chats.domain.api.models.PendingMessageAction
+import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageTimeLimits
+import com.techullurgy.howzapp.common.dto.MessageLimits
+import com.techullurgy.howzapp.common.dto.PollOptionDto
+import com.techullurgy.howzapp.feature.chats.domain.api.models.Conversation
+import com.techullurgy.howzapp.feature.chats.domain.api.models.GroupParticipantType
+import com.techullurgy.howzapp.feature.chats.domain.api.models.ParticipantInfo
 import com.techullurgy.howzapp.common.dto.MessageContentDto
 import com.techullurgy.howzapp.common.dto.MessageDeliveryStatusDto
 import com.techullurgy.howzapp.common.dto.MessageDto
@@ -202,6 +213,87 @@ class DataMappersAndLocalRepositoryTest {
     }
 
     @Test
+    fun `a message hidden for me removes the stored copy instead of being saved`() = runTest {
+        val deleted = mutableListOf<List<String>>()
+        val upserted = mutableListOf<List<ConversationMessageEntity>>()
+        val messageDao = mock<ConversationMessageDao> {
+            @Suppress("UNCHECKED_CAST")
+            everySuspend { deleteMessages(any(), any()) } calls { deleted += it.args[1] as List<String> }
+            @Suppress("UNCHECKED_CAST")
+            everySuspend { upsertAll(any()) } calls { upserted += it.args[0] as List<ConversationMessageEntity> }
+        }
+        val local = ConversationLocalRepositoryImpl(mock(), messageDao, mock(), mock(), mock(), mock(), mock(), PassThroughDatabase)
+        fun message(id: String, hidden: Boolean) = ConversationMessage(
+            id = ConversationMessageId(id), conversationId = ConversationId("conv_1"), seqNo = 1, senderId = UserId("u"),
+            content = TextMessage(if (hidden) "" else "hi"), timestamp = Instant.fromEpochMilliseconds(1), status = null, hiddenForMe = hidden,
+        )
+
+        local.saveMessages(listOf(message("m1", hidden = true), message("m2", hidden = false)))
+
+        assertEquals(listOf(listOf("m1")), deleted)
+        assertEquals(listOf("m2"), upserted.single().map { it.id })
+    }
+
+    @Test
+    fun `closed polls and hidden messages map from the server, pending changes round-trip, limits match the server's`() {
+        val dto = MessageDto(
+            messageId = "m1", conversationId = "c1", seqNo = 1, senderId = "u",
+            content = MessageContentDto.PollMessageDto("Q", listOf(PollOptionDto("a", "A", listOf("u"))), false, closed = true),
+            timestamp = 1, reactions = emptyList(), replyTo = null, forwarded = false, edited = false, starred = false,
+            deleted = false, status = null, isRead = null, hiddenForMe = true,
+        )
+        val message = dto.toConversationMessage()
+        assertTrue((message.content as PollMessage).closed)
+        assertTrue(message.hiddenForMe)
+        assertTrue((message.toConversationMessageEntity().toConversationMessage().content as PollMessage).closed)
+
+        val action = PendingMessageAction(MessageRef("c1", "m1", 4), PendingMessageActionKind.Vote, listOf("a", "b"), Instant.fromEpochMilliseconds(7))
+        assertEquals(action, action.toEntity().toPendingMessageAction())
+        val none = action.copy(optionIds = emptyList())
+        assertEquals(none, none.toEntity().toPendingMessageAction())
+
+        assertEquals(MessageLimits.EDIT_WINDOW_MILLIS, MessageTimeLimits.EDIT_WINDOW.inWholeMilliseconds)
+        assertEquals(MessageLimits.DELETE_FOR_EVERYONE_WINDOW_MILLIS, MessageTimeLimits.DELETE_FOR_EVERYONE_WINDOW.inWholeMilliseconds)
+    }
+
+    @Test
+    fun `when a group is saved then members who left are removed`() = runTest {
+        val removedFrom = mutableListOf<Pair<String, List<String>>>()
+        val dao = mock<ConversationDao> {
+            everySuspend { upsertConversation(any()) } returns Unit
+            everySuspend { upsertGroupConversation(any()) } returns Unit
+            everySuspend { upsertGroupParticipants(any()) } returns Unit
+            @Suppress("UNCHECKED_CAST")
+            everySuspend { deleteGroupParticipantsNotIn(any(), any()) } calls {
+                removedFrom += (it.args[0] as String) to (it.args[1] as List<String>)
+            }
+        }
+        val local = ConversationLocalRepositoryImpl(
+            conversationDao = dao,
+            messageDao = mock<ConversationMessageDao>(),
+            outboxDao = mock<ConversationMessageOutboxDao>(),
+            uploadsDao = mock<MessageUploadsDao>(),
+            acksDao = mock<PendingMessageAcksDao>(),
+            reactionsDao = mock(),
+            actionsDao = mock(),
+            database = PassThroughDatabase
+        )
+        val joined = Instant.fromEpochMilliseconds(0)
+
+        local.saveConversation(
+            Conversation.Group(
+                conversationId = "group_1", title = "Trip", avatarUrl = null, createdAt = joined,
+                participants = listOf(
+                    ParticipantInfo("ann", joined, GroupParticipantType.ADMIN),
+                    ParticipantInfo("bob", joined, GroupParticipantType.MEMBER),
+                )
+            )
+        )
+
+        assertEquals(listOf("group_1" to listOf("ann", "bob")), removedFrom)
+    }
+
+    @Test
     fun `when enqueuing a message then the entry and its uploads are written in one transaction`() = runTest {
         val writtenOutbox = mutableListOf<ConversationMessageOutboxEntity>()
         val writtenUploads = mutableListOf<MessageUploadsEntity>()
@@ -220,6 +312,7 @@ class DataMappersAndLocalRepositoryTest {
             uploadsDao = uploadsDao,
             acksDao = mock<PendingMessageAcksDao>(),
             reactionsDao = mock(),
+            actionsDao = mock(),
             database = PassThroughDatabase
         )
 
@@ -260,7 +353,7 @@ class DataMappersAndLocalRepositoryTest {
             everySuspend { markReadUpTo(any(), any()) } calls { updates++; 2 }
         }
         val local = ConversationLocalRepositoryImpl(
-            mock(), messageDao, mock(), mock(), mock(), mock(), PassThroughDatabase
+            mock(), messageDao, mock(), mock(), mock(), mock(), mock(), PassThroughDatabase
         )
 
         assertEquals(listOf(4L, 5L), local.markMessagesAsRead("conv_1", 5).map { it.seqNo })
@@ -286,7 +379,7 @@ class DataMappersAndLocalRepositoryTest {
             everySuspend { saveMessages(any()) } calls { saved += it.args[0] as List<ConversationMessage> }
         }
 
-        val result = ConversationRepositoryImpl(local, api, PassThroughDatabase).refreshMessage("conv_1", seqNo = 7)
+        val result = ConversationRepositoryImpl(local, api, PassThroughDatabase, NoUserLookup()).refreshMessage("conv_1", seqNo = 7)
 
         assertTrue(result.isSuccess)
         assertEquals(TextMessage("edited"), saved.single().content)

@@ -10,17 +10,18 @@ import org.koin.core.annotation.Factory
 @Factory
 internal class IConversationListScreenImpl : IConversationListScreen {
     @Composable
-    override operator fun invoke(onOpenConversation: (conversationId: String) -> Unit) {
-        ConversationListScreen(onOpenConversation)
+    override operator fun invoke(onOpenConversation: (conversationId: String) -> Unit, onNewGroup: () -> Unit) {
+        ConversationListScreen(onOpenConversation, onNewGroup)
     }
 }
 
 @Composable
 internal fun ConversationListScreen(
     onOpenConversation: (conversationId: String) -> Unit,
+    onNewGroup: () -> Unit,
     viewModel: ConversationListViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    ConversationListScreenContent(state = state, onOpenConversation = onOpenConversation)
+    ConversationListScreenContent(state = state, onOpenConversation = onOpenConversation, onNewGroup = onNewGroup)
 }

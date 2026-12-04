@@ -1,0 +1,47 @@
+spring:
+  config:
+    import: classpath:howzapp-platform.yaml
+  application:
+    name: realtime-service
+  data:
+    redis:
+      url: ${REDIS_URL:redis://localhost:6379}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Keys and issuer of the auth service's access tokens (the issuer is only compared, never fetched).
+          jwk-set-uri: ${AUTH_JWKS_URI:http://localhost:8081/.well-known/jwks.json}
+          issuer-uri: ${AUTH_JWT_ISSUER:https://auth.howzapp}
+  cloud:
+    function:
+      definition: deliveries
+    stream:
+      bindings:
+        # Every realtime instance shares one group: each delivery is consumed once, then routed to the instances the
+        # recipient is connected to.
+        deliveries-in-0:
+          destination: realtime.outbound
+          group: realtime-service
+        realtimeConnections:
+          destination: realtime.connections
+      kafka:
+        binder:
+          brokers: ${KAFKA_BROKERS:localhost:9092}
+        bindings:
+          # Connection events of one user stay on one partition, in order.
+          realtimeConnections:
+            producer:
+              message-key-expression: headers['eventKey'].bytes
+          deliveries-in-0:
+            consumer:
+              enable-dlq: true
+
+howzapp:
+  realtime:
+    # redis (several instances, shared registry) or single (one instance, in memory; also set
+    # management.health.redis.enabled=false then).
+    cluster: ${REALTIME_CLUSTER:redis}
+
+server:
+  port: ${PORT:8086}

@@ -1,5 +1,16 @@
 package com.techullurgy.howzapp.fakeserver.chats
 
+import com.techullurgy.howzapp.fakeserver.core.unprocessable
+import com.techullurgy.howzapp.common.requests.EditPollRequest
+import com.techullurgy.howzapp.common.requests.ClosePollRequest
+import com.techullurgy.howzapp.common.dto.PollOptionDto
+import com.techullurgy.howzapp.common.dto.MessageLimits
+import com.techullurgy.howzapp.common.dto.ConversationDto
+import com.techullurgy.howzapp.common.requests.CreateGroupRequest
+import com.techullurgy.howzapp.common.requests.UpdateGroupRequest
+import com.techullurgy.howzapp.common.requests.EditMessageRequest
+import com.techullurgy.howzapp.common.requests.StarMessageRequest
+import com.techullurgy.howzapp.common.requests.PollVoteRequest
 import com.techullurgy.howzapp.common.dto.MessageContentDto
 import com.techullurgy.howzapp.common.dto.MessageDto
 import com.techullurgy.howzapp.common.dto.MessageReactionDto
@@ -159,6 +170,7 @@ class ChatService(
             if (message.senderId != userId) forbidden("Only the sender can edit a message")
             if (message.deleted) badRequest("The message was deleted")
             val content = message.content as? MessageContentDto.TextMessageDto ?: badRequest("Only text messages can be edited")
+            requireWithin(message, MessageLimits.EDIT_WINDOW_MILLIS, "Messages can only be edited for 15 minutes")
             message.content = content.copy(text = request.text)
             message.edited = true
         }
@@ -167,8 +179,54 @@ class ChatService(
     fun delete(userId: String, conversationId: String, messageId: String) {
         updateMessage(userId, conversationId, messageId) { message ->
             if (message.senderId != userId) forbidden("Only the sender can delete a message for everyone")
+            if (message.deleted) return@updateMessage
+            requireWithin(message, MessageLimits.DELETE_FOR_EVERYONE_WINDOW_MILLIS, "Messages can only be deleted for everyone for 2 days")
             message.deleted = true
             message.reactions.clear()
+        }
+    }
+
+    /** Hides a message from [userId] only; only their own devices refetch. */
+    fun deleteForMe(userId: String, conversationId: String, messageId: String) {
+        val changed = store.tx { memberConversation(userId, conversationId).message(messageId).hiddenFor.add(userId) }
+        if (changed) hub.send(userId, ChatServerEvents.MessageUpdated(conversationId, messageId))
+    }
+
+    fun closePoll(userId: String, request: ClosePollRequest) {
+        updateMessage(userId, request.conversationId, request.messageId) { message ->
+            if (message.senderId != userId) forbidden("Only the sender can close a poll")
+            if (message.deleted) unprocessable("The message was deleted")
+            val poll = message.content as? MessageContentDto.PollMessageDto ?: unprocessable("Not a poll")
+            message.content = poll.copy(closed = true)
+        }
+    }
+
+    /** Options with an id keep their votes, new ones get the next free `option_N` id, missing ones are dropped. */
+    fun editPoll(userId: String, request: EditPollRequest) {
+        updateMessage(userId, request.conversationId, request.messageId) { message ->
+            if (message.senderId != userId) forbidden("Only the sender can edit a poll")
+            if (message.deleted) unprocessable("The message was deleted")
+            val poll = message.content as? MessageContentDto.PollMessageDto ?: unprocessable("Not a poll")
+            if (poll.closed) unprocessable("The poll is closed")
+            requireWithin(message, MessageLimits.EDIT_WINDOW_MILLIS, "Messages can only be edited for 15 minutes")
+            val question = request.question.trim()
+            val edits = request.options.map { it.copy(title = it.title.trim()) }
+            if (question.isEmpty()) badRequest("A poll needs a question")
+            if (edits.size !in 2..12) badRequest("A poll needs 2..12 options")
+            if (edits.any { it.title.isEmpty() } || edits.map { it.title }.toSet().size != edits.size) badRequest("Options need distinct titles")
+            if (edits.any { edit -> edit.id != null && poll.options.none { it.id == edit.id } }) badRequest("Unknown poll option")
+            val used = poll.options.map { it.id }.toMutableSet()
+            var next = 1
+            message.content = poll.copy(
+                question = question,
+                options = edits.map { edit ->
+                    poll.options.firstOrNull { it.id == edit.id }?.copy(title = edit.title) ?: run {
+                        while ("option_$next" in used) next++
+                        PollOptionDto("option_$next".also { used += it }, edit.title, emptyList())
+                    }
+                },
+            )
+            message.edited = true
         }
     }
 
@@ -184,6 +242,7 @@ class ChatService(
     fun votePoll(userId: String, request: PollVoteRequest) {
         updateMessage(userId, request.conversationId, request.messageId) { message ->
             val poll = message.content as? MessageContentDto.PollMessageDto ?: badRequest("Not a poll")
+            if (poll.closed) unprocessable("The poll is closed")
             val chosen = request.optionIds.toSet()
             if (!poll.multipleAnswers && chosen.size > 1) badRequest("This poll takes one answer")
             if (chosen.any { id -> poll.options.none { it.id == id } }) badRequest("Unknown poll option")
@@ -192,6 +251,10 @@ class ChatService(
                 option.copy(voters = if (option.id in chosen) others + userId else others)
             })
         }
+    }
+
+    private fun requireWithin(message: MessageRecord, windowMillis: Long, tooLate: String) {
+        if (clock.now() > message.timestamp + windowMillis) unprocessable(tooLate)
     }
 
     private fun updateMessage(userId: String, conversationId: String, messageId: String, change: (MessageRecord) -> Unit) {

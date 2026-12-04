@@ -53,7 +53,7 @@ class UserStatusViewModelTest {
         users: FakeUsers = FakeUsers(user("alice")),
     ): Setup {
         val feed = FakeStatusFeed(statuses.toList())
-        val vm = UserStatusViewModel(feed.observeUser, users, userId, FixedClock)
+        val vm = UserStatusViewModel(feed.observeUser, users.observeOne, userId, FixedClock)
         val events = mutableListOf<UserStatusEvent>()
         backgroundScope.launch { vm.events.collect { events += it } }
         runCurrent()

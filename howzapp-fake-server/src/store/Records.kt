@@ -63,6 +63,8 @@ class MessageRecord(
     /** userId → their single reaction. */
     val reactions: LinkedHashMap<String, MessageReactionDto> = linkedMapOf()
     val starredBy: MutableSet<String> = mutableSetOf()
+    /** Users who deleted it for themselves ("delete for me"). */
+    val hiddenFor: MutableSet<String> = mutableSetOf()
     /** userId → epoch ms the recipient acknowledged delivery / reading. */
     val deliveredTo: MutableMap<String, Long> = mutableMapOf()
     val readBy: MutableMap<String, Long> = mutableMapOf()

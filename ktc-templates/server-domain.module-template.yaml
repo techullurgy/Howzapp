@@ -1,0 +1,6 @@
+# <service>-domain modules (and platform-domain): models, ports, use cases.
+# No web, persistence, messaging, security, Reactor or JSON libraries; only @Service/@Transactional from Spring.
+dependencies:
+  - org.springframework:spring-context
+  - org.springframework:spring-tx
+  - org.slf4j:slf4j-api

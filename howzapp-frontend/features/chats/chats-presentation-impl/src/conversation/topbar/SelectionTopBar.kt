@@ -10,6 +10,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -22,15 +24,23 @@ import com.techullurgy.howzapp.core.presentation.components.AppPreview
 import com.techullurgy.howzapp.core.presentation.components.AppText
 import com.techullurgy.howzapp.core.presentation.theme.AppThemeProvider
 import com.techullurgy.howzapp.core.presentation.theme.icons.close
+import com.techullurgy.howzapp.core.presentation.theme.icons.delete
+import com.techullurgy.howzapp.core.presentation.theme.icons.edit
 import com.techullurgy.howzapp.core.presentation.theme.icons.reply
+import com.techullurgy.howzapp.core.presentation.theme.icons.star
+import com.techullurgy.howzapp.core.presentation.theme.icons.star_outline
 
+/** The top bar while messages are selected: count, and reply / edit / star / delete as [actions] allow. */
 @Composable
 internal fun SelectionTopBar(
     selectedCount: Int,
-    canReply: Boolean,
+    actions: SelectionActions,
     onClose: () -> Unit,
     onReply: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onEdit: () -> Unit = {},
+    onStar: () -> Unit = {},
+    onDelete: () -> Unit = {},
 ) {
     val colors = AppThemeProvider.colors
     Row(
@@ -40,39 +50,44 @@ internal fun SelectionTopBar(
             .background(colors.topBarBackgroundColor)
             .padding(horizontal = 8.dp, vertical = 12.dp)
     ) {
-        AppIcon(
-            imageVector = close,
-            contentDescription = "Clear selection",
-            tint = colors.contentColor,
-            modifier = Modifier.clip(CircleShape).clickable(onClick = onClose).padding(8.dp)
-        )
+        SelectionAction(close, "Clear selection", onClose)
         AppText(
             text = "$selectedCount",
             style = TextStyle(color = colors.contentColor, fontSize = 20.sp, fontWeight = FontWeight.Bold),
             modifier = Modifier.weight(1f).padding(start = 8.dp)
         )
-        if (canReply) {
-            AppIcon(
-                imageVector = reply,
-                contentDescription = "Reply",
-                tint = colors.contentColor,
-                modifier = Modifier.clip(CircleShape).clickable(onClick = onReply).padding(8.dp)
-            )
+        if (actions.canReply) SelectionAction(reply, "Reply", onReply)
+        if (actions.canEdit) SelectionAction(edit, "Edit", onEdit)
+        if (actions.canStar) {
+            if (actions.unstars) SelectionAction(star_outline, "Unstar", onStar) else SelectionAction(star, "Star", onStar)
         }
+        if (actions.canDelete) SelectionAction(delete, "Delete", onDelete)
     }
 }
 
-private data class SelectionTopBarPreviewState(val selectedCount: Int, val canReply: Boolean)
+@Composable
+private fun SelectionAction(icon: ImageVector, label: String, onClick: () -> Unit) {
+    AppIcon(
+        imageVector = icon,
+        contentDescription = label,
+        tint = AppThemeProvider.colors.contentColor,
+        modifier = Modifier.testTag("selection_$label").clip(CircleShape).clickable(onClick = onClick).padding(8.dp)
+    )
+}
+
+private data class SelectionTopBarPreviewState(val selectedCount: Int, val actions: SelectionActions)
 
 private class SelectionTopBarPreviewProvider : PreviewParameterProvider<SelectionTopBarPreviewState> {
     override val values = sequenceOf(
-        SelectionTopBarPreviewState(1, canReply = true),
-        SelectionTopBarPreviewState(3, canReply = false),
+        SelectionTopBarPreviewState(1, SelectionActions(canReply = true, canEdit = true, canStar = true, canDeleteForEveryone = true, canDeleteForMe = true)),
+        SelectionTopBarPreviewState(1, SelectionActions(canReply = true, canStar = true, unstars = true)),
+        SelectionTopBarPreviewState(3, SelectionActions(canStar = true, canDeleteForEveryone = true, canDeleteForMe = true)),
+        SelectionTopBarPreviewState(2, SelectionActions()),
     )
 }
 
 @Preview
 @Composable
 private fun SelectionTopBarPreview(@PreviewParameter(SelectionTopBarPreviewProvider::class) state: SelectionTopBarPreviewState) {
-    AppPreview { SelectionTopBar(state.selectedCount, state.canReply, onClose = {}, onReply = {}) }
+    AppPreview { SelectionTopBar(state.selectedCount, state.actions, onClose = {}, onReply = {}) }
 }

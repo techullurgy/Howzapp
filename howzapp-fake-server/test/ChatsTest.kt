@@ -1,5 +1,10 @@
 package com.techullurgy.howzapp.fakeserver
 
+import com.techullurgy.howzapp.common.dto.ConversationDto
+import com.techullurgy.howzapp.common.responses.ConversationsResponse
+import com.techullurgy.howzapp.common.requests.CreateGroupRequest
+import com.techullurgy.howzapp.common.requests.EditMessageRequest
+import com.techullurgy.howzapp.common.requests.DeleteMessageRequest
 import com.techullurgy.howzapp.common.dto.MessageContentDto
 import com.techullurgy.howzapp.common.dto.MessageDeliveryStatusDto
 import com.techullurgy.howzapp.common.requests.MessageAckRequest
@@ -13,11 +18,6 @@ import com.techullurgy.howzapp.common.responses.NewMessageResponse
 import com.techullurgy.howzapp.common.responses.SyncConversationResponse
 import com.techullurgy.howzapp.common.responses.SyncHandshakeResponse
 import com.techullurgy.howzapp.common.websocket.ChatServerEvents
-import com.techullurgy.howzapp.fakeserver.chats.ConversationDto
-import com.techullurgy.howzapp.fakeserver.chats.ConversationsResponse
-import com.techullurgy.howzapp.fakeserver.chats.CreateGroupRequest
-import com.techullurgy.howzapp.fakeserver.chats.DeleteMessageRequest
-import com.techullurgy.howzapp.fakeserver.chats.EditMessageRequest
 import com.techullurgy.howzapp.fakeserver.seed.SeedData
 import io.ktor.client.call.body
 import io.ktor.client.plugins.websocket.webSocket

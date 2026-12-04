@@ -1,0 +1,31 @@
+# Realtime service – the runnable application: wiring, configuration, Kafka bindings. Holds the devices' websocket
+# connections (`/ws`) and delivers every service's server events to them.
+# Run: ./kotlin run -m realtime-service-app (needs Kafka, Redis — or howzapp.realtime.cluster=single — and the auth
+# service's JWKS; see knowledge-base/backend.md).
+product: jvm/app
+
+apply:
+  - //ktc-templates/base.module-template.yaml
+  - //ktc-templates/base-server.module-template.yaml
+  - //ktc-templates/server-app.module-template.yaml
+  - //ktc-templates/server-kafka.module-template.yaml
+
+settings:
+  jvm:
+    mainClass: com.techullurgy.howzapp.server.realtime.RealtimeServiceApplicationKt
+
+dependencies:
+  - ../realtime-service-domain
+  - ../realtime-service-controller
+  - ../realtime-service-data
+  - ../../platform/platform-web
+  - ../../platform/platform-security
+  - ../../platform/platform-messaging
+  - org.springframework.boot:spring-boot-starter-security-oauth2-resource-server
+  - org.springframework.boot:spring-boot-starter-data-redis-reactive
+
+test-dependencies:
+  - org.springframework.cloud:spring-cloud-stream-test-binder
+  - org.springframework.boot:spring-boot-starter-webflux-test
+  - ../../platform/platform-testing
+  - ../../../howzapp-common

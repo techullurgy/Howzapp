@@ -1,5 +1,19 @@
 package com.techullurgy.howzapp.feature.chats.data
 
+import com.techullurgy.howzapp.common.requests.PollOptionEditDto
+import com.techullurgy.howzapp.common.requests.EditPollRequest
+import com.techullurgy.howzapp.common.requests.ClosePollRequest
+import com.techullurgy.howzapp.common.requests.PollVoteRequest
+import com.techullurgy.howzapp.common.requests.StarMessageRequest
+import com.techullurgy.howzapp.common.requests.DeleteMessageRequest
+import com.techullurgy.howzapp.common.requests.EditMessageRequest
+import com.techullurgy.howzapp.common.requests.AddParticipantRequest
+import com.techullurgy.howzapp.common.requests.UpdateGroupRequest
+import com.techullurgy.howzapp.common.requests.CreateGroupRequest
+import com.techullurgy.howzapp.common.dto.ConversationDto
+import com.techullurgy.howzapp.common.dto.ConversationTypeDto
+import com.techullurgy.howzapp.feature.chats.domain.api.models.Conversation
+import com.techullurgy.howzapp.feature.chats.domain.api.models.GroupParticipantType
 import com.techullurgy.howzapp.common.dto.MessageContentDto
 import com.techullurgy.howzapp.common.dto.MessageDeliveryStatusDto
 import com.techullurgy.howzapp.common.dto.MessageDto
@@ -86,6 +100,111 @@ class RemoteConversationApiTest {
 
         assertEquals(listOf("conv_1", "conv_2"), api(client).syncHandshake().getOrThrow())
         assertEquals(ConversationApiRoutes.SYNC_HANDSHAKE, client.requests.single().url)
+    }
+
+    @Test
+    fun `when fetching a conversation then gets its details and maps members and admins`() = runTest {
+        val client = FakeNetworkClient {
+            ConversationDto(
+                conversationId = "group_1", type = ConversationTypeDto.GROUP, title = "Trip", avatarUrl = null,
+                participants = listOf("ann", "bob"), admins = listOf("ann"), createdBy = "ann",
+                createdAt = 5_000L, lastSeqNo = 3L, unreadCount = 0
+            )
+        }
+
+        val group = api(client).fetchConversation("group_1").getOrThrow() as Conversation.Group
+
+        assertEquals("Trip", group.title)
+        assertEquals(
+            listOf("ann" to GroupParticipantType.ADMIN, "bob" to GroupParticipantType.MEMBER),
+            group.participants.map { it.userId to it.type }
+        )
+        val request = client.requests.single()
+        assertEquals("/api/v1/conversations/group_1", request.url)
+        assertEquals(NetworkRequestMethod.GET, request.method)
+    }
+
+    @Test
+    fun `when fetching a direct chat then its peer is the other user`() = runTest {
+        val client = FakeNetworkClient {
+            ConversationDto(
+                conversationId = "conv_1", type = ConversationTypeDto.DIRECT, peerId = "bob",
+                participants = listOf("ann", "bob"), createdAt = 0L, lastSeqNo = 0L, unreadCount = 0
+            )
+        }
+
+        assertEquals(Conversation.Direct("conv_1", "bob"), api(client).fetchConversation("conv_1").getOrThrow())
+    }
+
+    @Test
+    fun `message actions use their routes and bodies`() = runTest {
+        val client = FakeNetworkClient { Unit }
+        val api = api(client)
+
+        api.editMessage("c1", "m1", "fixed").getOrThrow()
+        api.deleteMessage("c1", "m1").getOrThrow()
+        api.starMessage("c1", "m1", starred = true).getOrThrow()
+        api.votePoll("c1", "m1", listOf("option_2")).getOrThrow()
+        api.deleteMessageForMe("c1", "m1").getOrThrow()
+        api.closePoll("c1", "m1").getOrThrow()
+        api.editPoll("c1", "m1", "Q", listOf(PollOptionEditDto("a", "A"), PollOptionEditDto(null, "B"))).getOrThrow()
+
+        assertEquals(
+            listOf(
+                NetworkRequestMethod.PATCH to "/api/v1/conversations/messages",
+                NetworkRequestMethod.POST to "/api/v1/conversations/messages/delete",
+                NetworkRequestMethod.POST to "/api/v1/conversations/messages/star",
+                NetworkRequestMethod.POST to "/api/v1/conversations/messages/poll-vote",
+                NetworkRequestMethod.POST to "/api/v1/conversations/messages/delete-for-me",
+                NetworkRequestMethod.POST to "/api/v1/conversations/messages/poll-close",
+                NetworkRequestMethod.PATCH to "/api/v1/conversations/messages/poll",
+            ),
+            client.requests.map { it.method to it.url }
+        )
+        assertEquals(
+            listOf(
+                EditMessageRequest("c1", "m1", "fixed"),
+                DeleteMessageRequest("c1", "m1"),
+                StarMessageRequest("c1", "m1", true),
+                PollVoteRequest("c1", "m1", listOf("option_2")),
+                DeleteMessageRequest("c1", "m1"),
+                ClosePollRequest("c1", "m1"),
+                EditPollRequest("c1", "m1", "Q", listOf(PollOptionEditDto("a", "A"), PollOptionEditDto(null, "B"))),
+            ),
+            client.requests.map { it.body }
+        )
+    }
+
+    @Test
+    fun `group calls use their routes and bodies`() = runTest {
+        val dto = ConversationDto(
+            conversationId = "g1", type = ConversationTypeDto.GROUP, title = "Trip",
+            participants = listOf("me", "bob"), admins = listOf("me"), createdAt = 0L, lastSeqNo = 0L, unreadCount = 0
+        )
+        val client = FakeNetworkClient { params -> if (params.url.endsWith("/participants") || params.method == NetworkRequestMethod.DELETE || "/admins/" in params.url) Unit else dto }
+        val api = api(client)
+
+        api.createGroup("Trip", listOf("bob"), "https://cdn/i.jpg").getOrThrow()
+        api.updateGroup("g1", title = "New", avatarUrl = null).getOrThrow()
+        api.addParticipant("g1", "cid").getOrThrow()
+        api.removeParticipant("g1", "cid").getOrThrow()
+        api.setAdmin("g1", "bob", admin = true).getOrThrow()
+        api.setAdmin("g1", "bob", admin = false).getOrThrow()
+
+        assertEquals(
+            listOf(
+                NetworkRequestMethod.POST to "/api/v1/conversations/group",
+                NetworkRequestMethod.PATCH to "/api/v1/conversations/g1",
+                NetworkRequestMethod.POST to "/api/v1/conversations/g1/participants",
+                NetworkRequestMethod.DELETE to "/api/v1/conversations/g1/participants/cid",
+                NetworkRequestMethod.POST to "/api/v1/conversations/g1/admins/bob",
+                NetworkRequestMethod.DELETE to "/api/v1/conversations/g1/admins/bob",
+            ),
+            client.requests.map { it.method to it.url }
+        )
+        assertEquals(CreateGroupRequest("Trip", listOf("bob"), "https://cdn/i.jpg"), client.requests[0].body)
+        assertEquals(UpdateGroupRequest(title = "New"), client.requests[1].body)
+        assertEquals(AddParticipantRequest("cid"), client.requests[2].body)
     }
 
     @Test

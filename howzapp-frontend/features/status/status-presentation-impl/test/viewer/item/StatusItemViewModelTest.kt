@@ -51,7 +51,7 @@ class StatusItemViewModelTest {
             markStatusAsViewedUseCase = interactions.markViewed,
             observeStatusViewersUseCase = interactions.observeViewers,
             refreshStatusViewersUseCase = interactions.refreshViewers,
-            obtainUserFromUserIdUseCase = users,
+            observeUsersUseCase = users,
             statusId = "s1",
             durationMs = durationMs,
             isOwn = isOwn,
@@ -225,6 +225,22 @@ class StatusItemViewModelTest {
         assertEquals(3, state.viewerCount)
         assertEquals(listOf("Bob", "+91cara", "zed"), state.viewers.map { it.name })
         assertEquals(listOf("5m ago", "1h ago", "just now"), state.viewers.map { it.elapsedText })
+    }
+
+    @Test
+    fun `when a viewer is stored after the list then their name shows at once`() = runTest {
+        val users = FakeUsers()
+        val s = setup(isOwn = true, users = users)
+        backgroundScope.launch { s.vm.state.collect {} }
+        runCurrent()
+        s.interactions.viewersOf("s1").value = listOf(StatusViewer("bob", Now - 5.minutes))
+        runCurrent()
+        assertEquals(listOf("bob"), s.vm.state.value.viewers.map { it.name })
+
+        users.store(user("bob"))
+        runCurrent()
+
+        assertEquals(listOf("Bob"), s.vm.state.value.viewers.map { it.name })
     }
 
     @Test

@@ -1,5 +1,7 @@
 package com.techullurgy.howzapp.feature.chats.domain.impl.usecases
 
+import com.techullurgy.howzapp.feature.chats.domain.api.models.content.PollOption
+import com.techullurgy.howzapp.feature.chats.domain.api.models.content.PollMessage
 import com.techullurgy.howzapp.feature.chats.domain.api.models.LocalMedia
 import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageDraft
 import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageOutboxEntry
@@ -101,5 +103,24 @@ class DefaultSendMessageUseCaseTest {
         assertFailsWith<IllegalArgumentException> { useCase(captured)("conv_1", MessageDraft.Text("   ")) }
         assertFailsWith<IllegalArgumentException> { useCase(captured)("conv_1", MessageDraft.Images(emptyList())) }
         assertEquals(null, captured.entry)
+    }
+
+    @Test
+    fun `a poll is queued with trimmed options, numbered ids and no votes, and needs a question and two options`() = runTest {
+        val captured = Captured()
+
+        useCase(captured)("conv_1", MessageDraft.Poll(" Lunch? ", listOf(" Pizza ", "", "Sushi"), multipleAnswers = true))
+
+        assertEquals(
+            PollMessage(
+                "Lunch?",
+                listOf(PollOption("option_1", "Pizza", emptyList()), PollOption("option_2", "Sushi", emptyList())),
+                multipleAnswers = true
+            ),
+            captured.entry!!.payload
+        )
+        assertEquals(emptyList(), captured.uploads)
+        kotlin.test.assertFailsWith<IllegalArgumentException> { useCase(Captured())("conv_1", MessageDraft.Poll("Q", listOf("Only one", " "), false)) }
+        kotlin.test.assertFailsWith<IllegalArgumentException> { useCase(Captured())("conv_1", MessageDraft.Poll(" ", listOf("A", "B"), false)) }
     }
 }

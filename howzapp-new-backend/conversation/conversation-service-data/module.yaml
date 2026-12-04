@@ -1,0 +1,17 @@
+# Conversation service – data: R2DBC (Postgres) repositories for conversations, messages, reactions, stars, receipts
+# and known users, and the realtime notifier. Schema: resources/db/migration (Flyway, run by conversation-service-app).
+product: jvm/lib
+
+apply:
+  - //ktc-templates/base.module-template.yaml
+  - //ktc-templates/base-server.module-template.yaml
+  - //ktc-templates/server-data.module-template.yaml
+
+dependencies:
+  - ../conversation-service-domain
+  - ../../platform/platform-messaging
+  - ../../platform/platform-r2dbc
+  - ../../../howzapp-common
+
+test-dependencies:
+  - ../../platform/platform-testing

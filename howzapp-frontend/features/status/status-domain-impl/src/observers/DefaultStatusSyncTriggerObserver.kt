@@ -2,6 +2,7 @@
 
 package com.techullurgy.howzapp.feature.status.domain.impl.observers
 
+import com.techullurgy.howzapp.feature.users.domain.api.usecases.ResolveUsersUseCase
 import com.techullurgy.howzapp.core.domain.AppConnectionState
 import com.techullurgy.howzapp.feature.status.domain.api.events.StatusEvent
 import com.techullurgy.howzapp.feature.status.domain.api.observers.StatusSyncTriggerObserver
@@ -31,6 +32,7 @@ internal class DefaultStatusSyncTriggerObserver(
     @Provided private val statusRepository: StatusRepository,
     @Provided private val statusSyncManager: StatusSyncManager,
     @Provided private val obtainOwnerUserUseCase: ObtainOwnerUserUseCase,
+    @Provided private val resolveUsersUseCase: ResolveUsersUseCase,
     private val clock: Clock = Clock.System,
 ) : StatusSyncTriggerObserver {
 
@@ -44,7 +46,7 @@ internal class DefaultStatusSyncTriggerObserver(
                     safely {
                         when (event) {
                             StatusEvent.Incoming.SyncTriggerEvent -> syncFeed()
-                            is StatusEvent.Incoming.StatusViewedEvent -> StatusViewedEventHandlerTask(statusRepository)
+                            is StatusEvent.Incoming.StatusViewedEvent -> StatusViewedEventHandlerTask(statusRepository, resolveUsersUseCase)
                                 .invoke(event.statusId, event.viewerId, event.viewedAt)
                         }
                     }
@@ -61,7 +63,7 @@ internal class DefaultStatusSyncTriggerObserver(
     }
 
     private suspend fun syncFeed() {
-        StatusFeedSyncTask(statusRepository, obtainOwnerUserUseCase, clock).invoke()
+        StatusFeedSyncTask(statusRepository, obtainOwnerUserUseCase, resolveUsersUseCase, clock).invoke()
     }
 
     /** One failing event must not end the collection of the following ones. */

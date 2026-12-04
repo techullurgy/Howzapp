@@ -36,14 +36,29 @@ private fun ConversationTopBar(
     if (state.isSelectionMode) {
         SelectionTopBar(
             selectedCount = state.selectedCount,
-            canReply = state.canReplyToSelection,
+            actions = state.actions,
             onClose = viewModel::clearSelection,
             onReply = viewModel::replyToSelection,
+            onEdit = viewModel::editSelection,
+            onStar = viewModel::toggleStarOnSelection,
+            onDelete = viewModel::requestDeleteSelection,
             modifier = modifier
         )
+        if (state.isConfirmingDelete) {
+            DeleteMessagesDialog(
+                count = state.selectedCount,
+                canDeleteForEveryone = state.actions.canDeleteForEveryone,
+                isDeleting = state.isWorking,
+                onDeleteForEveryone = viewModel::confirmDeleteSelection,
+                onDeleteForMe = viewModel::deleteSelectionForMe,
+                onDismiss = viewModel::dismissDelete,
+            )
+        }
     } else {
         ChatTopAppBar(
             conversation = state.conversation,
+            onHeaderClick = viewModel::openGroupInfo,
+            onOpenStarredMessages = viewModel::openStarredMessages,
             modifier = modifier
         )
     }

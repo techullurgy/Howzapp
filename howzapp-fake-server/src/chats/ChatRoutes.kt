@@ -1,5 +1,16 @@
 package com.techullurgy.howzapp.fakeserver.chats
 
+import com.techullurgy.howzapp.common.requests.EditPollRequest
+import com.techullurgy.howzapp.common.requests.ClosePollRequest
+import com.techullurgy.howzapp.common.responses.ConversationsResponse
+import com.techullurgy.howzapp.common.requests.CreateDirectConversationRequest
+import com.techullurgy.howzapp.common.requests.CreateGroupRequest
+import com.techullurgy.howzapp.common.requests.UpdateGroupRequest
+import com.techullurgy.howzapp.common.requests.AddParticipantRequest
+import com.techullurgy.howzapp.common.requests.EditMessageRequest
+import com.techullurgy.howzapp.common.requests.DeleteMessageRequest
+import com.techullurgy.howzapp.common.requests.StarMessageRequest
+import com.techullurgy.howzapp.common.requests.PollVoteRequest
 import com.techullurgy.howzapp.common.requests.MessageAckRequest
 import com.techullurgy.howzapp.common.requests.MessageHistoryRequest
 import com.techullurgy.howzapp.common.requests.MessageReactionRequest
@@ -57,7 +68,7 @@ fun Route.chatRoutes(server: FakeServer) {
             call.respond(HttpStatusCode.OK)
         }
 
-        // ---- Fake-only: messages ----
+        // ---- Messages: edit, delete, star, poll vote (contract routes, used by the app) ----
         patch("/messages") {
             val userId = server.userId(call)
             chats.edit(userId, call.receive<EditMessageRequest>())
@@ -67,6 +78,22 @@ fun Route.chatRoutes(server: FakeServer) {
             val userId = server.userId(call)
             val request = call.receive<DeleteMessageRequest>()
             chats.delete(userId, request.conversationId, request.messageId)
+            call.respond(HttpStatusCode.OK)
+        }
+        post("/messages/delete-for-me") {
+            val userId = server.userId(call)
+            val request = call.receive<DeleteMessageRequest>()
+            chats.deleteForMe(userId, request.conversationId, request.messageId)
+            call.respond(HttpStatusCode.OK)
+        }
+        post("/messages/poll-close") {
+            val userId = server.userId(call)
+            chats.closePoll(userId, call.receive<ClosePollRequest>())
+            call.respond(HttpStatusCode.OK)
+        }
+        patch("/messages/poll") {
+            val userId = server.userId(call)
+            chats.editPoll(userId, call.receive<EditPollRequest>())
             call.respond(HttpStatusCode.OK)
         }
         post("/messages/star") {
@@ -80,7 +107,7 @@ fun Route.chatRoutes(server: FakeServer) {
             call.respond(HttpStatusCode.OK)
         }
 
-        // ---- Fake-only: conversations ----
+        // ---- Conversations and groups (contract routes, used by the app) ----
         get {
             call.respond(ConversationsResponse(chats.conversations(server.userId(call), server.urls(call))))
         }

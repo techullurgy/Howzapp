@@ -52,4 +52,8 @@ interface ConversationDao {
 
     @Upsert
     suspend fun upsertGroupParticipants(vararg refs: GroupConversationParticipantsCrossRef)
+
+    /** Drops members who are no longer in the group (left or removed). */
+    @Query("""DELETE FROM GroupConversationParticipantsCrossRef WHERE conversationId = :conversationId AND userId NOT IN (:userIds)""")
+    suspend fun deleteGroupParticipantsNotIn(conversationId: String, userIds: List<String>)
 }

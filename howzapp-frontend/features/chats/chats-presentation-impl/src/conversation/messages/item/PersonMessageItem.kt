@@ -1,5 +1,10 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.item
 
+import com.techullurgy.howzapp.core.presentation.theme.icons.star
+import com.techullurgy.howzapp.core.presentation.components.AppIcon
+import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -41,7 +46,7 @@ import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.mess
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.item.content.GifMessageUiItem
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.item.content.ImageMessageUiItem
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.item.content.LocationMessageUiItem
-import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.item.content.PollMessageUiItem
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.item.content.PollMessageItem
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.item.content.StickerMessageUiItem
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages.item.content.TextMessageUiItem
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.model.MessageUiItem
@@ -96,12 +101,19 @@ private fun MessageBubble(message: MessageUiItem, anchorDirection: AnchorDirecti
             } else {
                 MessageContent(message)
             }
-            if (message.edited && !message.deleted) {
-                AppText(
-                    text = "Edited",
-                    style = TextStyle(fontSize = 10.sp, color = Color.Unspecified),
-                    modifier = Modifier.padding(horizontal = 4.dp)
-                )
+            if (!message.deleted && (message.edited || message.starred)) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp)) {
+                    if (message.starred) {
+                        AppIcon(star, contentDescription = "Starred", modifier = Modifier.size(12.dp).testTag("starred_${message.id}"))
+                    }
+                    if (message.edited) {
+                        AppText(
+                            text = "Edited",
+                            style = TextStyle(fontSize = 10.sp, color = Color.Unspecified),
+                            modifier = Modifier.padding(start = 2.dp)
+                        )
+                    }
+                }
             }
         }
     }
@@ -128,7 +140,7 @@ private fun MessageContent(message: MessageUiItem) {
         is DocumentMessage -> DocumentMessageUiItem(item = content, owner = message.owner, conversationId = message.conversationId)
         is LocationMessage -> LocationMessageUiItem(item = content, owner = message.owner)
         is ContactMessage -> ContactMessageUiItem(item = content, owner = message.owner)
-        is PollMessage -> PollMessageUiItem(item = content, owner = message.owner)
+        is PollMessage -> PollMessageItem(message = message, content = content)
         is CallMessage -> CallMessageUiItem(item = content, owner = message.owner)
         is SystemMessage -> error("System messages render as SystemMessageItem")
     }
@@ -144,6 +156,7 @@ private class PersonMessagePreviewProvider : PreviewParameterProvider<MessageUiI
         ChatPreview.message(TextMessage(ChatPreview.shortText), ChatPreview.you(OwnerMetadata.MessageReceiverStatus.READ)),
         ChatPreview.message(TextMessage("Replying to something"), replyTo = "earlier_message"),
         ChatPreview.message(TextMessage("Fixed the typo"), edited = true),
+        ChatPreview.message(TextMessage("Worth keeping"), starred = true),
         ChatPreview.message(TextMessage("Liked by two people"), reactions = ChatPreview.likes(2)),
         ChatPreview.message(TextMessage("You liked this"), ChatPreview.you(OwnerMetadata.MessageReceiverStatus.READ), reactions = ChatPreview.likes(1)),
         ChatPreview.message(TextMessage("This text is not shown"), deleted = true),

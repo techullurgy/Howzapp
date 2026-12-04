@@ -1,5 +1,6 @@
 package com.techullurgy.howzapp.base.network.fileupload
 
+import com.techullurgy.howzapp.common.responses.SigningUrlResponse
 import com.techullurgy.howzapp.core.files.PlatformFile
 import com.techullurgy.howzapp.core.network.fileupload.UploadFileRequest
 import com.techullurgy.howzapp.core.network.fileupload.UploadFileState

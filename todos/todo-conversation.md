@@ -8,35 +8,40 @@ also pass on the iOS simulator). What is left needs the backend, the app shell, 
 
 All backend work across features is collected by service in `todo-backend.md`; keep both in step.
 
-The client follows the `howzapp-common` DTOs; the backend still has its own shapes.
+The conversation service of the new backend (`howzapp-new-backend/conversation`, `knowledge-base/backend.md`) implements
+the chat contract; the conversation DTOs (`ConversationDto`, group/edit/delete/star/poll-vote requests) are in
+`howzapp-common`.
 
-- [ ] **Chat HTTP routes** — paths are placeholders in
-      `features/chats/chats-data/src/remote/ConversationApiRoutes.kt`:
-  - [ ] `POST /api/v1/conversations/messages/history` — `MessageHistoryRequest` (paged by `keySeqNo`, `Long.MAX_VALUE` = newest page) → `MessageHistoryResponse`
-  - [ ] `POST /api/v1/conversations/messages` — `NewMessageRequest` (incl. `localBatchId` for de-duplication, `replyTo`) → `NewMessageResponse`
-  - [ ] `POST /api/v1/conversations/messages/acks` — `MessageAckRequest` (`DELIVERED` / `READ`)
-  - [ ] `POST /api/v1/sync/handshake` → `SyncHandshakeResponse` (backend sync-service currently uses `HandshakeRequest` with per-conversation last seqNo)
-  - [ ] `POST /api/v1/sync/conversation` — `SyncConversationRequest` → `SyncConversationResponse` (client pages until a short page; backend has `/chunk` with `hasMore`)
-- [ ] **Chat WebSocket events** — defined in `howzapp-common/src/websocket/Chat.kt` (`ChatServerEvents`),
-      discriminator `type`: `chat.sync_trigger`, `chat.message_updated`,
-      `chat.delivery_receipt_required`, `chat.read_receipt_required` (timestamps in epoch ms).
-      The backend's `processIncomingFrame` is still empty.
-- [ ] **Reactions** — client sends `POST /api/v1/conversations/messages/reactions` with `MessageReactionRequest(conversationId,
-      messageId, emoji?)` (null = remove; one reaction per user). Backend has `Add/RemoveReactionForMessageUseCase` and
-      `MessageReactionType` (Like/Unlike/Love) but no route; it must map the emoji, and push the change to the other
-      participants (it already queues a `MESSAGE_UPDATE` inbox action, which the client re-fetches).
+- [x] **Chat HTTP routes** — history, send (`localBatchId` de-dup, `replyTo`), acks, reactions, sync handshake and
+      sync conversation (paths in `features/chats/chats-data/src/remote/ConversationApiRoutes.kt` match).
+- [x] **Chat WebSocket events** produced: `chat.sync_trigger`, `chat.message_updated`,
+      `chat.delivery_receipt_required` (over `realtime.outbound`, delivered by the realtime service).
+      `chat.read_receipt_required` is not sent.
+- [x] **Conversation details** — `GET /api/v1/conversations[/{id}]` → `ConversationDto`. `ConversationsSyncWithServerTask`
+      fetches `/{id}` for conversations this device doesn't know and after group events (members stored first).
+- [ ] The DTO has no per-member join time: every member gets the group's `createdAt` as `joinedAt`.
+- [ ] `SyncConversationResponse.pendingSyncDto` = incoming messages fetched but not acked; the client should send the
+      missing DELIVERED/READ acks for them (it ignores the field today).
+- [x] Groups: create (members, name, photo), group info (rename, photo, members, make / dismiss admin, remove,
+      leave) and add members are built on the group routes (`feature-conversation.md` §2.1c).
+- [x] Edit (your text messages), delete for everyone, star (with a starred messages screen), poll voting with
+      "View votes", and creating polls are built (`feature-conversation.md` §2.1d).
+- [x] Starred messages jump to the message in the chat; delete for me (server route, queued); an edit survives
+      process death; stars, votes and delete-for-me are queued and retried; edit within 15 minutes and delete for
+      everyone within 2 days (server and client); polls can be closed and edited by their sender (§2.1d).
+- [ ] Changing sent messages, still open: edit and close / edit poll are online only (no retry when offline — they
+      fail with "No connection"); the selection bar's time limits use the device clock (a wrong clock shows actions
+      the server then refuses); a message hidden for you before this device stored it still costs a sync round trip;
+      the unread count of a chat on the server still counts messages you deleted for yourself; never tried on a device.
+- [ ] Groups, still open: system back on the new group's name step closes the screen (no back handler in the
+      project yet); after leaving, the chat input still shows (sending fails on the server); no "exit and delete" of a left group; members' join times
+      are all the group's creation time (the DTO has none); never tried on a device.
+- [x] Realtime service (`/ws`, phase 4): delivers the events; sends `chat.sync_trigger` on connect.
 - [ ] **Presence** — client calls `POST /presence/query` (`PresenceQueryRequest` → `PresenceQueryResponse`,
-      route in `features/users/users-data/src/remote/PresenceApi.kt`).
-  - [ ] Gateway must route `/presence/query` to user-service (no service prefix in the path).
-  - [ ] Pushed `UserPresenceEvent` needs `"type": "presence.changed"`, `state` as `ONLINE`/`OFFLINE`/`UNKNOWN`,
-        and `lastSeen` as epoch ms (backend sends an `Instant`, no type).
-- [ ] **Media upload** — client (`KtorFileUploadClient`) does `GET /signing-url?sizeBytes=` →
-      `{presignedUrl, publicUrl}`, S3 `PUT`, then `POST /commit {"publicUrl"}`. media-service has
-      `POST /api/v1/media/upload-url` and `/confirm` with `uploadToken` — one side must change.
-- [ ] **Conversation details for sync** — sync skips conversations the device doesn't know
-      (`ConversationsSyncWithServerTask`). Needs an endpoint/DTO for conversation info (direct peer
-      or group title/participants), or the handshake should carry it.
-- [ ] `SyncConversationResponse.pendingSyncDto` is ignored; decide what the client should do with it.
+      route in `features/users/users-data/src/remote/PresenceApi.kt`); the user service and gateway serve it.
+- [x] **Media upload** — `GET /signing-url?sizeBytes=` → `SigningUrlResponse`, S3 `PUT`, `POST /commit`
+      `CommitUploadRequest` (media service, phase 5; DTOs in `howzapp-common`). The backend doesn't yet check that media
+      urls in messages are committed uploads of the sender (`todo-backend.md` §7).
 
 ## 2. App shell / wiring (deliberately not done yet)
 
@@ -55,8 +60,8 @@ The client follows the `howzapp-common` DTOs; the backend still has its own shap
       `StatusRoute.StatusEntryListRoute`, Calls → `CallsRoute` placeholder in `root-navigation`. Tab entries carry
       `TopLevelDestination.applyAsDestination()`; `ChatRoute`/`StatusRoute` are registered for back-stack saving.
       `chatFeatureConfiguration` is already included by `initKoin`.
-- [ ] Something must populate conversations and users locally (conversation list / contacts feature),
-      including the signed-in user's `OWNER` row — "You" vs others depends on it.
+- [x] Conversations come from the sync (fetched when unknown, refreshed after group events); users from the users
+      feature (owner + contacts on connect) and lookups wherever an unknown id arrives (`feature-users.md`).
 - [ ] Room schema is still version 1 with no migrations; wipe dev databases after the recent schema
       changes, and add migrations before any release.
 - [x] Android: `RECORD_AUDIO` in `app/androidApp/src/AndroidManifest.xml`; iOS: `NSMicrophoneUsageDescription` in

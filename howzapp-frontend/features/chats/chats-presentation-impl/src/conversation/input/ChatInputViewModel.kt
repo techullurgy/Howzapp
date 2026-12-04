@@ -1,5 +1,11 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.input
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.ConversationNavigationRequest
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.common.toMessage
+import com.techullurgy.howzapp.feature.chats.domain.api.models.content.TextMessage
+import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageActionResult
+import com.techullurgy.howzapp.feature.chats.domain.api.usecases.EditMessageUseCase
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.snapshotFlow
@@ -28,9 +34,11 @@ import org.koin.core.annotation.Scope
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.ConversationMediator
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.ConversationScope
 import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.model.MessageUiItem
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /**
- * The composer: draft text, reply target and sending. Each send queues an outbox entry; the
+ * The composer: draft text, reply target, editing one of your sent text messages, and sending. Each send queues an outbox entry; the
  * draft and reply are cleared only once that succeeded, so nothing typed is lost on failure.
  *
  * The draft is a [TextFieldState] owned here and kept in the [SavedStateHandle], so it survives
@@ -42,9 +50,10 @@ import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.mode
 @KoinViewModel
 internal class ChatInputViewModel(
     @Provided private val sendMessageUseCase: SendMessageUseCase,
+    @Provided private val editMessageUseCase: EditMessageUseCase,
     private val mediator: ConversationMediator,
     @InjectedParam private val conversationId: String,
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
     private val resolveFile: (String) -> PlatformFile = PlatformFileFactory::create,
 ) : ViewModel() {
 
@@ -55,15 +64,59 @@ internal class ChatInputViewModel(
     private val error = MutableStateFlow<String?>(null)
     private val isSending = MutableStateFlow(false)
 
+    /**
+     * The message being edited, kept in the saved state with the draft, so an edit interrupted by process death comes
+     * back as an edit (not as a new message).
+     */
+    private val editing = MutableStateFlow(restoreEditing())
+
+    init {
+        // Starting an edit (from the selection bar) puts the message's text into the draft; it is saved, not sent.
+        viewModelScope.launch {
+            mediator.editTarget.collect { target ->
+                if (target == null) return@collect
+                val text = (target.content as? TextMessage)?.text.orEmpty()
+                setEditing(EditingMessage(target.conversationId, target.id, target.seqNo, text))
+                draft.setTextAndPlaceCursorAtEnd(text)
+                mediator.clearEditTarget()
+            }
+        }
+        // Choosing a reply ends an edit.
+        viewModelScope.launch {
+            mediator.replyToMessage.collect { reply -> if (reply != null && editing.value != null) onCancelEdit() }
+        }
+    }
+
+    private fun restoreEditing(): EditingMessage? {
+        val id = savedStateHandle.get<String>(EDIT_ID_KEY) ?: return null
+        return EditingMessage(
+            conversationId = conversationId,
+            messageId = id,
+            seqNo = savedStateHandle.get<Long>(EDIT_SEQ_KEY) ?: return null,
+            originalText = savedStateHandle.get<String>(EDIT_TEXT_KEY).orEmpty(),
+        )
+    }
+
+    private fun setEditing(message: EditingMessage?) {
+        editing.value = message
+        savedStateHandle[EDIT_ID_KEY] = message?.messageId
+        savedStateHandle[EDIT_SEQ_KEY] = message?.seqNo
+        savedStateHandle[EDIT_TEXT_KEY] = message?.originalText
+    }
+
+    private val errors = combine(error, mediator.actionError) { own, action -> own ?: action }
+
     val state: StateFlow<ChatInputUiState> = combine(
         hasDraftText,
         mediator.replyToMessage,
-        error,
+        editing,
+        errors,
         isSending
-    ) { hasText, replyTo, error, sending ->
+    ) { hasText, replyTo, editing, error, sending ->
         ChatInputUiState(
             hasDraftText = hasText,
             replyTo = replyTo,
+            editing = editing,
             error = error,
             isSending = sending
         )
@@ -85,12 +138,44 @@ internal class ChatInputViewModel(
 
     fun onDismissError() {
         error.value = null
+        mediator.reportActionError(null)
     }
 
+    /** Sends the draft, or saves it as the new text of the message being edited. */
     fun onSendText() {
         val text = draft.text.toString()
         if (text.isBlank()) return
-        send(clearDraft = true) { replyTo -> MessageDraft.Text(text, replyTo) }
+        val current = editing.value
+        if (current != null) saveEdit(current, text) else send(clearDraft = true) { replyTo -> MessageDraft.Text(text, replyTo) }
+    }
+
+    /** Stops editing; the draft (the edited text) is dropped. */
+    fun onCancelEdit() {
+        setEditing(null)
+        draft.clearText()
+    }
+
+    /** The attach menu's "Poll": the screen opens the poll composer. */
+    fun onCreatePoll() = mediator.requestNavigation(ConversationNavigationRequest.OpenCreatePoll)
+
+    private fun saveEdit(message: EditingMessage, text: String) {
+        if (isSending.value) return
+        if (text.trim() == message.originalText) {
+            onCancelEdit()
+            return
+        }
+        isSending.value = true
+        viewModelScope.launch {
+            when (val result = editMessageUseCase(message.ref, text)) {
+                MessageActionResult.Done -> {
+                    setEditing(null)
+                    draft.clearText()
+                    error.value = null
+                }
+                is MessageActionResult.Failed -> error.value = result.error.toMessage()
+            }
+            isSending.value = false
+        }
     }
 
     fun onImagesPicked(files: List<PlatformFile>) {
@@ -142,9 +227,8 @@ internal class ChatInputViewModel(
                 if (clearDraft) draft.clearText()
                 if (replyTo != null) mediator.clearReplyTarget()
                 error.value = null
-            } catch (e: CancellationException) {
-                throw e
             } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
                 error.value = "Couldn't send: ${e.message ?: "unknown error"}"
             } finally {
                 isSending.value = false
@@ -164,6 +248,8 @@ internal data class ChatInputUiState(
     /** Whether the draft has non-blank text (the text itself lives in [ChatInputViewModel.draft]). */
     val hasDraftText: Boolean = false,
     val replyTo: MessageUiItem? = null,
+    /** Your message being edited: the draft holds its new text and "send" saves it. */
+    val editing: EditingMessage? = null,
     val error: String? = null,
     val isSending: Boolean = false,
 ) {
@@ -171,3 +257,6 @@ internal data class ChatInputUiState(
 }
 
 private const val DRAFT_KEY = "draft"
+private const val EDIT_ID_KEY = "editing_message_id"
+private const val EDIT_SEQ_KEY = "editing_message_seq_no"
+private const val EDIT_TEXT_KEY = "editing_message_text"

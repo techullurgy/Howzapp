@@ -1,11 +1,11 @@
 package com.techullurgy.howzapp.fakeserver.simulation
 
+import com.techullurgy.howzapp.common.requests.PollVoteRequest
 import com.techullurgy.howzapp.common.dto.MessageContentDto
 import com.techullurgy.howzapp.common.requests.MessageAckTypeDto
 import com.techullurgy.howzapp.fakeserver.FakeServerConfig
 import com.techullurgy.howzapp.fakeserver.chats.ChatService
 import com.techullurgy.howzapp.fakeserver.chats.MessageSentListener
-import com.techullurgy.howzapp.fakeserver.chats.PollVoteRequest
 import com.techullurgy.howzapp.fakeserver.chats.SentMessage
 import com.techullurgy.howzapp.fakeserver.core.Clock
 import com.techullurgy.howzapp.fakeserver.core.MediaUrls

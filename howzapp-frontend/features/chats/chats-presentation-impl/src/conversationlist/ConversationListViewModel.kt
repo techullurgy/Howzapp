@@ -3,38 +3,41 @@ package com.techullurgy.howzapp.feature.chats.presentation.impl.conversationlist
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.ObserveConversationSummariesUseCase
-import com.techullurgy.howzapp.feature.users.domain.api.models.User
+import com.techullurgy.howzapp.feature.chats.presentation.impl.common.observeUserMap
 import com.techullurgy.howzapp.feature.users.domain.api.models.UserId
-import com.techullurgy.howzapp.feature.users.domain.api.usecases.ObtainOwnerUserUseCase
-import com.techullurgy.howzapp.feature.users.domain.api.usecases.ObtainUserFromUserIdUseCase
+import com.techullurgy.howzapp.feature.users.domain.api.usecases.ObserveOwnerUserUseCase
+import com.techullurgy.howzapp.feature.users.domain.api.usecases.ObserveUsersUseCase
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import org.koin.core.annotation.KoinViewModel
 import org.koin.core.annotation.Provided
 
-/** The conversations list: names and the signed-in user are resolved here, texts in the mappers. */
+/**
+ * The conversations list: names and the signed-in user are observed here (so a name fetched later shows up at once),
+ * texts are made in the mappers.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
 @KoinViewModel
 internal class ConversationListViewModel(
     @Provided observeConversationSummariesUseCase: ObserveConversationSummariesUseCase,
-    @Provided private val obtainUserFromUserIdUseCase: ObtainUserFromUserIdUseCase,
-    @Provided private val obtainOwnerUserUseCase: ObtainOwnerUserUseCase,
+    @Provided observeUsersUseCase: ObserveUsersUseCase,
+    @Provided observeOwnerUserUseCase: ObserveOwnerUserUseCase,
 ) : ViewModel() {
 
     val state: StateFlow<ConversationListUiState> = observeConversationSummariesUseCase()
-        .map { summaries ->
-            val ownerId = obtainOwnerUserUseCase()?.userId?.id
-            val users = summaries
-                .flatMap { it.requiredUserIds() }
-                .toSet()
-                .mapNotNull { id -> obtainUserFromUserIdUseCase(UserId(id))?.let { id to it } }
-                .toMap<String, User>()
-
-            ConversationListUiState(
-                isLoading = false,
-                items = summaries.map { it.toListItemUi(ownerId, users) }
-            )
+        .flatMapLatest { summaries ->
+            val ids = summaries.flatMap { it.requiredUserIds() }.map(::UserId)
+            combine(observeOwnerUserUseCase(), observeUsersUseCase.observeUserMap(ids)) { owner, users ->
+                val byId = users.mapKeys { it.key.id }
+                ConversationListUiState(
+                    isLoading = false,
+                    items = summaries.map { it.toListItemUi(owner?.userId?.id, byId) }
+                )
+            }
         }
         .stateIn(
             scope = viewModelScope,

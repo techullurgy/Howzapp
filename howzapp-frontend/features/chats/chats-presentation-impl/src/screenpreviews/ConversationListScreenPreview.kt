@@ -49,5 +49,5 @@ private fun ConversationListScreenPreview(
 /** Draws one case; used by the `@Preview` and by `ScreenPreviewsRenderTest`. */
 @Composable
 internal fun ConversationListScreenPreviewBody(case: ScreenPreviewCase<ConversationListUiState>) {
-    ScreenPreview(case) { state -> ConversationListScreenContent(state, onOpenConversation = {}) }
+    ScreenPreview(case) { state -> ConversationListScreenContent(state, onOpenConversation = {}, onNewGroup = {}) }
 }

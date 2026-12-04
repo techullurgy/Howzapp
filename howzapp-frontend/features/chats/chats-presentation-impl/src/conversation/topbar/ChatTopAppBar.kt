@@ -1,5 +1,13 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.topbar
 
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.MarqueeAnimationMode
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
@@ -41,8 +49,13 @@ import kotlin.time.Instant
 @Composable
 internal fun ChatTopAppBar(
     conversation: ConversationUiItem?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Tapping a group's photo or name (opens its info); not used for direct chats. */
+    onHeaderClick: () -> Unit = {},
+    /** The overflow menu's "Starred messages". */
+    onOpenStarredMessages: () -> Unit = {},
 ) {
+    var menuOpen by remember { mutableStateOf(false) }
     if(conversation == null) return
 
     val transientOnlineStatus: OnlineStatus? = null
@@ -68,18 +81,25 @@ internal fun ChatTopAppBar(
                 .padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            val headerClick = if (conversation is ConversationUiItem.Group) {
+                Modifier.testTag("chat_header").clickable(onClick = onHeaderClick)
+            } else {
+                Modifier
+            }
+
             // ProfilePicture
             HeaderProfilePicture(
                 pictureUrl = profilePicture,
                 isOnline = isOnline,
                 modifier = Modifier
                     .size(60.dp)
+                    .then(headerClick)
             )
 
             Spacer(Modifier.width(12.dp))
 
             Column(
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).then(headerClick)
             ) {
                 AppText(title, style = TextStyle(fontWeight = FontWeight.Bold))
                 subtitleText?.let { subtitle ->
@@ -116,10 +136,23 @@ internal fun ChatTopAppBar(
                     contentDescription = null,
                 )
 
-                AppIcon(
-                    imageVector = more_vert,
-                    contentDescription = null,
-                )
+                Box {
+                    AppIcon(
+                        imageVector = more_vert,
+                        contentDescription = "More options",
+                        modifier = Modifier.testTag("chat_menu").clickable { menuOpen = true },
+                    )
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        if (conversation is ConversationUiItem.Group) {
+                            DropdownMenuItem(text = { AppText("Group info") }, onClick = { menuOpen = false; onHeaderClick() })
+                        }
+                        DropdownMenuItem(
+                            text = { AppText("Starred messages") },
+                            onClick = { menuOpen = false; onOpenStarredMessages() },
+                            modifier = Modifier.testTag("menu_starred"),
+                        )
+                    }
+                }
             }
         }
     }

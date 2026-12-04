@@ -44,10 +44,12 @@ class TasksTest {
             )
         }
 
-        val result = StatusFeedSyncTask(repo, owner("me"), clock)()
+        val users = FakeUserLookup()
+        val result = StatusFeedSyncTask(repo, owner("me"), users, clock)()
 
         assertTrue(result.isSuccess)
         assertEquals(mapOf("m1" to true, "a1" to false), repo.statuses.value.associate { it.id to it.seenByMe })
+        assertEquals(listOf(listOf(UserId("me"), UserId("alice"))), users.requested)
     }
 
     @Test
@@ -61,11 +63,11 @@ class TasksTest {
             )
         }
 
-        StatusFeedSyncTask(repo, owner("me"), clock)()
+        StatusFeedSyncTask(repo, owner("me"), FakeUserLookup(), clock)()
         assertEquals(now - 3.hours, repo.lastFeedSince)
 
         val empty = FakeStatusRepository()
-        StatusFeedSyncTask(empty, owner("me"), clock)()
+        StatusFeedSyncTask(empty, owner("me"), FakeUserLookup(), clock)()
         assertNull(empty.lastFeedSince)
     }
 
@@ -76,7 +78,7 @@ class TasksTest {
             feedResult = Result.success(listOf(statusItem("old", "alice", createdAt = clock.now() - 30.hours)))
         }
 
-        StatusFeedSyncTask(repo, owner("me"), clock)()
+        StatusFeedSyncTask(repo, owner("me"), FakeUserLookup(), clock)()
 
         assertTrue(repo.statuses.value.isEmpty())
     }
@@ -85,7 +87,7 @@ class TasksTest {
     fun `when the sync fails then nothing changes and the failure is reported`() = runTest {
         val repo = FakeStatusRepository().apply { feedResult = Result.failure(RuntimeException("offline")) }
 
-        val result = StatusFeedSyncTask(repo, owner("me"), VirtualClock(testScheduler))()
+        val result = StatusFeedSyncTask(repo, owner("me"), FakeUserLookup(), VirtualClock(testScheduler))()
 
         assertTrue(result.isFailure)
         assertTrue(repo.statuses.value.isEmpty())
@@ -98,7 +100,7 @@ class TasksTest {
             feedResult = Result.success(listOf(statusItem("m1", "me", createdAt = clock.now() - 1.hours)))
         }
 
-        StatusFeedSyncTask(repo, owner(null), clock)()
+        StatusFeedSyncTask(repo, owner(null), FakeUserLookup(), clock)()
 
         assertFalse(repo.statuses.value.single().seenByMe)
     }
@@ -129,8 +131,10 @@ class TasksTest {
         val repo = FakeStatusRepository()
         val at = VirtualClock(testScheduler).now()
 
-        StatusViewedEventHandlerTask(repo)("s1", "bob", at)
+        val users = FakeUserLookup()
+        StatusViewedEventHandlerTask(repo, users)("s1", "bob", at)
 
+        assertEquals(listOf(listOf(UserId("bob"))), users.requested)
         assertEquals("bob", repo.viewers.value["s1"]!!.single().userId)
         assertEquals(at, repo.viewers.value["s1"]!!.single().viewedAt)
     }

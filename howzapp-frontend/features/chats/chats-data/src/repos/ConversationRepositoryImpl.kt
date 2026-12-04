@@ -2,6 +2,8 @@
 
 package com.techullurgy.howzapp.feature.chats.data.repos
 
+import com.techullurgy.howzapp.feature.chats.domain.api.models.PendingMessageAction
+import com.techullurgy.howzapp.feature.users.domain.api.usecases.ResolveUsersUseCase
 import com.techullurgy.howzapp.feature.chats.domain.api.models.PendingMessageReaction
 import com.techullurgy.howzapp.feature.chats.domain.api.models.content.MessageReaction
 import androidx.paging.ExperimentalPagingApi
@@ -33,7 +35,8 @@ import org.koin.core.annotation.Singleton
 internal class ConversationRepositoryImpl(
     @Provided private val conversationLocalRepository: ConversationLocalRepository,
     private val conversationApi: ConversationApi,
-    @Provided private val database: Database
+    @Provided private val database: Database,
+    @Provided private val resolveUsersUseCase: ResolveUsersUseCase,
 ): ConversationRepository {
     override suspend fun saveConversation(conversation: Conversation) {
         conversationLocalRepository.saveConversation(conversation)
@@ -70,7 +73,8 @@ internal class ConversationRepositoryImpl(
                 conversationId = conversationId,
                 conversationLocalRepository = conversationLocalRepository,
                 conversationApi = conversationApi,
-                database = database
+                database = database,
+                resolveUsers = { ids -> resolveUsersUseCase(ids) }
             ),
             pagingSourceFactory = {
                 conversationLocalRepository.pagingSource(conversationId)
@@ -250,7 +254,28 @@ internal class ConversationRepositoryImpl(
     override suspend fun findConversation(conversationId: String): Conversation? =
         conversationLocalRepository.findConversation(conversationId)
 
+    override suspend fun fetchConversationFromServer(conversationId: String): Result<Conversation> =
+        conversationApi.fetchConversation(conversationId)
+
     /** History returns messages older than its key, so "before seqNo + 1" is exactly [seqNo]. */
+    override fun observeStarredMessages(conversationId: String): Flow<List<ConversationMessage>> =
+        conversationLocalRepository.observeStarredMessages(conversationId)
+
+    override suspend fun savePendingMessageAction(action: PendingMessageAction) =
+        conversationLocalRepository.savePendingMessageAction(action)
+
+    override fun observePendingMessageActions(): Flow<List<PendingMessageAction>> =
+        conversationLocalRepository.observePendingMessageActions()
+
+    override suspend fun completePendingMessageAction(action: PendingMessageAction) =
+        conversationLocalRepository.completePendingMessageAction(action)
+
+    override suspend fun setMessageStarred(conversationId: String, messageId: String, starred: Boolean) =
+        conversationLocalRepository.setMessageStarred(conversationId, messageId, starred)
+
+    override suspend fun removeMessagesLocally(conversationId: String, messageIds: List<String>) =
+        conversationLocalRepository.removeMessages(conversationId, messageIds)
+
     override suspend fun refreshMessage(conversationId: String, seqNo: Long): Result<Unit> =
         conversationApi.getMessagesBefore(conversationId, beforeSeqNo = seqNo + 1, loadSize = 1)
             .map { response ->

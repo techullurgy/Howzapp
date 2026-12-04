@@ -1,5 +1,6 @@
 package com.techullurgy.howzapp.feature.chats.data.repos
 
+import com.techullurgy.howzapp.feature.chats.domain.api.models.PendingMessageAction
 import com.techullurgy.howzapp.feature.chats.domain.api.models.PendingMessageReaction
 import com.techullurgy.howzapp.feature.chats.domain.api.models.content.MessageReaction
 import androidx.paging.PagingSource
@@ -28,6 +29,14 @@ internal interface ConversationLocalRepository {
     fun observeUnreadMessagesCount(conversationId: String): Flow<Int>
 
     fun pagingSource(conversationId: String): PagingSource<Int, ConversationMessageEntity>
+
+    fun observeStarredMessages(conversationId: String): Flow<List<ConversationMessage>>
+
+    suspend fun savePendingMessageAction(action: PendingMessageAction)
+    fun observePendingMessageActions(): Flow<List<PendingMessageAction>>
+    suspend fun completePendingMessageAction(action: PendingMessageAction)
+    suspend fun setMessageStarred(conversationId: String, messageId: String, starred: Boolean)
+    suspend fun removeMessages(conversationId: String, messageIds: List<String>)
 
     suspend fun hasMessages(conversationId: String): Boolean
     suspend fun getFirstUnreadOffset(conversationId: String): Int?

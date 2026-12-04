@@ -2,6 +2,7 @@
 
 package com.techullurgy.howzapp.root.database.di
 
+import com.techullurgy.howzapp.feature.chats.db.dao.PendingMessageActionDao
 import com.techullurgy.howzapp.feature.profile.db.dao.PrivacySettingsDao
 import com.techullurgy.howzapp.core.database.Database
 import com.techullurgy.howzapp.root.database.HowzappDatabaseImpl
@@ -39,6 +40,7 @@ internal class DatabaseDaoModule {
     @Singleton internal fun conversationMessageOutboxDao(db: HowzappRoomDatabase): ConversationMessageOutboxDao = db.conversationMessageOutboxDao
     @Singleton internal fun pendingMessageAcksDao(db: HowzappRoomDatabase): PendingMessageAcksDao = db.pendingMessageAcksDao
     @Singleton internal fun pendingMessageReactionDao(db: HowzappRoomDatabase): PendingMessageReactionDao = db.pendingMessageReactionDao
+    @Singleton internal fun pendingMessageActionDao(db: HowzappRoomDatabase): PendingMessageActionDao = db.pendingMessageActionDao
     @Singleton internal fun messageUploadsDao(db: HowzappRoomDatabase): MessageUploadsDao = db.messageUploadsDao
     @Singleton internal fun mediaDownloadDao(db: HowzappRoomDatabase): MediaDownloadDao = db.mediaDownloadDao
     @Singleton internal fun mediaDownloadSettingsDao(db: HowzappRoomDatabase): MediaDownloadSettingsDao = db.mediaDownloadSettingsDao

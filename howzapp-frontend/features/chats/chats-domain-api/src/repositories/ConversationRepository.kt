@@ -1,5 +1,6 @@
 package com.techullurgy.howzapp.feature.chats.domain.api.repositories
 
+import com.techullurgy.howzapp.feature.chats.domain.api.models.PendingMessageAction
 import com.techullurgy.howzapp.feature.chats.domain.api.models.PendingMessageReaction
 import com.techullurgy.howzapp.feature.chats.domain.api.models.content.MessageReaction
 import androidx.paging.PagingData
@@ -114,6 +115,27 @@ interface ConversationRepository {
 
     /** The conversation as stored locally, or null if this device does not know it yet. */
     suspend fun findConversation(conversationId: String): Conversation?
+
+    /** The conversation's details (peer, or a group's title, icon, members and admins) as the server has them now. */
+    suspend fun fetchConversationFromServer(conversationId: String): Result<Conversation>
+
+    /** Queues a personal change (star, vote, delete for me); it replaces an unsent one of the same key. */
+    suspend fun savePendingMessageAction(action: PendingMessageAction)
+
+    /** Unsent personal changes, oldest first; re-emits after every change. */
+    fun observePendingMessageActions(): Flow<List<PendingMessageAction>>
+
+    /** The server took [action] (or refused it for good): it leaves the queue, unless a newer one replaced it. */
+    suspend fun completePendingMessageAction(action: PendingMessageAction)
+
+    /** Sets the stored message's star (shown at once, before the server confirmed it). */
+    suspend fun setMessageStarred(conversationId: String, messageId: String, starred: Boolean)
+
+    /** Removes messages from this device (deleted for me). */
+    suspend fun removeMessagesLocally(conversationId: String, messageIds: List<String>)
+
+    /** The conversation's starred messages, newest first. */
+    fun observeStarredMessages(conversationId: String): Flow<List<ConversationMessage>>
 
     /** Re-fetches one message from the server and stores it (e.g. after an edit). */
     suspend fun refreshMessage(conversationId: String, seqNo: Long): Result<Unit>

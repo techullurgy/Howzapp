@@ -1,13 +1,27 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.topbar
 
+import kotlin.time.Instant
+import kotlin.time.Clock
+import com.techullurgy.howzapp.feature.chats.domain.api.usecases.DeleteMessagesForMeUseCase
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.MutableStateFlow
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.common.toMessage
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.common.ref
+import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageActionResult
+import com.techullurgy.howzapp.feature.chats.domain.api.usecases.DeleteMessagesUseCase
+import com.techullurgy.howzapp.feature.chats.domain.api.usecases.StarMessagesUseCase
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.ConversationNavigationRequest
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.techullurgy.howzapp.feature.chats.domain.api.models.Conversation
+import com.techullurgy.howzapp.feature.chats.domain.api.models.memberIds
+import com.techullurgy.howzapp.feature.chats.presentation.impl.common.observeUserMap
 import com.techullurgy.howzapp.feature.chats.domain.api.usecases.ObserveConversationUseCase
 import com.techullurgy.howzapp.feature.users.domain.api.models.UserId
 import com.techullurgy.howzapp.feature.users.domain.api.usecases.ObserveUserPresenceUseCase
-import com.techullurgy.howzapp.feature.users.domain.api.usecases.ObtainUserFromUserIdUseCase
+import com.techullurgy.howzapp.feature.users.domain.api.usecases.ObserveUsersUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -31,21 +45,28 @@ import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.mode
 @Scope(ConversationScope::class)
 @KoinViewModel
 internal class ChatTopBarViewModel(
-    @Provided obtainUserFromUserIdUseCase: ObtainUserFromUserIdUseCase,
+    @Provided observeUsersUseCase: ObserveUsersUseCase,
     @Provided observeConversationUseCase: ObserveConversationUseCase,
     @Provided private val observeUserPresenceUseCase: ObserveUserPresenceUseCase,
+    @Provided private val starMessagesUseCase: StarMessagesUseCase,
+    @Provided private val deleteMessagesUseCase: DeleteMessagesUseCase,
+    @Provided private val deleteMessagesForMeUseCase: DeleteMessagesForMeUseCase,
     private val mediator: ConversationMediator,
     @InjectedParam private val conversationId: String,
+    /** The time selection rules are checked against (edit and delete windows). */
+    private val now: () -> Instant = { Clock.System.now() },
 ) : ViewModel() {
 
+    /** The conversation with its people, re-built whenever one of them is stored or changes. */
     private val conversationFlow = observeConversationUseCase(conversationId)
-        .map { conversation ->
-            conversation?.let {
+        .flatMapLatest { conversation ->
+            if (conversation == null) return@flatMapLatest flowOf(null)
+            observeUsersUseCase.observeUserMap(conversation.memberIds).map { users ->
+                fun user(id: String) = users[UserId(id)] ?: unknownUser(id)
                 when (conversation) {
                     is Conversation.Direct -> ConversationUiItem.Direct(
                         conversationId = conversationId,
-                        to = obtainUserFromUserIdUseCase(UserId(conversation.to))
-                            ?: unknownUser(conversation.to)
+                        to = user(conversation.to)
                     )
                     is Conversation.Group -> ConversationUiItem.Group(
                         conversationId = conversationId,
@@ -54,8 +75,7 @@ internal class ChatTopBarViewModel(
                         createdAt = conversation.createdAt,
                         participants = conversation.participants.map {
                             ParticipantInfoUiItem(
-                                user = obtainUserFromUserIdUseCase(UserId(it.userId))
-                                    ?: unknownUser(it.userId),
+                                user = user(it.userId),
                                 joinedAt = it.joinedAt,
                                 type = it.type
                             )
@@ -76,16 +96,25 @@ internal class ChatTopBarViewModel(
         }
     }
 
+    private data class Progress(val confirmDelete: Boolean = false, val working: Boolean = false)
+
+    private val progress = MutableStateFlow(Progress())
+
     val state: StateFlow<ChatTopBarUiState> = combine(
         conversationWithPresenceFlow,
         mediator.selectedMessageIds,
-        mediator.selectedMessages
-    ) { conversation, selectedIds, selectedMessages ->
+        mediator.selectedMessages,
+        progress,
+    ) { conversation, selectedIds, selectedMessages, progress ->
+        val actions = selectionActions(selectedMessages.values, selectedIds.size, now())
         ChatTopBarUiState(
             conversation = conversation,
             selectedCount = selectedIds.size,
             isSelectionMode = selectedIds.isNotEmpty(),
-            canReplyToSelection = selectedIds.size == 1 && selectedMessages.size == 1
+            canReplyToSelection = actions.canReply,
+            actions = actions,
+            isConfirmingDelete = progress.confirmDelete && actions.canDelete,
+            isWorking = progress.working,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -93,8 +122,78 @@ internal class ChatTopBarViewModel(
         initialValue = ChatTopBarUiState()
     )
 
+    /** The header of a group was tapped: the screen opens the group's info. */
+    fun openGroupInfo() {
+        if (state.value.conversation is ConversationUiItem.Group) {
+            mediator.requestNavigation(ConversationNavigationRequest.OpenGroupInfo)
+        }
+    }
+
     fun clearSelection() {
         mediator.clearSelection()
+    }
+
+    /** The top bar's menu: starred messages of this chat. */
+    fun openStarredMessages() = mediator.requestNavigation(ConversationNavigationRequest.OpenStarredMessages)
+
+    /**
+     * Edits the one selected message and leaves selection mode: your text in the composer, your poll in the poll
+     * editor.
+     */
+    fun editSelection() {
+        val actions = state.value.actions
+        if (!actions.canEdit) return
+        val message = mediator.selectedMessages.value.values.single()
+        if (actions.editsPoll) {
+            mediator.requestNavigation(ConversationNavigationRequest.OpenEditPoll(message.id))
+        } else {
+            mediator.selectEditTarget(message)
+        }
+        mediator.clearSelection()
+    }
+
+    /** Stars the selected messages, or unstars them when all of them are starred, then leaves selection mode. */
+    fun toggleStarOnSelection() {
+        val actions = state.value.actions
+        if (!actions.canStar) return
+        val messages = mediator.selectedMessages.value.values.map { it.ref }
+        mediator.clearSelection()
+        send { starMessagesUseCase(messages, starred = !actions.unstars) }
+    }
+
+    fun requestDeleteSelection() {
+        if (state.value.actions.canDelete) progress.update { it.copy(confirmDelete = true) }
+    }
+
+    fun dismissDelete() = progress.update { if (it.working) it else it.copy(confirmDelete = false) }
+
+    /** Deletes the selected messages for yourself (asked first): gone at once, sent when connected. */
+    fun deleteSelectionForMe() {
+        if (!state.value.actions.canDeleteForMe) return
+        val messages = mediator.selectedMessages.value.values.map { it.ref }
+        mediator.clearSelection()
+        progress.update { Progress() }
+        viewModelScope.launch { deleteMessagesForMeUseCase(messages) }
+    }
+
+    /** Deletes the selected messages for everyone (asked first) and leaves selection mode. */
+    fun confirmDeleteSelection() {
+        if (!state.value.actions.canDeleteForEveryone) return
+        val messages = mediator.selectedMessages.value.values.map { it.ref }
+        send {
+            deleteMessagesUseCase(messages).also { mediator.clearSelection() }
+        }
+    }
+
+    private fun send(action: suspend () -> MessageActionResult) {
+        if (progress.value.working) return
+        progress.update { it.copy(working = true) }
+        mediator.reportActionError(null)
+        viewModelScope.launch {
+            val result = action()
+            progress.update { Progress() }
+            mediator.reportActionError((result as? MessageActionResult.Failed)?.error?.toMessage())
+        }
     }
 
     /** Replies to the one selected message and leaves selection mode. */
@@ -111,4 +210,9 @@ internal data class ChatTopBarUiState(
     val selectedCount: Int = 0,
     val isSelectionMode: Boolean = false,
     val canReplyToSelection: Boolean = false,
+    val actions: SelectionActions = SelectionActions(),
+    /** Asking "Delete for everyone?" for the selection. */
+    val isConfirmingDelete: Boolean = false,
+    /** A star or delete is being sent. */
+    val isWorking: Boolean = false,
 )

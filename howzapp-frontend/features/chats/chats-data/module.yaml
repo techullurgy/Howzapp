@@ -19,6 +19,7 @@ dependencies:
   - ../../../infra/infra-sync-api
   - $libs.androidx.paging.common
   - $libs.kotlinx.coroutines.core
+  - $libs.kotlinx.io.core
 test-dependencies:
   - $libs.kotlinx.coroutines.test
   - $libs.kotlinx.serialization.json

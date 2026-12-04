@@ -1,5 +1,8 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl.conversation
 
+import com.techullurgy.howzapp.feature.chats.presentation.impl.FakeMessageActions
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.topbar.SelectionActions
+import com.techullurgy.howzapp.feature.chats.presentation.impl.FakeObserveUsers
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -120,7 +123,7 @@ class SwipeAndPresenceTest {
     @Test
     fun `when more than one message is selected then the reply action is hidden`() = runComposeUiTest {
         setContent {
-            AppTheme { SelectionTopBar(selectedCount = 2, canReply = false, onClose = {}, onReply = {}) }
+            AppTheme { SelectionTopBar(selectedCount = 2, actions = SelectionActions(), onClose = {}, onReply = {}) }
         }
 
         onNodeWithText("2").assertIsDisplayed()
@@ -133,11 +136,14 @@ class SwipeAndPresenceTest {
     fun `when the peer's presence changes then the top bar state follows it`() = runTest {
         val presence = MutableStateFlow<UserOnlineStatus>(UserOnlineStatus.Online)
         val vm = ChatTopBarViewModel(
-            obtainUserFromUserIdUseCase = mock<ObtainUserFromUserIdUseCase> { everySuspend { invoke(any()) } returns peer },
+            observeUsersUseCase = FakeObserveUsers(peer),
             observeConversationUseCase = mock<ObserveConversationUseCase> {
                 every { invoke("conv_1") } returns flowOf(Conversation.Direct("conv_1", "u2"))
             },
             observeUserPresenceUseCase = mock<ObserveUserPresenceUseCase> { every { invoke(UserId("u2")) } returns presence },
+            starMessagesUseCase = FakeMessageActions().star,
+            deleteMessagesUseCase = FakeMessageActions().delete,
+            deleteMessagesForMeUseCase = FakeMessageActions().deleteForMe,
             mediator = ConversationMediator(),
             conversationId = "conv_1"
         )

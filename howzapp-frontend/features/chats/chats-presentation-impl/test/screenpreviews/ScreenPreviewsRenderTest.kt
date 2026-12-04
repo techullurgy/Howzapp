@@ -73,4 +73,24 @@ class ScreenPreviewsRenderTest {
     @Test
     fun `every video player screen state renders`() =
         renderAll(VideoMessagePlayerScreenStates()) { VideoMessagePlayerScreenPreviewBody(it) }
+
+    @Test
+    fun `every new group screen state renders`() =
+        renderAll(NewGroupScreenStates()) { NewGroupScreenPreviewBody(it) }
+
+    @Test
+    fun `every group info screen state renders`() =
+        renderAll(GroupInfoScreenStates()) { GroupInfoScreenPreviewBody(it) }
+
+    @Test
+    fun `every add group members screen state renders`() =
+        renderAll(AddGroupMembersScreenStates()) { AddGroupMembersScreenPreviewBody(it) }
+
+    @Test
+    fun `every starred messages screen state renders`() =
+        renderAll(StarredMessagesScreenStates()) { StarredMessagesScreenPreviewBody(it) }
+
+    @Test
+    fun `every create poll screen state renders`() =
+        renderAll(CreatePollScreenStates()) { CreatePollScreenPreviewBody(it) }
 }

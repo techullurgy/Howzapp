@@ -2,4 +2,4 @@ product:
   type: kmp/lib
   platforms: [android, iosArm64, iosSimulatorArm64, jvm]
 apply:
-  - //base.module-template.yaml
+  - //ktc-templates/base.module-template.yaml

@@ -1,5 +1,6 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages
 
+import com.techullurgy.howzapp.feature.chats.presentation.impl.FakeObserveUsers
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
@@ -180,6 +181,8 @@ class MessagesListTest {
 
         return ChatContentViewModel(
             obtainUserFromUserIdUseCase = obtainUser,
+            observeUsersUseCase = FakeObserveUsers(),
+            observeConversationUseCase = mock<ObserveConversationUseCase> { every { invoke(any()) } returns flowOf(null) },
             observeUnreadMessagesCountUseCase = observeUnread,
             observeForPagedMessagesUseCase = observePagedMessages,
             getFirstUnreadOffsetUseCase = getFirstUnreadOffset,

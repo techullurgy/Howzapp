@@ -1,5 +1,7 @@
 package com.techullurgy.howzapp.feature.status.presentation.impl.entrylist
 
+import kotlinx.coroutines.flow.flowOf
+import com.techullurgy.howzapp.feature.users.domain.api.usecases.ObserveOwnerUserUseCase
 import com.techullurgy.howzapp.feature.status.domain.api.models.StatusOutboxEntry
 import com.techullurgy.howzapp.feature.status.domain.api.models.StatusOutboxStatus
 import com.techullurgy.howzapp.feature.status.domain.api.usecases.DiscardFailedStatusUseCase
@@ -51,14 +53,16 @@ class StatusEntryListViewModelTest {
     private val retried = mutableListOf<String>()
     private val discarded = mutableListOf<String>()
 
+    private val users = FakeUsers(user("alice"), user("bob"), me)
+
     private fun viewModel(feed: FakeStatusFeed, owner: User? = me) = StatusEntryListViewModel(
         observeStatusFeedUseCase = feed.observeFeed,
         observePendingStatusUseCase = object : ObservePendingStatusUseCase {
             override fun invoke(): Flow<StatusOutboxEntry?> = pending
         },
-        obtainUserFromUserIdUseCase = FakeUsers(user("alice"), user("bob"), me),
-        obtainOwnerUserUseCase = object : ObtainOwnerUserUseCase {
-            override suspend fun invoke(): User? = owner
+        observeUsersUseCase = users,
+        observeOwnerUserUseCase = object : ObserveOwnerUserUseCase {
+            override fun invoke(): Flow<User?> = flowOf(owner)
         },
         retryFailedStatusUseCase = object : RetryFailedStatusUseCase {
             override suspend fun invoke(outboxId: String): Boolean { retried += outboxId; return true }

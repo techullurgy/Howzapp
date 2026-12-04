@@ -1,5 +1,7 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl.conversation
 
+import com.techullurgy.howzapp.feature.chats.presentation.impl.FakeMessageActions
+import com.techullurgy.howzapp.feature.chats.presentation.impl.FakeObserveUsers
 import androidx.lifecycle.SavedStateHandle
 import MediaPlayerWrapper
 import MediaRequest
@@ -124,14 +126,19 @@ class ConversationMediatorAndViewModelsTest {
         }
 
         val topBarVm = ChatTopBarViewModel(
-            obtainUser,
+            FakeObserveUsers(obtainUser.invoke(UserId("u2"))!!),
             observeConversation,
             mock<ObserveUserPresenceUseCase> { every { invoke(any()) } returns flowOf(UserOnlineStatus.Online) },
+            FakeMessageActions().star,
+            FakeMessageActions().delete,
+            FakeMessageActions().deleteForMe,
             mediator,
             conversationId
         )
         val contentVm = ChatContentViewModel(
             obtainUser,
+            FakeObserveUsers(),
+            observeConversation,
             observeUnread,
             observePaged,
             getFirstUnread,
@@ -141,7 +148,7 @@ class ConversationMediatorAndViewModelsTest {
             mediator,
             conversationId
         )
-        val inputVm = ChatInputViewModel(mock<SendMessageUseCase>(), mediator, conversationId, SavedStateHandle())
+        val inputVm = ChatInputViewModel(mock<SendMessageUseCase>(), FakeMessageActions().edit, mediator, conversationId, SavedStateHandle())
         val interactionsVm = MessageInteractionsViewModel(mock(), mock(), mock(), mediator)
 
         val topBarJob = launch { topBarVm.state.collect {} }

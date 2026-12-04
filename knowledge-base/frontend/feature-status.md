@@ -112,7 +112,9 @@ Also touched outside the feature: `UserDao.findOwner`, `ObtainOwnerUserUseCase` 
     events `NextUser`/`PreviousUser`, `restartCurrentItem`.
   - `StatusItemViewModel` (per status item): runs the progress timer, pauses on press / sheet open /
     video buffering, exposes a `finished` flow, marks the status viewed exactly once, and for own statuses
-    observes + refreshes the viewers.
+    observes + refreshes the viewers; viewer names are observed (`ObserveUsersUseCase`), so a name stored later shows.
+  - Names and photos are observed everywhere: `StatusEntryListViewModel` (`ObserveUsersUseCase`,
+    `ObserveOwnerUserUseCase`), `UserStatusViewModel` (`ObserveUserUseCase`); helper `common/ObserveUserMap.kt`.
 - **Components:** `StatusProgressBar(s)` (one bar per item), `StatusAvatar`, `StatusUserHeader`,
   `StatusContentView` (dispatcher) with `StatusTextContent`/`StatusImageContent`/`StatusVideoContent`/`StatusAudioContent`
   (voice: mic on the voice gradient, played like a video through `LocalStatusPlayerFactory` with `MediaRequest.Audio`)/`StatusCaption`, `StatusViewersButton` + `StatusViewersSheet`(`Content`) + `StatusViewerRow`, `StatusProgressBar(s)`, `StatusItemContent` (stateless screen),
@@ -128,12 +130,15 @@ Models: `StatusItem`, `StatusContent` (Text / Image / Video / Audio), `UserStatu
 `CreateStatusUseCase` rejects a video or audio outside 1..30 s; audio is uploaded like other media (`withMediaUrl`).
 
 **Use cases (user-initiated):** `ObserveStatusFeedUseCase` (re-emits at the next expiry so expired items drop out),
-`ObserveUserStatusesUseCase`, `ObserveStatusViewersUseCase`, `RefreshStatusViewersUseCase`,
+`ObserveUserStatusesUseCase`, `ObserveStatusViewersUseCase`, `RefreshStatusViewersUseCase` (looks the viewers up
+through `ResolveUsersUseCase` before storing them),
 `MarkStatusAsViewedUseCase` (stores a receipt via `insertIfAbsent`), `CreateStatusUseCase`,
 `ObservePendingStatusUseCase`, `RetryFailedStatusUseCase`, `DiscardFailedStatusUseCase`.
 
-**Tasks (system-initiated):** `StatusFeedSyncTask` (fetch `createdAt > newest stored`),
-`ExpiredStatusCleanupTask`, `StatusViewedEventHandlerTask` (owner's viewers updated from `status.viewed`),
+**Tasks (system-initiated):** `StatusFeedSyncTask` (fetch `createdAt > newest stored`; the owners of the new
+statuses are looked up through `ResolveUsersUseCase` before they are stored, best effort),
+`ExpiredStatusCleanupTask`, `StatusViewedEventHandlerTask` (owner's viewers updated from `status.viewed`; the viewer is
+looked up first),
 `StatusOutboxProcessTask` (upload media, then create on the server, delete outbox entry when posted),
 `StatusMediaUploadTask` (interface, implemented in data).
 
@@ -156,20 +161,22 @@ Models: `StatusItem`, `StatusContent` (Text / Image / Video / Audio), `UserStatu
 
 DTOs in `howzapp-common` (`dto/StatusDto.kt`, `requests/StatusRequests.kt`, `responses/StatusResponses.kt`,
 `websocket/Status.kt`). Routes: `status-data/src/remote/StatusApiRoutes.kt`.
-**The backend `status-service` still has different shapes and is not in `project.yaml`; none of these exist server-side yet.**
+Served by the new backend's status service (`howzapp-new-backend/status`, see `knowledge-base/backend.md` "Status service") and by the fake server.
 
 | Route | Request → Response | Notes |
 |---|---|---|
-| `POST /api/v1/status/feed` | `StatusFeedRequest(sinceTimestamp)` → `StatusFeedResponse` | active statuses of contacts **and own**, `createdAt > since` |
-| `POST /api/v1/status` | `NewStatusRequest(localBatchId, content: StatusContentDto)` → `NewStatusResponse` | de-duplicate on `localBatchId`; `expiresAt = createdAt + 24h` |
-| `POST /api/v1/status/views` | `StatusViewRequest(statusId, ownerId, viewedAt)` | idempotent |
-| `POST /api/v1/status/viewers` | `StatusViewersRequest(statusId)` → `StatusViewersResponse` | owner only |
+| `POST /api/v1/status/feed` | `StatusFeedRequest(sinceTimestamp)` → `StatusFeedResponse` | active statuses of mutual contacts **and own**, `createdAt > since`, oldest first |
+| `POST /api/v1/status` | `NewStatusRequest(localBatchId, content: StatusContentDto)` → `NewStatusResponse` | de-duplicated on `localBatchId`; `expiresAt = createdAt + 24h`; bad content → 400 `status.content_invalid` |
+| `POST /api/v1/status/views` | `StatusViewRequest(statusId, ownerId, viewedAt)` | idempotent; unknown / not visible → 404 |
+| `POST /api/v1/status/viewers` | `StatusViewersRequest(statusId)` → `StatusViewersResponse` | owner only (403) |
+| `DELETE /api/v1/status/{statusId}` | 204 | owner only; not called by the client yet |
 | `GET /signing-url?sizeBytes=`, `POST /commit` | as in chat | media upload |
 
 `StatusContentDto` = Text / Image / Video / Audio (`AudioStatusDto(media, durationSeconds)`, no caption; stored as `AudioStored`); `StatusDto`, `StatusViewerDto` carry ids, timestamps (epoch ms) and content.
-WebSocket (discriminator `type`): `status.sync_trigger` (a contact posted), `status.viewed(statusId, viewerId, viewedAt)`
-(pushed to the owner). Limits (30 s video, 700 chars) and privacy (who sees whose status) are server concerns;
-the client only enforces limits locally and shows whatever the feed returns.
+WebSocket (discriminator `type`): `status.sync_trigger` (a mutual contact posted or deleted, mutual contacts changed, or
+the device connected), `status.viewed(statusId, viewerId, viewedAt)` (pushed to the owner). The server enforces the
+limits (30 s video/voice, 700 chars) and who sees whose status (owner + mutual contacts); the client enforces the
+limits locally too and shows whatever the feed returns.
 
 Flows: **view** — item shown → `MarkStatusAsViewed` (local receipt) → upstream observer → `POST views`;
 **create** — `CreateStatusUseCase` → single outbox entry → upload media → `POST status` → entry deleted (FAILED stays until
@@ -206,7 +213,7 @@ UI-test tips: use `useUnmergedTree = true`, distinct text per item, `runCurrent(
 
 ## 7. Known gaps
 
-See `todos/todo-status.md`: creator not yet tried on a device (no live video/voice preview in review), backend implementation (incl. audio statuses), users table/`OWNER`
+See `todos/todo-status.md`: creator not yet tried on a device (no live video/voice preview in review), users table/`OWNER`
 population, no pause when backgrounded, feed fetch misses late-arriving older statuses, no desktop video, no
 reply/reactions/delete, schema v1 without migrations.
 

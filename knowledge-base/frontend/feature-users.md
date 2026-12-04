@@ -7,8 +7,9 @@
 
 State: **built (client), no UI.** The users table is filled by a sync observer (owner and contacts on every connect),
 on-demand lookup and pushed `user.updated` events; reads are reactive (`Flow`s); presence is built. Everything is
-tested on JVM. The backend routes (`GET /me`, `GET /contacts`, `POST /users/query`, `user.updated`) do not exist yet.
-No presentation modules (contact picker, user info: *planned*).
+tested on JVM. The backend routes and events are built in the new backend's user service (`howzapp-new-backend/user`);
+its realtime service delivers the websocket events.
+No presentation modules (contact picker for new chats / forwarding, user info: *planned*; groups use the chats feature's own member picker over `ObserveContactsUseCase`).
 
 ## 1. Responsibilities
 
@@ -108,14 +109,14 @@ next connect).
 
 ## 4. API design
 
-DTOs live in `howzapp-common`. The backend is `howzapp-backend/user-service` (not in `project.yaml` yet).
+DTOs live in `howzapp-common`. The backend is the user service in `howzapp-new-backend/user` (`knowledge-base/backend.md`).
 
 | Route | Request → Response | Status |
 |---|---|---|
-| `POST /presence/query` | `PresenceQueryRequest(targetUserIds)` → `PresenceQueryResponse(presences)` | client done; backend returns `UserPresenceEvent`s; gateway routing missing |
-| `GET /me` | → `UserDto(userId, phone, displayName?, avatarUrl?, about?)` | client done; backend missing |
-| `GET /contacts` | → `ContactsResponse(contacts: List<UserDto>)` | client done; backend has only the `user_contacts` table |
-| `POST /users/query` | `UserQueryRequest(userIds)` → `UserQueryResponse(users)` | client done; backend missing |
+| `POST /presence/query` | `PresenceQueryRequest(targetUserIds)` → `PresenceQueryResponse(presences)` | done (client + backend) |
+| `GET /me` | → `UserDto(userId, phone, displayName?, avatarUrl?, about?)` | done (client + backend) |
+| `GET /contacts` | → `ContactsResponse(contacts: List<UserDto>)` | done (client + backend; also `POST /contacts`, `DELETE /contacts/{userId}`) |
+| `POST /users/query` | `UserQueryRequest(userIds)` → `UserQueryResponse(users)` | done (client + backend) |
 
 WebSocket (server → client, discriminator `type`, `UserBasedServerToClient`):
 - `presence.changed(userId, state, lastSeen?)` — sent only to users allowed to see it.
@@ -138,6 +139,16 @@ WebSocket (server → client, discriminator `type`, `UserBasedServerToClient`):
 Used by: **chats** (senders, "You" vs others via `OWNER`, presence in the conversation header), **status** (owner
 identification, names/avatars in rings and headers), **profile** (owner reads, `UpdateOwnerUserUseCase`).
 
+**Who fills `OTHER` users** — wherever an unknown user id first enters the app, `ResolveUsersUseCase` stores it, so
+screens never have to:
+- chats: `ConversationsSyncWithServerTask` (a fetched conversation's peer / members — a group is only saved once every
+  member is stored, its member table references `UserEntity` — and the users synced messages name), the history
+  `ConversationRemoteMediator` (each page's users);
+- status: `StatusFeedSyncTask` (status owners), `RefreshStatusViewersUseCase` and `StatusViewedEventHandlerTask`
+  (viewers).
+Screens then **observe** users (`ObserveUsersUseCase` / `ObserveUserUseCase` / `ObserveOwnerUserUseCase`), so a name
+stored after the screen was built shows up at once.
+
 ## 6. Tests
 
 Common `test` source sets, run on JVM:
@@ -154,5 +165,5 @@ No UI. Sample users for other features' previews live in their own `preview/` pa
 
 ## 8. Open work
 
-See `todos/todo-users.md`: the backend routes and events, the contact picker and user info UI, refreshing stale users,
-presence fixes in the backend, schema v1 without migrations.
+See `todos/todo-users.md`: phone-book matching, the contact picker and user info UI, refreshing stale users,
+schema v1 without migrations.

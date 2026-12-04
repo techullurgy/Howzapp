@@ -1,5 +1,10 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages
 
+import kotlinx.coroutines.flow.distinctUntilChanged
+import com.techullurgy.howzapp.feature.chats.presentation.impl.common.observeUserMap
+import com.techullurgy.howzapp.feature.chats.domain.api.models.memberIds
+import com.techullurgy.howzapp.feature.chats.domain.api.usecases.ObserveConversationUseCase
+import com.techullurgy.howzapp.feature.users.domain.api.usecases.ObserveUsersUseCase
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.cachedIn
@@ -46,7 +51,9 @@ import org.koin.core.annotation.Scope
 @Scope(ConversationScope::class)
 @KoinViewModel
 internal class ChatContentViewModel(
-    @Provided obtainUserFromUserIdUseCase: ObtainUserFromUserIdUseCase,
+    @Provided private val obtainUserFromUserIdUseCase: ObtainUserFromUserIdUseCase,
+    @Provided observeUsersUseCase: ObserveUsersUseCase,
+    @Provided observeConversationUseCase: ObserveConversationUseCase,
     @Provided observeUnreadMessagesCountUseCase: ObserveUnreadMessagesCountUseCase,
     @Provided observeForPagedMessagesUseCase: ObserveForPagedMessagesUseCase,
     @Provided private val getFirstUnreadOffsetUseCase: GetFirstUnreadOffsetUseCase,
@@ -67,18 +74,29 @@ internal class ChatContentViewModel(
 
     private var lastSeenSeqNo = Long.MIN_VALUE
 
+    /** Cached first, so combining it with the other flows below never collects one page stream twice. */
+    private val pagedMessages = anchorOffsetFlow.filterNotNull().flatMapLatest { initialOffset ->
+        observeForPagedMessagesUseCase(
+            conversationId = conversationId,
+            initialOffset = initialOffset
+        )
+    }.cachedIn(viewModelScope)
+
+    /** The conversation's people, observed so a sender's name fetched later shows up at once. */
+    private val members = observeConversationUseCase(conversationId)
+        .map { it?.memberIds.orEmpty() }
+        .distinctUntilChanged()
+        .flatMapLatest { observeUsersUseCase.observeUserMap(it) }
+
     val messages = combine(
         observeUnreadMessagesCountUseCase(conversationId),
-        anchorOffsetFlow.filterNotNull().flatMapLatest { initialOffset ->
-            observeForPagedMessagesUseCase(
-                conversationId = conversationId,
-                initialOffset = initialOffset
-            )
-        }
-    ) { unreadCount, pagedMessages ->
+        pagedMessages,
+        members,
+    ) { unreadCount, pagedMessages, members ->
         pagedMessages
             .map<ConversationMessage, ListItem> {
-                val user = obtainUserFromUserIdUseCase(it.senderId)
+                // You and former members are not among the members: read them from the store.
+                val user = members[it.senderId] ?: obtainUserFromUserIdUseCase(it.senderId)
                 ListItem.MessageListItem(
                     message = it.toMessageUiItem(user)
                 )

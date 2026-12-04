@@ -2,25 +2,24 @@
 
 State: **client built.** The users table is filled by `UsersSyncObserver` (owner + contacts on every connect while
 signed in), on-demand lookup (`ResolveUsersUseCase`) and pushed `user.updated`; reads are `Flow`s; presence is built;
-`usersFeatureConfiguration` is included once from `RootDiModule`. All tested on JVM. The server side is missing.
+`usersFeatureConfiguration` is included once from `RootDiModule`. All tested on JVM. Server side: done in the new
+backend's user service (`howzapp-new-backend/user`, phase 2).
 Design and details: `knowledge-base/frontend/feature-users.md`.
 
 ## 1. Backend contract
 
 All backend work across features is collected by service in `todo-backend.md`; keep both in step.
 
-DTOs are in `howzapp-common`; backend is `howzapp-backend/user-service` (commented out in `project.yaml`).
+DTOs are in `howzapp-common`; backend is `howzapp-new-backend/user` (`knowledge-base/backend.md` "User service").
 
-- [ ] `GET /me` → `UserDto(userId, phone, displayName?, avatarUrl?, about?)` (client: `RemoteUsersApi.getMe`).
-- [ ] `GET /contacts` → `ContactsResponse(contacts)`. Backend has only the `user_contacts` table, no route.
-- [ ] `POST /users/query` `UserQueryRequest(userIds)` → `UserQueryResponse(users)`.
-- [ ] **Presence** — client calls `POST /presence/query` (`PresenceQueryRequest` → `PresenceQueryResponse`).
-  - [ ] Gateway must route `/presence/query` to user-service.
-  - [ ] Response must be `PresenceDto`s (backend returns `UserPresenceEvent`s).
-  - [ ] Pushed `UserPresenceEvent` needs `"type": "presence.changed"`, `state` as `ONLINE`/`OFFLINE`/`UNKNOWN`,
-        and `lastSeen` as epoch ms.
-- [ ] WebSocket `user.updated(user: UserDto)` and `contacts.sync_trigger` (client handles both).
-- [ ] Enable `user-service` in `project.yaml` (migration from Gradle pending).
+- [x] `GET /me` → `UserDto(userId, phone, displayName?, avatarUrl?, about?)` (client: `RemoteUsersApi.getMe`).
+- [x] `GET /contacts` → `ContactsResponse(contacts)`; `POST /contacts` `AddContactRequest`, `DELETE /contacts/{userId}`.
+- [x] `POST /users/query` `UserQueryRequest(userIds)` → `UserQueryResponse(users)`.
+- [x] **Presence** — `POST /presence/query` (`PresenceQueryRequest` → `PresenceQueryResponse(PresenceDto)`), routed by
+      the gateway; pushed `presence.changed` with `ONLINE`/`OFFLINE`/`UNKNOWN` and `lastSeen` in epoch ms.
+- [x] Server events `user.updated(user: UserDto)` and `contacts.sync_trigger` (handed to realtime on `realtime.outbound`).
+- [x] Delivery over the websocket: the realtime service (backend phase 4).
+- [ ] Phone-book contact matching (only add by phone / id exists).
 
 ## 2. Client
 
@@ -30,9 +29,12 @@ DTOs are in `howzapp-common`; backend is `howzapp-backend/user-service` (comment
 - [x] Own DI module `users-di`; chats-di and status-di no longer include the users modules.
 - [ ] Refresh stale stored `OTHER` users (e.g. lookup of users not updated for a while) — today only owner and contacts
       are refreshed on connect; others change only through `user.updated`.
-- [ ] Use `ObserveUsersUseCase` / `ResolveUsersUseCase` in chats and status (they still read users one-shot with
-      `ObtainUserFromUserIdUseCase`, so names fetched later appear only on the next emission of their own flows).
-- [ ] *(optional)* `users-presentation-api/-impl`: contact picker (new chat / group / forward), user info screen.
+- [x] Chats and status look unknown users up where they first arrive (`ResolveUsersUseCase`: synced conversations and
+      messages, history pages, status owners and viewers) and their screens observe users (`ObserveUsersUseCase` etc.).
+- [ ] Users named only in a message the device already has (e.g. a reply quote's sender) are never looked up; a
+      screen falls back to the id until something else stores them.
+- [ ] *(optional)* `users-presentation-api/-impl`: contact picker (new chat / forward), user info screen. (Groups have
+      their own picker in chats, `common.memberpicker`; move it here if a second feature needs one.)
 - [ ] Presence: one `POST /presence/query` per observed user; batch the ids for lists.
 - [ ] Room schema is still version 1 with no migrations (`UserEntity.about` was added in place — existing dev installs
       need their app data cleared).

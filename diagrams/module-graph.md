@@ -1,9 +1,10 @@
 # Module graph (Kotlin Toolchain)
 
-All 64 active modules of [`project.yaml`](../project.yaml) and the 142 dependencies between them, top-down, each module
+All 95 active modules of [`project.yaml`](../project.yaml) and the 227 dependencies between them, top-down, each module
 in a box for its parent folder (`howzapp-frontend/…`): `app` → `shared` → `root` → `features` (auth, chats, profile, status, users) →
 `infra` / `base` → `core`, plus `howzapp-common` and `howzapp-fake-server` (the in-memory dev backend, which uses only
-`howzapp-common`).
+`howzapp-common`), and the new Spring Boot backend `howzapp-new-backend` (`platform`, the `auth`, `user` and
+`conversation` services, the `gateway`).
 
 - **Colours:** every module has its own colour (border; the fill is a light tint of it). Every arrow has the colour of
   the module it points to, so all arrows into a module share its colour.
@@ -133,6 +134,55 @@ flowchart TB
     end
     subgraph G_howzapp_fake_server["howzapp-fake-server"]
         M_howzapp_fake_server["howzapp-fake-server"]
+    end
+    subgraph G_new_backend["howzapp-new-backend"]
+        subgraph G_new_backend_platform["howzapp-new-backend/platform"]
+            M_new_backend_platform_platform_domain["platform-domain"]
+            M_new_backend_platform_platform_messaging["platform-messaging"]
+            M_new_backend_platform_platform_r2dbc["platform-r2dbc"]
+            M_new_backend_platform_platform_security["platform-security"]
+            M_new_backend_platform_platform_testing["platform-testing"]
+            M_new_backend_platform_platform_web["platform-web"]
+        end
+        subgraph G_new_backend_auth["howzapp-new-backend/auth"]
+            M_new_backend_auth_auth_service_app["auth-service-app"]
+            M_new_backend_auth_auth_service_controller["auth-service-controller"]
+            M_new_backend_auth_auth_service_data["auth-service-data"]
+            M_new_backend_auth_auth_service_domain["auth-service-domain"]
+        end
+        subgraph G_new_backend_gateway["howzapp-new-backend/gateway"]
+            M_new_backend_gateway_gateway_service_app["gateway-service-app"]
+        end
+        subgraph G_new_backend_user["howzapp-new-backend/user"]
+            M_new_backend_user_user_service_app["user-service-app"]
+            M_new_backend_user_user_service_controller["user-service-controller"]
+            M_new_backend_user_user_service_data["user-service-data"]
+            M_new_backend_user_user_service_domain["user-service-domain"]
+        end
+        subgraph G_new_backend_conversation["howzapp-new-backend/conversation"]
+            M_new_backend_conversation_conversation_service_app["conversation-service-app"]
+            M_new_backend_conversation_conversation_service_controller["conversation-service-controller"]
+            M_new_backend_conversation_conversation_service_data["conversation-service-data"]
+            M_new_backend_conversation_conversation_service_domain["conversation-service-domain"]
+        end
+        subgraph G_new_backend_realtime["howzapp-new-backend/realtime"]
+            M_new_backend_realtime_realtime_service_app["realtime-service-app"]
+            M_new_backend_realtime_realtime_service_controller["realtime-service-controller"]
+            M_new_backend_realtime_realtime_service_data["realtime-service-data"]
+            M_new_backend_realtime_realtime_service_domain["realtime-service-domain"]
+        end
+        subgraph G_new_backend_media["howzapp-new-backend/media"]
+            M_new_backend_media_media_service_app["media-service-app"]
+            M_new_backend_media_media_service_controller["media-service-controller"]
+            M_new_backend_media_media_service_data["media-service-data"]
+            M_new_backend_media_media_service_domain["media-service-domain"]
+        end
+        subgraph G_new_backend_status["howzapp-new-backend/status"]
+            M_new_backend_status_status_service_app["status-service-app"]
+            M_new_backend_status_status_service_controller["status-service-controller"]
+            M_new_backend_status_status_service_data["status-service-data"]
+            M_new_backend_status_status_service_domain["status-service-domain"]
+        end
     end
     M_app_androidApp --> M_shared
     M_app_desktopApp --> M_shared
@@ -277,6 +327,91 @@ flowchart TB
     M_shared --> M_root_root_di
     M_shared --> M_root_root_navigation
     %% Module colours: border = module colour, fill = a light tint of it
+    M_new_backend_platform_platform_security ==> M_new_backend_platform_platform_domain
+    M_new_backend_platform_platform_web ==> M_new_backend_platform_platform_domain
+    M_new_backend_auth_auth_service_app --> M_new_backend_auth_auth_service_domain
+    M_new_backend_auth_auth_service_app --> M_new_backend_auth_auth_service_controller
+    M_new_backend_auth_auth_service_app --> M_new_backend_auth_auth_service_data
+    M_new_backend_auth_auth_service_app --> M_new_backend_platform_platform_web
+    M_new_backend_auth_auth_service_app --> M_new_backend_platform_platform_security
+    M_new_backend_auth_auth_service_app --> M_new_backend_platform_platform_messaging
+    M_new_backend_auth_auth_service_controller --> M_new_backend_auth_auth_service_domain
+    M_new_backend_auth_auth_service_controller --> M_howzapp_common
+    M_new_backend_auth_auth_service_data --> M_new_backend_auth_auth_service_domain
+    M_new_backend_auth_auth_service_data --> M_new_backend_platform_platform_messaging
+    M_new_backend_auth_auth_service_data --> M_new_backend_platform_platform_r2dbc
+    M_new_backend_auth_auth_service_domain ==> M_new_backend_platform_platform_domain
+    M_new_backend_gateway_gateway_service_app --> M_new_backend_platform_platform_web
+    M_new_backend_gateway_gateway_service_app --> M_new_backend_platform_platform_security
+    M_new_backend_user_user_service_app --> M_new_backend_user_user_service_domain
+    M_new_backend_user_user_service_app --> M_new_backend_user_user_service_controller
+    M_new_backend_user_user_service_app --> M_new_backend_user_user_service_data
+    M_new_backend_user_user_service_app --> M_new_backend_platform_platform_web
+    M_new_backend_user_user_service_app --> M_new_backend_platform_platform_security
+    M_new_backend_user_user_service_app --> M_new_backend_platform_platform_messaging
+    M_new_backend_user_user_service_controller --> M_new_backend_user_user_service_domain
+    M_new_backend_user_user_service_controller --> M_new_backend_platform_platform_security
+    M_new_backend_user_user_service_controller --> M_new_backend_platform_platform_messaging
+    M_new_backend_user_user_service_controller --> M_howzapp_common
+    M_new_backend_user_user_service_data --> M_new_backend_user_user_service_domain
+    M_new_backend_user_user_service_data --> M_new_backend_platform_platform_messaging
+    M_new_backend_user_user_service_data --> M_new_backend_platform_platform_r2dbc
+    M_new_backend_user_user_service_data --> M_howzapp_common
+    M_new_backend_user_user_service_domain ==> M_new_backend_platform_platform_domain
+    M_new_backend_conversation_conversation_service_app --> M_new_backend_conversation_conversation_service_domain
+    M_new_backend_conversation_conversation_service_app --> M_new_backend_conversation_conversation_service_controller
+    M_new_backend_conversation_conversation_service_app --> M_new_backend_conversation_conversation_service_data
+    M_new_backend_conversation_conversation_service_app --> M_new_backend_platform_platform_web
+    M_new_backend_conversation_conversation_service_app --> M_new_backend_platform_platform_security
+    M_new_backend_conversation_conversation_service_app --> M_new_backend_platform_platform_messaging
+    M_new_backend_conversation_conversation_service_controller --> M_new_backend_conversation_conversation_service_domain
+    M_new_backend_conversation_conversation_service_controller --> M_new_backend_platform_platform_security
+    M_new_backend_conversation_conversation_service_controller --> M_new_backend_platform_platform_messaging
+    M_new_backend_conversation_conversation_service_controller --> M_howzapp_common
+    M_new_backend_conversation_conversation_service_data --> M_new_backend_conversation_conversation_service_domain
+    M_new_backend_conversation_conversation_service_data --> M_new_backend_platform_platform_messaging
+    M_new_backend_conversation_conversation_service_data --> M_new_backend_platform_platform_r2dbc
+    M_new_backend_conversation_conversation_service_data --> M_howzapp_common
+    M_new_backend_conversation_conversation_service_domain ==> M_new_backend_platform_platform_domain
+    M_new_backend_realtime_realtime_service_app --> M_new_backend_realtime_realtime_service_domain
+    M_new_backend_realtime_realtime_service_app --> M_new_backend_realtime_realtime_service_controller
+    M_new_backend_realtime_realtime_service_app --> M_new_backend_realtime_realtime_service_data
+    M_new_backend_realtime_realtime_service_app --> M_new_backend_platform_platform_web
+    M_new_backend_realtime_realtime_service_app --> M_new_backend_platform_platform_security
+    M_new_backend_realtime_realtime_service_app --> M_new_backend_platform_platform_messaging
+    M_new_backend_realtime_realtime_service_controller --> M_new_backend_realtime_realtime_service_domain
+    M_new_backend_realtime_realtime_service_controller --> M_new_backend_platform_platform_security
+    M_new_backend_realtime_realtime_service_controller --> M_new_backend_platform_platform_messaging
+    M_new_backend_realtime_realtime_service_controller --> M_howzapp_common
+    M_new_backend_realtime_realtime_service_data --> M_new_backend_realtime_realtime_service_domain
+    M_new_backend_realtime_realtime_service_data --> M_new_backend_platform_platform_messaging
+    M_new_backend_realtime_realtime_service_domain ==> M_new_backend_platform_platform_domain
+    M_new_backend_media_media_service_app --> M_new_backend_media_media_service_domain
+    M_new_backend_media_media_service_app --> M_new_backend_media_media_service_controller
+    M_new_backend_media_media_service_app --> M_new_backend_media_media_service_data
+    M_new_backend_media_media_service_app --> M_new_backend_platform_platform_web
+    M_new_backend_media_media_service_app --> M_new_backend_platform_platform_security
+    M_new_backend_media_media_service_controller --> M_new_backend_media_media_service_domain
+    M_new_backend_media_media_service_controller --> M_new_backend_platform_platform_security
+    M_new_backend_media_media_service_controller --> M_howzapp_common
+    M_new_backend_media_media_service_data --> M_new_backend_media_media_service_domain
+    M_new_backend_media_media_service_data --> M_new_backend_platform_platform_r2dbc
+    M_new_backend_media_media_service_domain ==> M_new_backend_platform_platform_domain
+    M_new_backend_status_status_service_app --> M_new_backend_status_status_service_domain
+    M_new_backend_status_status_service_app --> M_new_backend_status_status_service_controller
+    M_new_backend_status_status_service_app --> M_new_backend_status_status_service_data
+    M_new_backend_status_status_service_app --> M_new_backend_platform_platform_web
+    M_new_backend_status_status_service_app --> M_new_backend_platform_platform_security
+    M_new_backend_status_status_service_app --> M_new_backend_platform_platform_messaging
+    M_new_backend_status_status_service_controller --> M_new_backend_status_status_service_domain
+    M_new_backend_status_status_service_controller --> M_new_backend_platform_platform_security
+    M_new_backend_status_status_service_controller --> M_new_backend_platform_platform_messaging
+    M_new_backend_status_status_service_controller --> M_howzapp_common
+    M_new_backend_status_status_service_data --> M_new_backend_status_status_service_domain
+    M_new_backend_status_status_service_data --> M_new_backend_platform_platform_messaging
+    M_new_backend_status_status_service_data --> M_new_backend_platform_platform_r2dbc
+    M_new_backend_status_status_service_data --> M_howzapp_common
+    M_new_backend_status_status_service_domain ==> M_new_backend_platform_platform_domain
     style M_app_androidApp fill:#fad1d1,stroke:#a11717,stroke-width:2px,color:#111
     style M_app_desktopApp fill:#d1ddfa,stroke:#1c4dc4,stroke-width:2px,color:#111
     style M_app_iosApp fill:#e9fad1,stroke:#67a117,stroke-width:2px,color:#111
@@ -341,6 +476,37 @@ flowchart TB
     style M_core_core_utils fill:#fad1f2,stroke:#c41ca2,stroke-width:2px,color:#111
     style M_howzapp_common fill:#d1d1fa,stroke:#1718a1,stroke-width:2px,color:#111
     style M_howzapp_fake_server fill:#d1eefa,stroke:#1c9ec4,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_domain fill:#ede4d6,stroke:#6b4f2a,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_messaging fill:#d6ede4,stroke:#2a6b4f,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_r2dbc fill:#e1edd6,stroke:#4a6b2a,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_security fill:#e4d6ed,stroke:#4f2a6b,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_testing fill:#edd6e1,stroke:#6b2a4a,stroke-width:2px,color:#111
+    style M_new_backend_platform_platform_web fill:#d6e1ed,stroke:#2a4a6b,stroke-width:2px,color:#111
+    style M_new_backend_auth_auth_service_app fill:#efccd8,stroke:#8a0030,stroke-width:2px,color:#111
+    style M_new_backend_auth_auth_service_controller fill:#e6ccef,stroke:#5a008a,stroke-width:2px,color:#111
+    style M_new_backend_auth_auth_service_data fill:#cce8ef,stroke:#00708a,stroke-width:2px,color:#111
+    style M_new_backend_auth_auth_service_domain fill:#f3e6cc,stroke:#8a5a00,stroke-width:2px,color:#111
+    style M_new_backend_gateway_gateway_service_app fill:#dbe9cc,stroke:#2f6b00,stroke-width:2px,color:#111
+    style M_new_backend_user_user_service_app fill:#efdccc,stroke:#8a3a00,stroke-width:2px,color:#111
+    style M_new_backend_user_user_service_controller fill:#d4d4ef,stroke:#2a2a8a,stroke-width:2px,color:#111
+    style M_new_backend_user_user_service_data fill:#cce9e4,stroke:#006b5a,stroke-width:2px,color:#111
+    style M_new_backend_user_user_service_domain fill:#e9e9cc,stroke:#6b6b00,stroke-width:2px,color:#111
+    style M_new_backend_conversation_conversation_service_app fill:#e2cfeb,stroke:#6b0f8a,stroke-width:2px,color:#111
+    style M_new_backend_conversation_conversation_service_controller fill:#cce9d8,stroke:#006b2f,stroke-width:2px,color:#111
+    style M_new_backend_conversation_conversation_service_data fill:#efe6cc,stroke:#8a6b00,stroke-width:2px,color:#111
+    style M_new_backend_conversation_conversation_service_domain fill:#d8e4ec,stroke:#3a6b8a,stroke-width:2px,color:#111
+    style M_new_backend_realtime_realtime_service_app fill:#ccdcef,stroke:#00478a,stroke-width:2px,color:#111
+    style M_new_backend_realtime_realtime_service_controller fill:#e4e9cc,stroke:#5a6b00,stroke-width:2px,color:#111
+    style M_new_backend_realtime_realtime_service_data fill:#d1ebeb,stroke:#2a7a7a,stroke-width:2px,color:#111
+    style M_new_backend_realtime_realtime_service_domain fill:#efd4e6,stroke:#8a2a6b,stroke-width:2px,color:#111
+    style M_new_backend_media_media_service_app fill:#dcebd1,stroke:#4a7a2a,stroke-width:2px,color:#111
+    style M_new_backend_media_media_service_controller fill:#efd4d4,stroke:#8a2a2a,stroke-width:2px,color:#111
+    style M_new_backend_media_media_service_data fill:#d4e0ec,stroke:#2a5a8a,stroke-width:2px,color:#111
+    style M_new_backend_media_media_service_domain fill:#ecdfd4,stroke:#7a4a2a,stroke-width:2px,color:#111
+    style M_new_backend_status_status_service_app fill:#efccdb,stroke:#8a003a,stroke-width:2px,color:#111
+    style M_new_backend_status_status_service_controller fill:#d6efe0,stroke:#3a8a5a,stroke-width:2px,color:#111
+    style M_new_backend_status_status_service_data fill:#efe0d6,stroke:#8a5a3a,stroke-width:2px,color:#111
+    style M_new_backend_status_status_service_domain fill:#e0d8ef,stroke:#5a3a8a,stroke-width:2px,color:#111
     %% Each arrow takes the colour of the module it points to (its destination)
     linkStyle 25 stroke:#c41caf,stroke-width:1.5px
     linkStyle 26 stroke:#c41caf,stroke-width:1.5px
@@ -484,4 +650,89 @@ flowchart TB
     linkStyle 164 stroke:#a11773,stroke-width:1.5px
     linkStyle 165 stroke:#c4771c,stroke-width:1.5px
     linkStyle 166 stroke:#3917a1,stroke-width:1.5px
+    linkStyle 167 stroke:#6b4f2a,stroke-width:3px
+    linkStyle 168 stroke:#6b4f2a,stroke-width:3px
+    linkStyle 169 stroke:#8a5a00,stroke-width:1.5px
+    linkStyle 170 stroke:#5a008a,stroke-width:1.5px
+    linkStyle 171 stroke:#00708a,stroke-width:1.5px
+    linkStyle 172 stroke:#2a4a6b,stroke-width:1.5px
+    linkStyle 173 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 174 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 175 stroke:#8a5a00,stroke-width:1.5px
+    linkStyle 176 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 177 stroke:#8a5a00,stroke-width:1.5px
+    linkStyle 178 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 179 stroke:#4a6b2a,stroke-width:1.5px
+    linkStyle 180 stroke:#6b4f2a,stroke-width:3px
+    linkStyle 181 stroke:#2a4a6b,stroke-width:1.5px
+    linkStyle 182 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 183 stroke:#6b6b00,stroke-width:1.5px
+    linkStyle 184 stroke:#2a2a8a,stroke-width:1.5px
+    linkStyle 185 stroke:#006b5a,stroke-width:1.5px
+    linkStyle 186 stroke:#2a4a6b,stroke-width:1.5px
+    linkStyle 187 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 188 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 189 stroke:#6b6b00,stroke-width:1.5px
+    linkStyle 190 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 191 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 192 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 193 stroke:#6b6b00,stroke-width:1.5px
+    linkStyle 194 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 195 stroke:#4a6b2a,stroke-width:1.5px
+    linkStyle 196 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 197 stroke:#6b4f2a,stroke-width:3px
+    linkStyle 198 stroke:#3a6b8a,stroke-width:1.5px
+    linkStyle 199 stroke:#006b2f,stroke-width:1.5px
+    linkStyle 200 stroke:#8a6b00,stroke-width:1.5px
+    linkStyle 201 stroke:#2a4a6b,stroke-width:1.5px
+    linkStyle 202 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 203 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 204 stroke:#3a6b8a,stroke-width:1.5px
+    linkStyle 205 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 206 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 207 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 208 stroke:#3a6b8a,stroke-width:1.5px
+    linkStyle 209 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 210 stroke:#4a6b2a,stroke-width:1.5px
+    linkStyle 211 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 212 stroke:#6b4f2a,stroke-width:3px
+    linkStyle 213 stroke:#8a2a6b,stroke-width:1.5px
+    linkStyle 214 stroke:#5a6b00,stroke-width:1.5px
+    linkStyle 215 stroke:#2a7a7a,stroke-width:1.5px
+    linkStyle 216 stroke:#2a4a6b,stroke-width:1.5px
+    linkStyle 217 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 218 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 219 stroke:#8a2a6b,stroke-width:1.5px
+    linkStyle 220 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 221 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 222 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 223 stroke:#8a2a6b,stroke-width:1.5px
+    linkStyle 224 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 225 stroke:#6b4f2a,stroke-width:3px
+    linkStyle 226 stroke:#7a4a2a,stroke-width:1.5px
+    linkStyle 227 stroke:#8a2a2a,stroke-width:1.5px
+    linkStyle 228 stroke:#2a5a8a,stroke-width:1.5px
+    linkStyle 229 stroke:#2a4a6b,stroke-width:1.5px
+    linkStyle 230 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 231 stroke:#7a4a2a,stroke-width:1.5px
+    linkStyle 232 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 233 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 234 stroke:#7a4a2a,stroke-width:1.5px
+    linkStyle 235 stroke:#4a6b2a,stroke-width:1.5px
+    linkStyle 236 stroke:#6b4f2a,stroke-width:3px
+    linkStyle 237 stroke:#5a3a8a,stroke-width:1.5px
+    linkStyle 238 stroke:#3a8a5a,stroke-width:1.5px
+    linkStyle 239 stroke:#8a5a3a,stroke-width:1.5px
+    linkStyle 240 stroke:#2a4a6b,stroke-width:1.5px
+    linkStyle 241 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 242 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 243 stroke:#5a3a8a,stroke-width:1.5px
+    linkStyle 244 stroke:#4f2a6b,stroke-width:1.5px
+    linkStyle 245 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 246 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 247 stroke:#5a3a8a,stroke-width:1.5px
+    linkStyle 248 stroke:#2a6b4f,stroke-width:1.5px
+    linkStyle 249 stroke:#4a6b2a,stroke-width:1.5px
+    linkStyle 250 stroke:#1718a1,stroke-width:1.5px
+    linkStyle 251 stroke:#6b4f2a,stroke-width:3px
 ```

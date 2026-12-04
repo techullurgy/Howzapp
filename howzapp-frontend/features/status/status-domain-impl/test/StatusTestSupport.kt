@@ -1,5 +1,10 @@
 package com.techullurgy.howzapp.feature.status.domain.impl
 
+import com.techullurgy.howzapp.feature.users.domain.api.usecases.ResolveUsersUseCase
+import com.techullurgy.howzapp.feature.users.domain.api.models.UserOnlineStatus
+import com.techullurgy.howzapp.feature.users.domain.api.models.UserId
+import com.techullurgy.howzapp.feature.users.domain.api.models.UserExistType
+import com.techullurgy.howzapp.feature.users.domain.api.models.User
 import com.techullurgy.howzapp.core.domain.AppConnectionState
 import com.techullurgy.howzapp.feature.status.domain.api.events.StatusEvent
 import com.techullurgy.howzapp.feature.status.domain.api.models.StatusContent
@@ -192,4 +197,16 @@ internal class FakeStatusSyncManager(
     fun setConnection(state: AppConnectionState) { connectionState.value = state }
 
     fun emit(event: StatusEvent.Incoming) { events.tryEmit(event) }
+}
+
+/** A [ResolveUsersUseCase] that stores everyone except [unreachable] and records every request. */
+internal class FakeUserLookup(private val unreachable: Set<String> = emptySet()) : ResolveUsersUseCase {
+    val requested = mutableListOf<List<UserId>>()
+
+    override suspend fun invoke(userIds: List<UserId>): List<User> {
+        requested += userIds
+        return userIds.filterNot { it.id in unreachable }.map {
+            User(it, profileUrl = null, userExistType = UserExistType.OTHER, contact = "+1555${it.id}", name = it.id, onlineStatus = UserOnlineStatus.None)
+        }
+    }
 }

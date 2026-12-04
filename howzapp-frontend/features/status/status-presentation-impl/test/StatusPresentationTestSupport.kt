@@ -1,5 +1,9 @@
 package com.techullurgy.howzapp.feature.status.presentation.impl
 
+import kotlinx.coroutines.flow.update
+import com.techullurgy.howzapp.feature.users.domain.api.usecases.ObserveOwnerUserUseCase
+import com.techullurgy.howzapp.feature.users.domain.api.usecases.ObserveUserUseCase
+import com.techullurgy.howzapp.feature.users.domain.api.usecases.ObserveUsersUseCase
 import MediaPlayerWrapper
 import PlaybackState
 import PlaybackStatus
@@ -74,9 +78,25 @@ internal class FakeStatusFeed(initial: List<UserStatuses> = emptyList()) {
     }
 }
 
-internal class FakeUsers(vararg users: User) : ObtainUserFromUserIdUseCase {
-    private val byId = users.associateBy { it.userId.id }
-    override suspend fun invoke(userId: UserId): User? = byId[userId.id]
+/** An in-memory users table for the user use cases; [store] adds or replaces a user, like a later fetch. */
+internal class FakeUsers(vararg users: User) : ObserveUsersUseCase {
+    private val byId = MutableStateFlow(users.associateBy { it.userId })
+
+    fun store(user: User) = byId.update { it + (user.userId to user) }
+
+    override fun invoke(userIds: List<UserId>): Flow<List<User>> = byId.map { users -> userIds.mapNotNull { users[it] } }
+
+    val observeOne = object : ObserveUserUseCase {
+        override fun invoke(userId: UserId): Flow<User?> = byId.map { it[userId] }
+    }
+
+    val observeOwner = object : ObserveOwnerUserUseCase {
+        override fun invoke(): Flow<User?> = byId.map { users -> users.values.firstOrNull { it.userExistType == UserExistType.OWNER } }
+    }
+
+    val obtain = object : ObtainUserFromUserIdUseCase {
+        override suspend fun invoke(userId: UserId): User? = byId.value[userId]
+    }
 }
 
 internal class FakeStatusInteractions {

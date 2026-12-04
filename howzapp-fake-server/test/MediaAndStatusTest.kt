@@ -1,5 +1,6 @@
 package com.techullurgy.howzapp.fakeserver
 
+import com.techullurgy.howzapp.common.responses.SigningUrlResponse
 import com.techullurgy.howzapp.common.dto.MessageContentDto
 import com.techullurgy.howzapp.common.dto.MessageDeliveryStatusDto
 import com.techullurgy.howzapp.common.dto.MessageDto
@@ -16,7 +17,6 @@ import com.techullurgy.howzapp.common.responses.NewStatusResponse
 import com.techullurgy.howzapp.common.responses.StatusFeedResponse
 import com.techullurgy.howzapp.common.responses.StatusViewersResponse
 import com.techullurgy.howzapp.common.websocket.StatusServerEvents
-import com.techullurgy.howzapp.fakeserver.media.SigningUrlResponse
 import com.techullurgy.howzapp.fakeserver.seed.SeedData
 import io.ktor.client.call.body
 import io.ktor.client.plugins.websocket.webSocket

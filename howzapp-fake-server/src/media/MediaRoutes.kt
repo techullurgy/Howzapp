@@ -1,6 +1,8 @@
 package com.techullurgy.howzapp.fakeserver.media
 
 import com.techullurgy.howzapp.common.json.HttpJson
+import com.techullurgy.howzapp.common.requests.CommitUploadRequest
+import com.techullurgy.howzapp.common.responses.SigningUrlResponse
 import com.techullurgy.howzapp.fakeserver.FakeServer
 import com.techullurgy.howzapp.fakeserver.core.ApiException
 import com.techullurgy.howzapp.fakeserver.core.MediaUrls
@@ -21,16 +23,8 @@ import io.ktor.server.routing.put
 import io.ktor.utils.io.jvm.javaio.toInputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.Serializable
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
-
-/** What the client's `KtorFileUploadClient` expects from `GET /signing-url`. */
-@Serializable
-data class SigningUrlResponse(val presignedUrl: String, val publicUrl: String)
-
-@Serializable
-data class CommitRequest(val publicUrl: String)
 
 /**
  * The upload flow without S3: `GET /signing-url?sizeBytes=` (signed in) → `PUT /upload/{uploadId}` with the raw bytes
@@ -76,7 +70,7 @@ fun Route.mediaRoutes(server: FakeServer) {
 
     post("/commit") {
         server.userId(call)
-        val request = runCatching { HttpJson.decodeFromString<CommitRequest>(call.receiveText()) }
+        val request = runCatching { HttpJson.decodeFromString<CommitUploadRequest>(call.receiveText()) }
             .getOrElse { badRequest("Expected {\"publicUrl\": \"...\"}") }
         val uploadId = MediaUrls.toStored(request.publicUrl).substringAfterLast('/')
         if (!media.commit(uploadId)) notFound("Nothing was uploaded for ${request.publicUrl}")

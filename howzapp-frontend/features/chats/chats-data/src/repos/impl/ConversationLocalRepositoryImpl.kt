@@ -2,6 +2,10 @@
 
 package com.techullurgy.howzapp.feature.chats.data.repos.impl
 
+import com.techullurgy.howzapp.feature.chats.data.mappers.toPendingMessageAction
+import com.techullurgy.howzapp.feature.chats.data.mappers.toEntity
+import com.techullurgy.howzapp.feature.chats.domain.api.models.PendingMessageAction
+import com.techullurgy.howzapp.feature.chats.db.dao.PendingMessageActionDao
 import com.techullurgy.howzapp.feature.chats.db.dao.PendingMessageReactionDao
 import com.techullurgy.howzapp.feature.chats.domain.api.models.PendingMessageReaction
 import com.techullurgy.howzapp.feature.chats.domain.api.models.content.MessageReaction
@@ -62,6 +66,7 @@ internal class ConversationLocalRepositoryImpl(
     @Provided private val uploadsDao: MessageUploadsDao,
     @Provided private val acksDao: PendingMessageAcksDao,
     @Provided private val reactionsDao: PendingMessageReactionDao,
+    @Provided private val actionsDao: PendingMessageActionDao,
     @Provided private val database: Database,
 ) : ConversationLocalRepository {
     override suspend fun saveConversation(conversation: Conversation) {
@@ -84,6 +89,10 @@ internal class ConversationLocalRepositoryImpl(
                         createdAt = conversation.createdAt
                     )
                     conversationDao.upsertGroupConversation(groupConversationEntity)
+                    conversationDao.deleteGroupParticipantsNotIn(
+                        conversationId = conversation.conversationId,
+                        userIds = conversation.participants.map { it.userId }
+                    )
 
                     conversation.participants.forEach { participant ->
                         val crossRef = GroupConversationParticipantsCrossRef(
@@ -102,13 +111,36 @@ internal class ConversationLocalRepositoryImpl(
         }
     }
 
+    /** A message you deleted for yourself is never stored: its arriving copy removes the stored one. */
     override suspend fun saveMessage(message: ConversationMessage) {
-        messageDao.upsert(message.toConversationMessageEntity())
+        if (message.hiddenForMe) {
+            messageDao.deleteMessages(message.conversationId.id, listOf(message.id.id))
+        } else {
+            messageDao.upsert(message.toConversationMessageEntity())
+        }
     }
 
     override suspend fun saveMessages(messages: List<ConversationMessage>) {
-        messageDao.upsertAll(messages.map { it.toConversationMessageEntity() })
+        val (hidden, shown) = messages.partition { it.hiddenForMe }
+        hidden.groupBy { it.conversationId.id }.forEach { (conversationId, gone) ->
+            messageDao.deleteMessages(conversationId, gone.map { it.id.id })
+        }
+        if (shown.isNotEmpty()) messageDao.upsertAll(shown.map { it.toConversationMessageEntity() })
     }
+
+    override suspend fun savePendingMessageAction(action: PendingMessageAction) = actionsDao.upsert(action.toEntity())
+
+    override fun observePendingMessageActions(): Flow<List<PendingMessageAction>> =
+        actionsDao.observeAll().map { rows -> rows.map { it.toPendingMessageAction() } }.distinctUntilChanged()
+
+    override suspend fun completePendingMessageAction(action: PendingMessageAction) =
+        actionsDao.deleteIfUnchanged(action.key, action.createdAt.toEpochMilliseconds())
+
+    override suspend fun setMessageStarred(conversationId: String, messageId: String, starred: Boolean) =
+        messageDao.updateStarred(conversationId, messageId, starred)
+
+    override suspend fun removeMessages(conversationId: String, messageIds: List<String>) =
+        messageDao.deleteMessages(conversationId, messageIds)
 
     override fun observeForConversation(conversationId: String): Flow<Conversation?> {
         return conversationDao.observeConversation(conversationId)
@@ -135,6 +167,11 @@ internal class ConversationLocalRepositoryImpl(
     override fun pagingSource(conversationId: String): PagingSource<Int, ConversationMessageEntity> {
         return messageDao.pagingSource(conversationId)
     }
+
+    override fun observeStarredMessages(conversationId: String): Flow<List<ConversationMessage>> =
+        messageDao.observeStarred(conversationId)
+            .map { rows -> rows.map { it.toConversationMessage() } }
+            .distinctUntilChanged()
 
     override suspend fun hasMessages(conversationId: String): Boolean {
         return messageDao.hasMessages(conversationId)

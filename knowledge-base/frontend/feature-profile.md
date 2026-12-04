@@ -7,7 +7,7 @@
 
 State: **built (client).** The Settings tab, the profile editor (name, about, photo), privacy settings and the new
 user's profile setup are implemented, previewed and tested on JVM. The backend routes (`PATCH /me/profile`,
-`GET /me/privacy`, `PUT /me/privacy` with all three audiences) do not exist yet. Blocked users and other account
+`GET /me/privacy`, `PUT /me/privacy` with all three audiences) are built in the new backend's user service. Blocked users and other account
 settings are *later*.
 
 ## 1. Responsibilities
@@ -108,18 +108,18 @@ Models: `PrivacySettings(lastSeen, profilePhoto, about: PrivacyAudience)` (`DEFA
 
 ## 4. API design
 
-DTOs in `howzapp-common`. Backend: `howzapp-backend/user-service` (privacy lives there today).
+DTOs in `howzapp-common`. Backend: the user service in `howzapp-new-backend/user` (`knowledge-base/backend.md`).
 
 | Route | Request → Response | Status |
 |---|---|---|
-| `PATCH /me/profile` | `UpdateProfileRequest(displayName?, about?, avatarUrl?, removeAvatar)` → `UserDto` | client done; backend missing |
-| `GET /me/privacy` | → `PrivacySettingsDto(lastSeen, profilePhoto, about: PrivacyAudienceDto)` | client done; backend missing |
-| `PUT /me/privacy` | `UpdatePrivacyRequest(settings: PrivacySettingsDto)` → `PrivacySettingsDto` | client done; backend has an older last-seen-only route (`ALL`/`FRIENDS`/`NOBODY`) |
-| `GET /signing-url`, `POST /commit` | avatar upload (shared with chat/status media) | exists |
+| `PATCH /me/profile` | `UpdateProfileRequest(displayName?, about?, avatarUrl?, removeAvatar)` → `UserDto` | done (client + backend) |
+| `GET /me/privacy` | → `PrivacySettingsDto(lastSeen, profilePhoto, about: PrivacyAudienceDto)` | done (client + backend) |
+| `PUT /me/privacy` | `UpdatePrivacyRequest(settings: PrivacySettingsDto)` → `PrivacySettingsDto` | done (client + backend) |
+| `GET /signing-url`, `POST /commit` | avatar upload (shared with chat/status media) | media service (`SigningUrlResponse` / `CommitUploadRequest` in `howzapp-common`) |
 | *later* `POST /me/blocked`, `DELETE /me/blocked/{id}`, `GET /me/blocked` | | missing |
 
-WebSocket: a profile change reaches others as users' `user.updated`; a privacy change invalidates presence on the
-server (`UserPresencePrivacySettingInvalidationListener`).
+WebSocket: a profile change reaches others as users' `user.updated`; a privacy change re-sends `user.updated` and
+`presence.changed` to the user's audience, each as they may now see it.
 
 ## 5. External dependencies overview
 

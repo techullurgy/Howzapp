@@ -1,5 +1,6 @@
 package com.techullurgy.howzapp.feature.status.domain.impl
 
+import com.techullurgy.howzapp.feature.users.domain.api.models.UserId
 import com.techullurgy.howzapp.feature.status.domain.api.models.CreateStatusResult
 import com.techullurgy.howzapp.feature.status.domain.api.models.LocalStatusMedia
 import com.techullurgy.howzapp.feature.status.domain.api.models.StatusContent
@@ -201,9 +202,11 @@ class UseCasesTest {
             fetchViewersResult = Result.success(listOf(StatusViewer("bob", now)))
         }
 
-        val result = DefaultRefreshStatusViewersUseCase(repo)("s1")
+        val users = FakeUserLookup()
+        val result = DefaultRefreshStatusViewersUseCase(repo, users)("s1")
 
         assertTrue(result.isSuccess)
+        assertEquals(listOf(listOf(UserId("bob"))), users.requested)
         assertEquals(listOf(StatusViewer("bob", now)), repo.viewers.value["s1"])
     }
 
@@ -211,7 +214,7 @@ class UseCasesTest {
     fun `when fetching viewers fails then nothing is stored and the failure is returned`() = runTest {
         val repo = FakeStatusRepository().apply { fetchViewersResult = Result.failure(RuntimeException("offline")) }
 
-        val result = DefaultRefreshStatusViewersUseCase(repo)("s1")
+        val result = DefaultRefreshStatusViewersUseCase(repo, FakeUserLookup())("s1")
 
         assertTrue(result.isFailure)
         assertTrue(repo.viewers.value.isEmpty())

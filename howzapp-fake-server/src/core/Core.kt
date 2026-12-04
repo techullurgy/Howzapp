@@ -26,6 +26,8 @@ fun unauthorized(message: String = "Missing or invalid access token"): Nothing =
     throw ApiException(HttpStatusCode.Unauthorized, message)
 fun forbidden(message: String): Nothing = throw ApiException(HttpStatusCode.Forbidden, message)
 fun notFound(message: String): Nothing = throw ApiException(HttpStatusCode.NotFound, message)
+/** 422: allowed in general, but not for this message any more (too late, closed, deleted). */
+fun unprocessable(message: String): Nothing = throw ApiException(HttpStatusCode.UnprocessableEntity, message)
 
 @Serializable
 data class ErrorResponse(val error: String)

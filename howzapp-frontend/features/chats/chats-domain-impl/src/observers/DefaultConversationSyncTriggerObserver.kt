@@ -13,6 +13,7 @@ import com.techullurgy.howzapp.feature.chats.domain.api.tasks.SaveMessagesToLoca
 import com.techullurgy.howzapp.feature.chats.domain.impl.tasks.ConversationsSyncWithServerTask
 import com.techullurgy.howzapp.feature.chats.domain.impl.tasks.MessageReceiptsRequiredHandlerTask
 import com.techullurgy.howzapp.feature.chats.domain.impl.tasks.MessageUpdatesHandlerTask
+import com.techullurgy.howzapp.feature.users.domain.api.usecases.ResolveUsersUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.filter
@@ -26,7 +27,8 @@ class DefaultConversationSyncTriggerObserver(
     @Provided private val scope: CoroutineScope,
     @Provided private val conversationRepository: ConversationRepository,
     @Provided private val chatSyncManager: ChatSyncManager,
-    @Provided private val saveMessagesToLocalDatabaseTask: SaveMessagesToLocalDatabaseTask
+    @Provided private val saveMessagesToLocalDatabaseTask: SaveMessagesToLocalDatabaseTask,
+    @Provided private val resolveUsersUseCase: ResolveUsersUseCase,
 ) : ConversationSyncTriggerObserver {
 
     private var observationJob: Job? = null
@@ -64,13 +66,16 @@ class DefaultConversationSyncTriggerObserver(
                     )
                 }
                 ChatEvent.Incoming.SyncTriggerEvent -> {
-                    ConversationsSyncWithServerTask(
-                        conversationRepository = conversationRepository,
-                        saveMessagesToLocalDatabaseTask = saveMessagesToLocalDatabaseTask
-                    ).invoke()
+                    syncWithServer()
                 }
             }
         }
+
+    private suspend fun syncWithServer() = ConversationsSyncWithServerTask(
+        conversationRepository = conversationRepository,
+        saveMessagesToLocalDatabaseTask = saveMessagesToLocalDatabaseTask,
+        resolveUsers = resolveUsersUseCase,
+    ).invoke()
 
     override fun observe() {
         if (observationJob?.isActive != true) {
@@ -81,10 +86,7 @@ class DefaultConversationSyncTriggerObserver(
             reconnectSyncJob = chatSyncManager.connectionState
                 .filter { it == AppConnectionState.Connected }
                 .onEach {
-                    ConversationsSyncWithServerTask(
-                        conversationRepository = conversationRepository,
-                        saveMessagesToLocalDatabaseTask = saveMessagesToLocalDatabaseTask
-                    ).invoke()
+                    syncWithServer()
                 }
                 .launchIn(scope)
         }

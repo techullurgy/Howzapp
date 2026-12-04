@@ -29,13 +29,15 @@ import kotlin.time.Duration.Companion.seconds
 /** A fake server on a temp home with one real sample image (`test-images/message_pic_1.png`, 4x3). */
 fun fakeServerTest(
     simulatePeers: Boolean = false,
+    clock: com.techullurgy.howzapp.fakeserver.core.Clock = com.techullurgy.howzapp.fakeserver.core.Clock.System,
     block: suspend ApplicationTestBuilder.(server: FakeServer, client: HttpClient) -> Unit,
 ) = testApplication {
     val home = createHome()
     lateinit var server: FakeServer
     application {
         server = fakeServerModule(
-            FakeServerConfig(home = home, simulatePeers = simulatePeers, peerDelayMillis = 30, logRequests = false)
+            FakeServerConfig(home = home, simulatePeers = simulatePeers, peerDelayMillis = 30, logRequests = false),
+            clock,
         )
     }
     startApplication()

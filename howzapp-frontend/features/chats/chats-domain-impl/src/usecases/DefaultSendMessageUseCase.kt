@@ -1,5 +1,8 @@
 package com.techullurgy.howzapp.feature.chats.domain.impl.usecases
 
+import com.techullurgy.howzapp.feature.chats.domain.api.models.content.PollOption
+import com.techullurgy.howzapp.feature.chats.domain.api.models.content.PollMessage
+import com.techullurgy.howzapp.feature.chats.domain.api.models.PollLimits
 import com.techullurgy.howzapp.feature.chats.domain.api.models.LocalMedia
 import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageDraft
 import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageOutboxEntry
@@ -73,6 +76,18 @@ internal class DefaultSendMessageUseCase(
                 fileSize = draft.file.sizeBytes,
                 mimeType = draft.file.mimeType
             )
+            is MessageDraft.Poll -> {
+                val options = draft.options.map { it.trim() }.filter { it.isNotEmpty() }
+                require(draft.question.isNotBlank()) { "A poll needs a question" }
+                require(options.size in PollLimits.MIN_OPTIONS..PollLimits.MAX_OPTIONS) {
+                    "A poll needs ${PollLimits.MIN_OPTIONS} to ${PollLimits.MAX_OPTIONS} options"
+                }
+                PollMessage(
+                    question = draft.question.trim(),
+                    options = options.mapIndexed { i, title -> PollOption(id = "option_${i + 1}", title = title, voters = emptyList()) },
+                    multipleAnswers = draft.multipleAnswers
+                )
+            }
             is MessageDraft.Voice -> VoiceMessage(
                 media = draft.recording.toMedia(),
                 durationSeconds = draft.durationSeconds,

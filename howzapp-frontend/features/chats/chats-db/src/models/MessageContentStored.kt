@@ -54,7 +54,8 @@ sealed interface MessageContentStored {
     data class PollMessageStored(
         val question: String,
         val options: List<PollOptionStored>,
-        val multipleAnswers: Boolean
+        val multipleAnswers: Boolean,
+        val closed: Boolean = false,
     ) : MessageContentStored
 
     @Serializable

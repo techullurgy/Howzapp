@@ -13,6 +13,7 @@ import com.techullurgy.howzapp.feature.chats.domain.api.models.content.TextMessa
 import com.techullurgy.howzapp.feature.chats.domain.api.repositories.ConversationRepository
 import com.techullurgy.howzapp.feature.chats.domain.api.sync.ChatSyncManager
 import com.techullurgy.howzapp.feature.chats.domain.api.tasks.SaveMessagesToLocalDatabaseTask
+import com.techullurgy.howzapp.feature.chats.domain.impl.FakeUserLookup
 import com.techullurgy.howzapp.feature.users.domain.api.models.UserId
 import dev.mokkery.answering.calls
 import dev.mokkery.answering.returns
@@ -67,7 +68,8 @@ class DefaultConversationSyncTriggerObserverTest {
             scope = backgroundScope,
             conversationRepository = repo,
             chatSyncManager = chatSyncManager,
-            saveMessagesToLocalDatabaseTask = saveTask
+            saveMessagesToLocalDatabaseTask = saveTask,
+            resolveUsersUseCase = FakeUserLookup()
         )
 
         observer.observe()
@@ -102,7 +104,8 @@ class DefaultConversationSyncTriggerObserverTest {
             scope = backgroundScope,
             conversationRepository = repo,
             chatSyncManager = chatSyncManager,
-            saveMessagesToLocalDatabaseTask = saveTask
+            saveMessagesToLocalDatabaseTask = saveTask,
+            resolveUsersUseCase = FakeUserLookup()
         )
 
         observer.observe()
@@ -146,7 +149,8 @@ class DefaultConversationSyncTriggerObserverTest {
             scope = backgroundScope,
             conversationRepository = repo,
             chatSyncManager = chatSyncManager,
-            saveMessagesToLocalDatabaseTask = saveTask
+            saveMessagesToLocalDatabaseTask = saveTask,
+            resolveUsersUseCase = FakeUserLookup()
         )
 
         observer.observe()
@@ -190,7 +194,8 @@ class DefaultConversationSyncTriggerObserverTest {
             scope = backgroundScope,
             conversationRepository = repo,
             chatSyncManager = chatSyncManager,
-            saveMessagesToLocalDatabaseTask = saveTask
+            saveMessagesToLocalDatabaseTask = saveTask,
+            resolveUsersUseCase = FakeUserLookup()
         )
 
         observer.observe()

@@ -17,7 +17,7 @@ All under `howzapp-frontend/features/chats/` (module folder names must be unique
 | Domain API | `chats-domain-api` | models, `ConversationRepository`, use case / task / observer interfaces, `ChatSyncManager` |
 | Domain impl | `chats-domain-impl` | `Default*` use cases, tasks, observers (`@Factory` / `@Singleton`) |
 | Data | `chats-data` | `RemoteConversationApi`, repositories, mappers, paging mediator, sync manager, upload task |
-| Presentation API | `chats-presentation-api` | `ChatRoute`, `IConversationScreen` |
+| Presentation API | `chats-presentation-api` | `ChatRoute`, `IConversationScreen`, `IConversationListScreen`, `IVideoMessagePlayerScreen`, group screens (`INewGroupScreen`, `IGroupInfoScreen`, `IAddGroupMembersScreen`) |
 | Presentation impl | `chats-presentation-impl` | screen, ViewModels, components, UI models |
 | DI | `chats-di` | `chatFeatureConfiguration` (Koin); also provides `MediaStorage` and `FileDownloader` |
 | Shared | `core/core-download` (`howzapp-frontend/core/core-download`) | platform-abstracted file downloads + private media storage (see 2.4) |
@@ -49,6 +49,14 @@ One folder (= one package) per screen/area; inside it the screen wiring, ViewMod
 | `conversation.media` | `MediaDownloadViewModel`, `RememberMediaDownload` (`rememberMediaDownload`, `MediaDownloadBinding`, `LocalMediaDownloads`), `MediaDownloadButton`, `MediaDownloadStatusUi` (`needsAction`, `actionIcon`, `progressText`, …), `ProgressRing`, `FormatFileSize` |
 | `conversation.videoplayer` | video player: `VideoMessagePlayerScreenImpl`, `VideoMessagePlayerViewModel`, stateless `VideoMessagePlayerContent` (+ `VideoPlayerTopBar`, `VideoPlayerControls`, `VideoSeekBar`), `VideoSource` (`resolveVideoSource`) |
 | `conversation.common` | helpers used across areas: `MessagePreviewText` (`previewText`, `senderName`, call/system labels), `OwnerMetadataColors` (`tint`, `muted`), `DurationFormat` (`formatDuration`), `TimeFormat` (`instantFormatToString`, `formatLastSeen`, `toLocalDateTime`) |
+| `common.memberpicker` | the contact picker shared by new group and add members: `PickableContactUi` (+ `pickableContacts`), `MemberPicker` (`MemberPickerUiState`: search field, picked strip, list, loading / no contacts / no match), `ContactPickRow`, `SelectedMembersRow` |
+| `common.group` | `GroupPhotoPicker` (photo + camera badge, upload spinner, read-only for non-admins), `GroupError.toMessage()` |
+| `newgroup` | `NewGroupViewModel`, `NewGroupUiState` + `NewGroupStep` (Members → Details), `NewGroupScreen` (photo picker), `INewGroupScreenImpl`, `NewGroupScreenContent`; `components/NewGroupDetails` |
+| `groupinfo` | `GroupInfoViewModel`, `GroupInfoUiState` + `GroupMemberUi` + `GroupInfoDialog`, `GroupInfoScreen`, `IGroupInfoScreenImpl`, `GroupInfoScreenContent` (+ `GroupInfoActions`); `components/` `GroupInfoHeader`, `GroupMemberRow`, `RenameGroupDialog`, `MemberActionsDialog`, `ConfirmGroupChangeDialog` |
+| `starred` | `StarredMessagesViewModel`, `StarredMessagesUiState` + `StarredMessageUi`, `StarredMessagesScreen`, `IStarredMessagesScreenImpl`, `StarredMessagesScreenContent`; `components/StarredMessageRow` |
+| `createpoll` | `CreatePollViewModel`, `CreatePollUiState`, `CreatePollScreen`, `ICreatePollScreenImpl`, `CreatePollScreenContent`; `components/PollOptionField` |
+| `addmembers` | `AddGroupMembersViewModel`, `AddGroupMembersUiState`, `AddGroupMembersScreen`, `IAddGroupMembersScreenImpl`, `AddGroupMembersScreenContent` |
+| `common` | helpers shared by the list and the conversation screen: `ObserveUserMap` (`ObserveUsersUseCase.observeUserMap(ids)`: stored users by id, re-emitted when one is stored or changes) |
 | `conversation.model` | UI models: `ConversationUiItem`, `ListItem`, `MessageUiItem`, `OwnerMetadata`, … |
 | `di`, `preview` | Koin modules (`@ComponentScan` covers all sub-packages), preview fixtures (`ChatPreview`) |
 | `screenpreviews` | screen-level previews: `ConversationListScreenPreview`, `ConversationScreenPreview`, `VideoMessagePlayerScreenPreview` (see §6) |
@@ -58,10 +66,12 @@ Put a new file in the package of the area it belongs to; a new area gets a new p
 - **Entry:** `IConversationScreen(conversationId)` (impl `IConversationScreenImpl`, `@Factory`). Navigation:
   `ChatRoute.ConversationRoute(conversationId)` is bound in `chatNavigationModule` (Nav3 `navigation<>`). Its entries navigate with `LocalAppNavigator.current` (`core-navigation`, provided by `Nav3App`), never `koinInject<Navigator>()`: the navigator exists only at runtime, so Koin's compile-time check (KOIN-D003) would fail.
   `ChatRoute.ConversationListRoute` is bound to the conversations list (below); tapping a row navigates to `ConversationRoute`.
-- **Conversations list** (`IConversationListScreen(onOpenConversation)`, impl `IConversationListScreenImpl`):
+- **Conversations list** (`IConversationListScreen(onOpenConversation, onNewGroup)`, impl `IConversationListScreenImpl`;
+  a "New group" floating button opens `ChatRoute.NewGroupRoute`):
   `ConversationListScreen` (wires `ConversationListViewModel`) → stateless `ConversationListContent` (loading / empty / `LazyColumn`)
   → `ConversationListItem` = `ConversationAvatar` (picture or first letter) + title + last-message line + time + `UnreadCountBadge` ("99+" above 99).
-  `ConversationListViewModel` resolves the signed-in user (`ObtainOwnerUserUseCase`) and the users it needs (`ObtainUserFromUserIdUseCase`),
+  `ConversationListViewModel` observes the signed-in user (`ObserveOwnerUserUseCase`) and the users it needs (`ObserveUsersUseCase`,
+  so a name stored after the list was built shows up at once),
   then `ConversationSummary.toListItemUi` (`screens/ConversationListMappers.kt`) builds `ConversationListItemUi`:
   title/avatar = peer (direct) or group; preview = `content.previewText()`, prefixed by **"You: "** when I sent it (direct and group),
   by the **sender's name** in a group, nothing for the peer in a direct chat or for system events; deleted → "This message was deleted";
@@ -81,14 +91,21 @@ Put a new file in the package of the area it belongs to; a new area gets a new p
   `@InjectedParam conversationId`):
   - `ChatContentViewModel` — the list's data only: paged messages + date/unread separators
     (`insertSeparators`), pending (outbox) messages, marks messages read, scroll-to-first-unread /
-    to-message offsets (it follows the mediator's scroll requests).
+    to-message offsets (it follows the mediator's scroll requests). Senders come from the conversation's members,
+    observed (`ObserveConversationUseCase` + `ObserveUsersUseCase`), so names fetched later appear; you and former
+    members are read once from the store. The paged flow is `cachedIn` before it is combined with the other flows.
   - `ChatInputViewModel` — draft text, reply target, sends text / images / document / voice via
     `SendMessageUseCase`; clears draft only after the enqueue succeeded. The draft is a `TextFieldState`
     (`draft`) saved in the ViewModel's `SavedStateHandle` (key `draft`, `TextFieldState.Saver`), so it survives
     rotation and process death; `ChatInputBar`'s `BasicTextField(state = draft)` edits it directly and
     `ChatInputUiState.hasDraftText` is derived with `snapshotFlow`.
   - `ChatTopBarViewModel` — conversation header (direct peer with live presence, or group), selection
-    mode, reply-to-selection.
+    mode with its actions (`SelectionActions` / `selectionActions(...)`: reply one; edit your one text message;
+    star or unstar — unstar when all are starred —; delete your messages for everyone after `DeleteMessagesDialog`),
+    and the overflow menu ("Group info" for groups, "Starred messages"). Star and delete go through
+    `StarMessagesUseCase` / `DeleteMessagesUseCase`; a failure is put on the mediator's `actionError`, shown in the
+    composer's error line. The peer / members are observed (`ObserveUsersUseCase`); a user not stored yet shows
+    as `unknownUser(id)` until the lookup stores them.
   - `MessageInteractionsViewModel` — handles `MessageEvent`s, the gestures/actions every message shares
     (see "Message events" below).
   - Item ViewModels (`VoiceMessageViewModel`, `AudioMessageViewModel`, `VideoMessageViewModel`) — one per
@@ -152,6 +169,71 @@ Put a new file in the package of the area it belongs to; a new area gets a new p
   - Components default `conversationId = null` (previews/tests): no gating, media shown from its url.
   - GIFs and stickers are never downloaded (rendered from their url).
 
+### 2.1d Changing sent messages: edit, delete, star, polls
+
+Only sent (`isStored`: not `outbox_…`) messages can be changed. Two kinds of change:
+- **Online** (asked of the server, then the stored message is fetched again with `refreshMessage`): edit, delete for
+  everyone, close poll, edit poll. They need the connection; a failure says why (`MessageActionError` NoConnection /
+  NotAllowed — not yours, too late, closed, deleted — / Rejected / Unknown → `MessageActionError.toMessage()`).
+- **Queued** (personal; shown at once and kept in `PendingMessageActionEntity` until the server has them): star /
+  unstar, poll votes, delete for me. One unsent change per message and kind (`PendingMessageAction.key`: a newer star
+  replaces an older unstar, a newer vote an older vote). `PendingMessageActionsUpstreamObserver` (started by
+  `SyncCoordinator`) sends them oldest first while connected; a lost connection or server trouble leaves the rest
+  for the next time it is up; a refusal (not allowed, poll closed) drops the change and fetches the message again,
+  which undoes what was shown.
+
+Time limits (`MessageTimeLimits`, the same as `howzapp-common` `MessageLimits` and the server): editing a text
+message or a poll within 15 minutes, deleting for everyone within 2 days; deleting for yourself always. The selection
+bar hides what is too late (`selectionActions(selected, count, now)`).
+
+- **Edit text:** select your one recent text message → edit → `ConversationMediator.selectEditTarget` → the composer
+  (`ChatInputViewModel`) takes it as `EditingMessage` (id, seqNo, original text — kept in the `SavedStateHandle` with
+  the draft, so an edit interrupted by process death comes back as an edit), fills the draft and shows `EditPreview`;
+  attach and mic are hidden, send becomes "Save edit" (`EditMessageUseCase`). Unchanged text just stops editing;
+  choosing a reply ends the edit.
+- **Delete:** the selection's delete button opens `DeleteMessagesDialog`: "Delete for everyone" (only your recent
+  messages, `DeleteMessagesUseCase`, then "This message was deleted") and "Delete for me" (any sent messages, deleted
+  ones too: `DeleteMessagesForMeUseCase` removes them here at once and queues a Hide). A message hidden for you that
+  arrives again (`MessageDto.hiddenForMe`) removes the stored copy instead of being saved
+  (`ConversationLocalRepositoryImpl.saveMessages`), so your other devices drop it on their next sync.
+- **Star:** select sent messages → star / unstar (`StarMessagesUseCase`: stored star set at once, queued). A starred
+  message shows a small star in its bubble. **Starred messages** (`ChatRoute.StarredMessagesRoute`, from the chat's ⋮
+  menu): newest first, each with a star to unstar it; tapping one goes back to the chat and scrolls to it
+  (`ConversationJumps` — the starred screen asks, the conversation screen takes the request when shown again and
+  sends it to the mediator's `requestScrollToMessage`).
+- **Polls** (`PollMessageItem` + `PollMessageViewModel`): tap an option to vote (one answer: it becomes your vote,
+  tapping it again removes it; several: toggles) — `VotePollUseCase` stores your choice in the poll at once and
+  queues it. "View votes" opens `PollVotesDialog`. The sender gets "Close poll" (asked first, `ClosePollUseCase`):
+  a closed poll says "Poll closed", keeps its votes and takes no more. **Create poll** (`ChatRoute.CreatePollRoute`,
+  attach menu "Poll"): question, 2..12 option fields, "Allow multiple answers"; "Send" queues `MessageDraft.Poll`.
+  **Edit poll** (select your recent open poll → edit → `ConversationNavigationRequest.OpenEditPoll` →
+  `CreatePollRoute(conversationId, editMessageId)`): the composer starts from the poll once (`FindMessageUseCase`),
+  remembers each option's id (`poll_option_ids` in the saved state, "" for new ones) so kept options keep their votes,
+  can't change one / several answers, and "Save" sends `EditPollUseCase`; a closed or missing poll says it can't be
+  edited.
+
+### 2.1c Groups (create, info, members)
+
+- **Routes / API:** `ChatRoute.NewGroupRoute`, `ChatRoute.GroupInfoRoute(conversationId)`,
+  `ChatRoute.AddGroupMembersRoute(conversationId)` (all bound in `chatNavigationModule`). Entry points: the list's
+  "New group" button; tapping a group's photo or name in the chat header (`ChatTopAppBar(onHeaderClick)` →
+  `ChatTopBarViewModel.openGroupInfo()` → `ConversationNavigationRequest.OpenGroupInfo` → `IConversationScreen(onOpenGroupInfo)`);
+  "Add members" in group info. After creating, the new-group screen is popped and the group opens.
+- **New group** (`NewGroupViewModel`): step Members — searchable contacts (`ObserveContactsUseCase`), picked ones in a
+  strip that stays when the search filters them out, "Next" once one is picked; step Details — photo (system image
+  picker, uploaded on "Create"), name (1..100, counter), "Create" → `CreateGroupUseCase`; on success `createdEvents`
+  emits the conversation id; a failure shows `GroupError.toMessage()` and keeps everything. Search, name, picks, step
+  and photo are kept in the `SavedStateHandle`. The top-bar back arrow goes from Details back to Members (system back
+  closes the screen, as elsewhere: no back handler yet).
+- **Group info** (`GroupInfoViewModel(conversationId)`): header (photo, name, "Group · N members"), "Add members"
+  (admins), members (you first, then admins, then by name; names observed, so they fill in), "Leave group". Admins:
+  tap the photo to change it, the name to rename (`RenameGroupDialog`, text in the `SavedStateHandle`, "Save" only when
+  changed and valid), another member for `MemberActionsDialog` (make / dismiss admin, remove → `ConfirmGroupChangeDialog`).
+  One change at a time (`isWorking`); a failure shows its message on the screen. After leaving (or being removed) the
+  screen shows "You're no longer a member" and only the group.
+- **Add members** (`AddGroupMembersViewModel(conversationId)`): the same picker; current members are listed greyed out
+  ("Already in the group") and can't be picked; "Add" → `ManageGroupMembersUseCase.add`, closes on success.
+
 ### 2.1b Video message player
 
 - **Route/API:** `ChatRoute.VideoMessagePlayerRoute(conversationId, messageId)` (ids only: serializable, survives process death), `IVideoMessagePlayerScreen(conversationId, messageId, onClose)`;
@@ -176,6 +258,26 @@ Location, Contact, Poll, Call, System), `MessageDraft` (Text/Images/Video/Docume
 `replyTo`), `MessageOutboxEntry`, `OutboxMessage`, `MessageUpload(+Status)`, `PendingMessageAcks`,
 `PendingMessageReaction` (emoji null = removed, `createdAt` orders sending), `MessageReaction` + `MessageReactionEmojis.LIKE` (❤️),
 `MessageAcks` (`DeliveryReceipt`, `ReadReceipt`), `MessageDeliveryStatus` (SENT/DELIVERED/READ).
+Sent-message changes: `MessageActions.kt` (`MessageActionError`, `MessageActionException`, `MessageActionResult`,
+`MessageRef(conversationId, messageId, seqNo)`, `PollLimits`, `MessageTimeLimits`, `PollOptionEdit`,
+`PendingMessageAction` + `PendingMessageActionKind` Star / Unstar / Vote / Hide), `MessageActionsRepository`, use
+cases `EditMessageUseCase` (trims, refuses blank), `DeleteMessagesUseCase` (one by one, stops at the first failure),
+`DeleteMessagesForMeUseCase`, `StarMessagesUseCase`, `VotePollUseCase` (these three: stored at once and queued),
+`ClosePollUseCase`, `EditPollUseCase` (trims, checks 2..12 distinct options), `FindMessageUseCase`,
+`ObserveStarredMessagesUseCase`; observer `PendingMessageActionsUpstreamObserver`; `PollMessage.closed`,
+`ConversationMessage.hiddenForMe`; `MessageDraft.Poll(question, options,
+multipleAnswers)` (validated and numbered by `DefaultSendMessageUseCase`).
+Groups: `GroupErrors.kt` (`GroupError` NoConnection / NotAllowed / GroupFull / Rejected / UploadFailed / Unknown,
+`GroupException`, `GroupResult`, `CreateGroupResult`, `GroupLimits` name ≤ 100, ≤ 255 other members),
+`GroupRepository` (server calls only), use cases `CreateGroupUseCase`, `EditGroupUseCase` (rename, changeIcon),
+`ManageGroupMembersUseCase` (add — stops at the first failure —, remove, setAdmin, leave). Their `Default*` impls store
+what the server returns through `StoreConversationTask` (members first; a group whose members can't all be stored is
+left for the sync, the change itself is done); member changes fetch the group again (`refresh`); leaving drops you
+from the stored group, as the server no longer shows it to you. `StoreConversationTask` is shared with
+`ConversationsSyncWithServerTask`.
+`ConversationUsers.kt`: `Conversation.memberIds` (direct peer / group members), `ConversationMessage.referencedUserIds()`
+(sender, reactions, poll voters, the user of a group event) and `changesConversation` (a system message: the stored
+group details are out of date).
 
 **Use cases (user-initiated)** — interface in api, `Default*` in impl:
 
@@ -192,8 +294,13 @@ Location, Contact, Poll, Call, System), `MessageDraft` (Text/Images/Video/Docume
 | `CancelMediaDownloadUseCase`, `ObserveMediaDownloadUseCase` | cancel/forget; `Flow<MediaDownloadStatus>` (NotDownloaded, Unsupported, Queued, Downloading, Downloaded(absolute local path, only while the file exists), Failed) |
 | `ObserveMediaDownloadModeUseCase`, `SetMediaDownloadModeUseCase` | `MediaDownloadMode` AUTOMATIC (default) / MANUAL (no UI yet) |
 
-**Tasks (system-initiated, plain classes)**: `ConversationsSyncWithServerTask` (handshake → per-conversation
-sync from last seqNo, skips conversations unknown locally), `MessageUpdatesHandlerTask` (re-fetch a known message),
+**Tasks (system-initiated, plain classes)**: `ConversationsSyncWithServerTask` (handshake → per conversation: new
+messages from the last seqNo; a conversation this device doesn't know, or a group after a group event, is fetched
+with `GET /api/v1/conversations/{id}`; its members are stored first through `ResolveUsersUseCase` — a group is only
+saved once **every** member is stored, because `GroupConversationParticipantsCrossRef` references `UserEntity`, else it
+is retried on the next sync; a refresh that fails keeps the stored group; the users the messages name are looked up
+before they are saved, best effort; a new conversation is saved even without messages; nothing is stored when a step
+fails, so the next sync starts from the same seqNo), `MessageUpdatesHandlerTask` (re-fetch a known message),
 `MessageReceiptsRequiredHandlerTask` (decide whether a server "receipt required" becomes a pending ack),
 `PendingToReadyOutboxConverterTask` (upload files, swap local file → public url, PENDING → READY, else FAILED),
 `NewMessageUpstreamTask` (send + store the server message), `AutoDownloadIncomingMediaTask` (after synced messages are stored: in AUTOMATIC mode downloads images, video, voice, audio, documents; skipped in MANUAL mode and where downloads are unsupported), `MediaDownloadUpdatesTask` (platform download update → stored state; Cancelled deletes the row), plus `SaveMessagesToLocalDatabaseTask` /
@@ -223,9 +330,26 @@ message; one Room flow re-emits on any change of conversations/messages. `Conver
 - **Remote:** `ConversationApi` ← `RemoteConversationApi` over the authenticated `SafeNetworkRequest`.
   Reads retry transient failures (IO, 429, 5xx); writes (send message, acks) do **not** retry (callers do,
   and the outbox needs to see the failure). `syncConversationFromServer` pages until a short page.
+  `fetchConversation` (`GET /api/v1/conversations/{id}` → `ConversationDto.toConversation()`: admins → `ADMIN`, the
+  others `MEMBER`; every member's `joinedAt` is the group's `createdAt`, the DTO has no join times).
+- **Sent-message changes:** `MessageActionsRepositoryImpl` over `ConversationApi` (`editMessage`, `deleteMessage`,
+  `starMessage`, `votePoll`, `closePoll`, `editPoll`, then `ConversationRepository.refreshMessage`;
+  `deleteMessageForMe` without a refetch; writes, not retried by the client — the queue retries);
+  the queue: `PendingMessageActionEntity` / `PendingMessageActionDao` (upsert by key, `deleteIfUnchanged`),
+  `ConversationMessageDao.updateStarred` / `deleteMessages`; errors →
+  `toMessageActionException` (403 / 404 / 422 → NotAllowed, other 4xx → Rejected, IO → NoConnection).
+  `ConversationRepository.observeStarredMessages` (DAO `observeStarred`, newest first).
+- **Groups:** `GroupRepositoryImpl` (implements `GroupRepository`) over `ConversationApi` (`createGroup`, `updateGroup`,
+  `addParticipant`, `removeParticipant`, `setAdmin`; writes, not retried) and `GroupIconUploader`
+  (`FileUploadGroupIconUploader`: `/signing-url` + presigned PUT + `/commit`, like chat media). Errors →
+  `GroupException` (`toGroupException`: 403 / 404 → NotAllowed, 422 with `group_full` → GroupFull, other 4xx →
+  Rejected, IO → NoConnection; a failed photo upload → UploadFailed and nothing is sent).
+- **Saving a group** (`ConversationLocalRepositoryImpl.saveConversation`) upserts it and its members and deletes members
+  no longer listed (`ConversationDao.deleteGroupParticipantsNotIn`), so leaving / removal is reflected.
 - **Paging:** `ConversationRemoteMediator` — REFRESH loads the newest page (`keySeqNo = Long.MAX_VALUE`),
   APPEND loads older than the last item's seqNo, PREPEND is a no-op (new messages arrive via websocket/sync).
   End reached when the page is empty or contains `seqNo == 1`. Skips the initial refresh when messages exist.
+  Each loaded page's users (`referencedUserIds`) are looked up through `ResolveUsersUseCase` before it is stored.
 - **Mappers:** `ConversationMappers`, `MessageMappers` (DTO ↔ domain ↔ entity), `OutboxMappers`,
   `ChatEventMappers` (websocket DTO ↔ `ChatEvent`, epoch ms ↔ `Instant`).
 - **Sync:** `ChatSyncManagerImpl` adapts the infra `SyncManager<ServerToClient, ClientToServer>` to
@@ -278,7 +402,7 @@ Received media is downloaded into the app's private storage and **players/viewer
 
 DTOs live in `howzapp-common` (`dto/`, `requests/`, `responses/`, `websocket/`); the client follows them.
 Timestamps are epoch milliseconds. Route constants: `features/chats/chats-data/src/remote/ConversationApiRoutes.kt`
-(**paths are placeholders; the backend does not implement them yet**).
+(served by the new backend's conversation service, `knowledge-base/backend.md`, and by `howzapp-fake-server`).
 
 ### HTTP
 
@@ -287,11 +411,23 @@ Timestamps are epoch milliseconds. Route constants: `features/chats/chats-data/s
 | `POST /api/v1/conversations/messages/history` | `MessageHistoryRequest(conversationId, keySeqNo, loadSize)` → `MessageHistoryResponse(history)` | older than `keySeqNo`, newest first; `Long.MAX_VALUE` = newest page |
 | `POST /api/v1/conversations/messages` | `NewMessageRequest(conversationId, localBatchId, messageContent, replyTo?)` → `NewMessageResponse(originalMessage, localBatchId)` | server must de-duplicate on `localBatchId` |
 | `POST /api/v1/conversations/messages/acks` | `MessageAckRequest(conversationId, messageId, type DELIVERED/READ)` → empty | |
-| `POST /api/v1/conversations/messages/reactions` | `MessageReactionRequest(conversationId, messageId, emoji?)` → empty | sets the caller's single reaction; `emoji` null removes it. **Not on the backend yet** (it has `AddReactionForMessageUseCase`/`RemoveReactionForMessageUseCase` but no route) |
+| `POST /api/v1/conversations/messages/reactions` | `MessageReactionRequest(conversationId, messageId, emoji?)` → empty | sets the caller's single reaction; `emoji` null removes it. |
 | `POST /api/v1/sync/handshake` | none → `SyncHandshakeResponse(conversations)` | ids that have something to sync |
-| `POST /api/v1/sync/conversation` | `SyncConversationRequest(conversationId, lastSeqNo, loadSize)` → `SyncConversationResponse(messages, pendingSyncDto)` | client pages until short page; `pendingSyncDto` ignored |
-| `GET /signing-url?sizeBytes=` | → `{presignedUrl, publicUrl}` | then S3 `PUT` (via `KtorFileUploadClient`) |
-| `POST /commit` | `{"publicUrl"}` | confirms the upload |
+| `POST /api/v1/sync/conversation` | `SyncConversationRequest(conversationId, lastSeqNo, loadSize)` → `SyncConversationResponse(messages, pendingSyncDto)` | client pages until short page; `pendingSyncDto` (incoming messages fetched but not acked) ignored |
+| `GET /api/v1/conversations[/{id}]` | → `ConversationsResponse` / `ConversationDto` | conversation details (type, peer, title, participants, admins, unread count); the client fetches `/{id}` for conversations it doesn't know and after group events (`RemoteConversationApi.fetchConversation`). Group, edit, delete, star and poll-vote routes below |
+| `PATCH /api/v1/conversations/messages` | `EditMessageRequest(conversationId, messageId, text)` → empty | your own text messages |
+| `POST /api/v1/conversations/messages/delete` | `DeleteMessageRequest(conversationId, messageId)` → empty | your own, for everyone |
+| `POST /api/v1/conversations/messages/star` | `StarMessageRequest(conversationId, messageId, starred)` → empty | for yourself |
+| `POST /api/v1/conversations/messages/poll-vote` | `PollVoteRequest(conversationId, messageId, optionIds)` → empty | replaces your votes; empty removes them; not on closed polls |
+| `POST /api/v1/conversations/messages/delete-for-me` | `DeleteMessageRequest` → empty | hides it from you on all your devices (`MessageDto.hiddenForMe`) |
+| `POST /api/v1/conversations/messages/poll-close` | `ClosePollRequest(conversationId, messageId)` → empty | your poll; `PollMessageDto.closed` |
+| `PATCH /api/v1/conversations/messages/poll` | `EditPollRequest(conversationId, messageId, question, options: PollOptionEditDto(id?, title))` → empty | your open poll, within 15 minutes |
+| `POST /api/v1/conversations/group` | `CreateGroupRequest(title, participantIds, avatarUrl?)` → 201 `ConversationDto` | the caller is added as admin |
+| `PATCH /api/v1/conversations/{id}` | `UpdateGroupRequest(title?, avatarUrl?)` → `ConversationDto` | admins; adds a system message |
+| `POST /api/v1/conversations/{id}/participants`, `DELETE …/participants/{userId}` | `AddParticipantRequest(userId)` / — → empty | admins add / remove; removing yourself is leaving |
+| `POST` / `DELETE /api/v1/conversations/{id}/admins/{userId}` | — → empty | admins promote / demote |
+| `GET /signing-url?sizeBytes=` | → `SigningUrlResponse(presignedUrl, publicUrl)` | then S3 `PUT` (via `KtorFileUploadClient`); media service |
+| `POST /commit` | `CommitUploadRequest(publicUrl)` | confirms the upload |
 | `POST /presence/query` | `PresenceQueryRequest(targetUserIds)` → `PresenceQueryResponse` | users feature, `PresenceApi` |
 
 `MessageDto` = messageId, conversationId, seqNo, senderId, `MessageContentDto` (sealed, one case per content
@@ -340,7 +476,25 @@ Versions: `libs.versions.toml` (repo root); references `$libs.<alias>`.
 Common `test` source sets (run on JVM/desktop; some also on iOS simulator): `core/core-download` (paths, fake/unsupported downloader), domain-impl (`DefaultObtainVideoMessageUseCaseTest`, `DefaultObserveConversationSummariesUseCaseTest`; media files, download use cases, observer reconcile/progress, auto download; sync, observers,
 ordered outbox send, converter, mark-read, send use case), data (`ConversationSummaryMappersTest`; API, mediator, mappers/local repo, upload task,
 sync manager, event mappers), presentation (`VideoMessagePlayerViewModelTest`, `VideoSourceTest`, `VideoDownloadSourceOfTruthTest`, `VideoMessageUiTest`; `ConversationListMappersTest`, `ConversationListViewModelTest`, `ConversationListUiTest`; `MediaDownloadViewModelTest`, `MediaDownloadUiTest` per media component and state, `MessageInteractionsViewModelTest`, `MessageItemViewModelsTest` (video open/outbox, voice+audio sharing the player), `MessageEventsUiTest` (gestures incl. double tap leave the list as events; reaction badge), double-tap handling in `MessageInteractionsViewModelTest`; domain `DefaultToggleMessageReactionUseCaseTest`, `DefaultPendingMessageReactionsUpstreamObserverTest`; data `MessageReactionDataTest`; DAO `MessageReactionsDaoTest`, ViewModels, mediator, scope holder/resolution, UI tests for
-messages list, image item, swipe + presence, whole feature). DAO tests: `root-database/test@jvm/test/outbox/*` and `root-database/test/test/media/MediaDownloadDaoTest.kt`. The Android `DownloadManager` and iOS `URLSession` actuals only compile in CI here and need manual verification (download, cancel, kill app mid-download then relaunch, 404, airplane mode).
+messages list, image item, swipe + presence, whole feature). Users and conversations from the server: `ConversationsSyncWithServerTaskTest` (unknown direct chat fetched and
+saved without messages, unknown group saved once every member is stored and skipped otherwise or when the fetch fails,
+a group event refreshes the group with a fallback to the stored one, message users looked up before saving; fakes
+`FakeUserLookup`), `RemoteConversationApiTest` (`GET /api/v1/conversations/{id}`, admins/members, direct peer),
+`ConversationRemoteMediatorTest` (a history page's users looked up first), `DataMappersAndLocalRepositoryTest` (members
+who left are removed), `ConversationListViewModelTest` (a name stored later shows without a new summary; `FakeObserveUsers`).
+Sent-message changes: `MessageActionUseCasesTest`, `DefaultSendMessageUseCaseTest` (poll drafts),
+`MessageActionsRepositoryImplTest` (refetch only after success, status → error), `RemoteConversationApiTest`
+(routes and bodies), `SelectionActionsTest`, `ChatTopBarActionsTest` (star / unstar, delete asks first, others'
+messages can't be deleted, failure to the composer, edit), `ChatInputEditTest`, `PollMessageViewModelTest` (one
+answer / several, removing a vote, failure, voter names), `StarredMessagesViewModelTest`, `CreatePollViewModelTest`
+(fakes in `MessageActionsTestSupport.kt`); queue: `PendingMessageActionsUpstreamObserverTest` (order, refusal drops and refetches, a lost connection stops), `MessageActionUseCasesTest` (stars / votes / delete for me stored at once and queued, closed polls refuse, poll edits trimmed and checked); `DataMappersAndLocalRepositoryTest` (hidden messages removed instead of saved, closed polls and hidden flags mapped, pending changes round-trip, the limits equal `MessageLimits`); `SelectionActionsTest` (time windows, delete for me, poll edit), `ChatInputEditTest` (edit restored after process death), `CreatePollViewModelTest` (edit mode keeps option ids), `StarredMessagesViewModelTest` (tap asks the chat to show it); `ScreenPreviewsRenderTest` renders the starred and create-poll screens and
+the new conversation states (selecting your message, editing, action failed).
+Groups: `GroupUseCasesTest` (create trims and de-duplicates, refuses bad input without calling the server, a group
+whose members can't be stored is left for the sync; rename / photo; add stops at the first failure and refreshes;
+leave drops you), `GroupRepositoryImplTest` (photo uploaded first, failed upload sends nothing, status → `GroupError`),
+`RemoteConversationApiTest` (group routes and bodies), `NewGroupViewModelTest`, `GroupInfoViewModelTest`,
+`AddGroupMembersViewModelTest` (fakes in `GroupTestSupport.kt`; `settle()` flushes `TextFieldState` writes), and
+`ScreenPreviewsRenderTest` renders every state of the three group screens. DAO tests: `root-database/test@jvm/test/outbox/*` and `root-database/test/test/media/MediaDownloadDaoTest.kt`. The Android `DownloadManager` and iOS `URLSession` actuals only compile in CI here and need manual verification (download, cancel, kill app mid-download then relaunch, 404, airplane mode).
 Koin tip: don't use `KoinIsolatedContext` / `koinApplication` in new presentation tests of this module: the compiler plugin then validates scoped lookups of the existing tests and fails; use `LocalMediaDownloads` (see `MediaDownloadTestSupport.kt`).
 Run e.g. `kotlin test -m chats-domain-impl -p jvm`.
 

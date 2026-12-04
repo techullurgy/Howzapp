@@ -1,5 +1,7 @@
 package com.techullurgy.howzapp.root.database
 
+import com.techullurgy.howzapp.feature.chats.db.dao.PendingMessageActionDao
+import com.techullurgy.howzapp.feature.chats.db.entities.PendingMessageActionEntity
 import androidx.room3.ColumnTypeConverters
 import androidx.room3.ConstructedBy
 import androidx.room3.Database
@@ -51,6 +53,7 @@ import com.techullurgy.howzapp.feature.users.db.entities.UserEntity
         ConversationMessageOutboxEntity::class,
         PendingMessageAcksEntity::class,
         PendingMessageReactionEntity::class,
+        PendingMessageActionEntity::class,
         MessageUploadsEntity::class,
         MediaDownloadEntity::class,
         MediaDownloadSettingsEntity::class,
@@ -74,6 +77,7 @@ internal abstract class HowzappRoomDatabase : RoomDatabase() {
     abstract val conversationMessageOutboxDao: ConversationMessageOutboxDao
     abstract val pendingMessageAcksDao: PendingMessageAcksDao
     abstract val pendingMessageReactionDao: PendingMessageReactionDao
+    abstract val pendingMessageActionDao: PendingMessageActionDao
     abstract val messageUploadsDao: MessageUploadsDao
     abstract val mediaDownloadDao: MediaDownloadDao
     abstract val mediaDownloadSettingsDao: MediaDownloadSettingsDao

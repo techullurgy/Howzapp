@@ -1,0 +1,9 @@
+# No Redis in tests: rate limiting off and its health check off.
+howzapp:
+  gateway:
+    sign-in-rate-limit:
+      enabled: false
+management:
+  health:
+    redis:
+      enabled: false

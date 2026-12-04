@@ -45,20 +45,24 @@ Decisions worth knowing:
 All backend work across features is collected by service in `todo-backend.md`; keep both in step.
 
 DTOs are in `howzapp-common` (`StatusDto.kt`, `StatusRequests.kt`, `StatusResponses.kt`, `websocket/Status.kt`).
-The backend `status-service` still has its own shapes (`CreateStatusRequest(mediaUrl, caption)`,
-`GET /user/{id}`, no content type, no views) and is not in `project.yaml` yet.
+The new backend's status service (phase 6, `howzapp-new-backend/status`, see `knowledge-base/backend.md` "Status
+service") serves all of these with the shared DTOs.
 
-- [ ] `POST /api/v1/status/feed` — `StatusFeedRequest(sinceTimestamp)` → `StatusFeedResponse` (active statuses of
-      the caller's contacts **and the caller's own**, `createdAt > since`)
-- [ ] `POST /api/v1/status` — `NewStatusRequest(localBatchId, content)` → `NewStatusResponse`; de-duplicate on
-      `localBatchId`; `expiresAt = createdAt + 24h`
-- [ ] `POST /api/v1/status/views` — `StatusViewRequest(statusId, ownerId, viewedAt)`; idempotent
-- [ ] `POST /api/v1/status/viewers` — `StatusViewersRequest(statusId)` → `StatusViewersResponse` (owner only)
-- [ ] WebSocket events (discriminator `type`): `status.sync_trigger` (a contact posted),
-      `status.viewed` (`statusId`, `viewerId`, `viewedAt` — pushed to the owner)
-- [ ] Media: images/videos use the same `/signing-url` + `/commit` upload as chat (`StatusApiRoutes`)
-- [ ] The video limit (30 s) and text limit (700 chars) are only enforced on the client today.
-- [ ] Privacy (who may see whose status) is the server's job; the client shows whatever the feed returns.
+- [x] `POST /api/v1/status/feed` — `StatusFeedRequest(sinceTimestamp)` → `StatusFeedResponse` (active statuses of
+      the caller's mutual contacts **and the caller's own**, `createdAt > since`, oldest first; at most 2000, not paged)
+- [x] `POST /api/v1/status` — `NewStatusRequest(localBatchId, content)` → `NewStatusResponse`; de-duplicated on
+      `localBatchId`; `expiresAt = createdAt + 24h`; all four content kinds incl. `AudioStatusDto`
+- [x] `POST /api/v1/status/views` — `StatusViewRequest(statusId, ownerId, viewedAt)`; idempotent, 200 without a body
+- [x] `POST /api/v1/status/viewers` — `StatusViewersRequest(statusId)` → `StatusViewersResponse` (owner only)
+- [x] WebSocket events (discriminator `type`): `status.sync_trigger` (a mutual contact posted or deleted, or became /
+      stopped being a mutual contact; also on connect), `status.viewed` (`statusId`, `viewerId`, `viewedAt` — pushed to the owner)
+- [x] Media: images/videos use the same `/signing-url` + `/commit` upload as chat (`StatusApiRoutes`); served by the
+      media service (phase 5)
+- [x] The limits are enforced by the server too (video and voice 30 s, text and captions 700 chars; 400 `status.content_invalid`).
+- [x] Privacy: a status is seen by its owner and their **mutual** contacts (both have the other saved). There is no
+      per-status audience ("My contacts except…") yet; see §3.
+- [ ] `DELETE /api/v1/status/{statusId}` (owner only, 204) exists on the server and the fake server; the client has no
+      delete yet (§4).
 
 ## 2. App shell / wiring (deliberately not done)
 
@@ -66,12 +70,15 @@ The backend `status-service` still has its own shapes (`CreateStatusRequest(medi
       `statusNavigationModule` (already part of `statusFeatureConfiguration`).
 - [ ] The status list screen is built (`StatusRoute.StatusEntryListRoute`, rings, "My status" row with posting/failed state,
       create buttons → `StatusCreatorRoute`); still missing: ticking the age text (it only refreshes when the feed changes).
-- [ ] Something must populate the users table (`UserEntity`), including the `OWNER` row: names/avatars and the
-      own-status check depend on it. `StatusFeedSyncTask` stores unseen if the owner row is missing, so an own
-      status would then be reported as watched.
+- [x] The users table is filled by the users feature (owner + contacts on connect); status owners and viewers are
+      looked up when they arrive (`StatusFeedSyncTask`, `RefreshStatusViewersUseCase`, `StatusViewedEventHandlerTask`)
+      and the screens observe them. Left: if the first feed sync runs before the `OWNER` row is stored, own statuses
+      are stored unseen.
 - [ ] Room schema is still version 1 with no migrations; wipe dev databases (4 new tables).
-- [ ] `StatusFeedSyncTask` fetches `createdAt > newest stored`; a contact's status that reaches the server
-      late with an older timestamp is missed. Fetch everything active (since = 0) if the server cannot guarantee order.
+- [ ] `StatusFeedSyncTask` fetches `createdAt > newest stored`. The server stamps `createdAt` itself, but two posts
+      stored at nearly the same moment can become visible out of order, so one may be missed; also a status of someone
+      who just became a mutual contact is older than what is stored. On `status.sync_trigger`, fetch everything active
+      (since = 0) or with an overlap.
 - [ ] `StatusFeedViewModel`/`StatusViewerScreen` is registered with Koin by annotation; `statusFeatureConfiguration`
       and `chatFeatureConfiguration` both include the users modules (duplicate definitions override each other).
 
@@ -84,7 +91,7 @@ Posting progress / FAILED → Retry/Discard show in the status list's "My status
 - [ ] The review step is not kept across process death (the creator reopens on the capture mode; text/caption are kept).
 - [ ] Only one status per post (no multi-select from the gallery); no drawing, stickers, filters, crop, text fonts.
 - [ ] Audience/privacy chip ("My contacts…") — needs a server-side privacy model first.
-- [ ] Backend: `StatusContentDto.AudioStatusDto` (voice status, ≤ 30 s, no caption) is new; the server must accept and return it.
+- [x] Backend: `StatusContentDto.AudioStatusDto` (voice status, ≤ 30 s, no caption) is accepted and returned (phase 6).
 - [ ] iOS file picker: `RememberIosLauncher` collects `loadInPlaceFileRepresentation` URLs asynchronously but reports
       them synchronously, so gallery picks can arrive empty (pre-existing; affects chats too).
 

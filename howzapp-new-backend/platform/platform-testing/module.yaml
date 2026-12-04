@@ -1,0 +1,19 @@
+# Test support for every backend module (used only from `test-dependencies:`): the ArchUnit rules that enforce the
+# domain / controller / data layering.
+product: jvm/lib
+
+apply:
+  - //ktc-templates/base.module-template.yaml
+  - //ktc-templates/base-server.module-template.yaml
+
+dependencies:
+  - $libs.archunit.junit5: exported
+  - org.springframework:spring-r2dbc: exported
+  - io.r2dbc:r2dbc-h2: exported
+  - org.jetbrains.kotlinx:kotlinx-coroutines-reactor
+
+test-dependencies:
+  - ../platform-domain
+  - ../platform-web
+  - ../platform-messaging
+  - org.springframework:spring-web

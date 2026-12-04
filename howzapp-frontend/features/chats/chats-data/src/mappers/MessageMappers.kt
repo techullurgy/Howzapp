@@ -69,7 +69,8 @@ internal fun MessageDto.toConversationMessage(): ConversationMessage {
         edited = edited,
         starred = starred,
         deleted = deleted,
-        isRead = isRead
+        isRead = isRead,
+        hiddenForMe = hiddenForMe
     )
 }
 
@@ -162,7 +163,8 @@ internal fun MessageContentStored.toMessageContent(): MessageContent {
                     voters = it.voters.map { v -> UserId(v) }
                 )
             },
-            multipleAnswers = multipleAnswers
+            multipleAnswers = multipleAnswers,
+            closed = closed
         )
         is MessageContentStored.StickerMessageStored -> StickerMessage(
             media = media.toMedia(),
@@ -298,7 +300,8 @@ internal fun MessageContent.toMessageContentStored(): MessageContentStored {
                     voters = it.voters.map { v -> v.id }
                 )
             },
-            multipleAnswers = multipleAnswers
+            multipleAnswers = multipleAnswers,
+            closed = closed
         )
         is StickerMessage -> MessageContentStored.StickerMessageStored(
             media = media.toMediaStored(),
@@ -401,7 +404,8 @@ internal fun MessageContentDto.toMessageContent(): MessageContent {
                     voters = it.voters.map { v -> UserId(v) }
                 )
             },
-            multipleAnswers = multipleAnswers
+            multipleAnswers = multipleAnswers,
+            closed = closed
         )
         is MessageContentDto.StickerMessageDto -> StickerMessage(
             media = media.toMedia(),
@@ -517,7 +521,8 @@ internal fun MessageContent.toMessageContentDto(): MessageContentDto {
                     voters = it.voters.map { v -> v.id }
                 )
             },
-            multipleAnswers = multipleAnswers
+            multipleAnswers = multipleAnswers,
+            closed = closed
         )
         is StickerMessage -> MessageContentDto.StickerMessageDto(
             media = media.toMediaDto(),

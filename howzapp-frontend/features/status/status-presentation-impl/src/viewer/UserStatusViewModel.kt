@@ -1,5 +1,7 @@
 package com.techullurgy.howzapp.feature.status.presentation.impl.viewer
 
+import com.techullurgy.howzapp.feature.users.domain.api.models.User
+import com.techullurgy.howzapp.feature.users.domain.api.usecases.ObserveUserUseCase
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -8,7 +10,6 @@ import com.techullurgy.howzapp.feature.status.domain.api.models.UserStatuses
 import com.techullurgy.howzapp.feature.status.domain.api.usecases.ObserveUserStatusesUseCase
 import com.techullurgy.howzapp.feature.users.domain.api.models.UserExistType
 import com.techullurgy.howzapp.feature.users.domain.api.models.UserId
-import com.techullurgy.howzapp.feature.users.domain.api.usecases.ObtainUserFromUserIdUseCase
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,7 +42,7 @@ import com.techullurgy.howzapp.feature.status.presentation.impl.viewer.item.Stat
 @KoinViewModel
 internal class UserStatusViewModel(
     @Provided observeUserStatusesUseCase: ObserveUserStatusesUseCase,
-    @Provided private val obtainUserFromUserIdUseCase: ObtainUserFromUserIdUseCase,
+    @Provided private val observeUserUseCase: ObserveUserUseCase,
     @InjectedParam private val userId: String,
     private val clock: Clock = Clock.System,
 ) : ViewModel() {
@@ -77,7 +78,8 @@ internal class UserStatusViewModel(
     }.stateIn(viewModelScope, SharingStarted.Eagerly, UserStatusUiState())
 
     init {
-        viewModelScope.launch { user.value = resolveUser() }
+        // Observed, so the name and photo show up as soon as the user is stored.
+        viewModelScope.launch { observeUserUseCase(UserId(userId)).collect { user.value = it.toStatusUserUi() } }
         viewModelScope.launch { observeUserStatusesUseCase(userId).collect(::onStatuses) }
     }
 
@@ -143,8 +145,8 @@ internal class UserStatusViewModel(
         needsStart = false
     }
 
-    private suspend fun resolveUser(): StatusUserUi {
-        val resolved = obtainUserFromUserIdUseCase(UserId(userId))
+    private fun User?.toStatusUserUi(): StatusUserUi {
+        val resolved = this
         val isOwn = resolved?.userExistType == UserExistType.OWNER
         return StatusUserUi(
             userId = userId,

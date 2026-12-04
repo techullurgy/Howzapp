@@ -1,5 +1,7 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.input
 
+import com.techullurgy.howzapp.core.presentation.theme.icons.check_mark
+import com.techullurgy.howzapp.core.presentation.theme.icons.poll
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -55,7 +57,9 @@ internal fun ChatInputBar(
     onDismissError: () -> Unit,
     onVoiceRecorded: (filePath: String, durationMs: Long, waveForm: List<Int>) -> Unit,
     onRecordingFailed: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onCancelEdit: () -> Unit = {},
+    onCreatePoll: () -> Unit = {},
 ) {
     val colors = AppThemeProvider.colors
     var showAttachMenu by remember { mutableStateOf(false) }
@@ -80,6 +84,10 @@ internal fun ChatInputBar(
             }
         }
 
+        state.editing?.let { editing ->
+            EditPreview(originalText = editing.originalText, onCancel = onCancelEdit, modifier = Modifier.padding(bottom = 4.dp))
+        }
+
         state.replyTo?.let { reply ->
             ReplyPreview(
                 reply = reply,
@@ -96,6 +104,7 @@ internal fun ChatInputBar(
             ) {
                 LabeledAction(image, "Images") { showAttachMenu = false; onPickImages() }
                 LabeledAction(document, "Document") { showAttachMenu = false; onPickDocument() }
+                LabeledAction(poll, "Poll") { showAttachMenu = false; onCreatePoll() }
             }
         }
 
@@ -105,7 +114,7 @@ internal fun ChatInputBar(
             onRecordingFailed = onRecordingFailed
         ) { startRecording ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconAction(attach, "Attach") { showAttachMenu = !showAttachMenu }
+                if (state.editing == null) IconAction(attach, "Attach") { showAttachMenu = !showAttachMenu }
 
                 BasicTextField(
                     state = draft,
@@ -121,7 +130,11 @@ internal fun ChatInputBar(
                         ) {
                             if (draft.text.isEmpty()) {
                                 AppText(
-                                    text = if (state.replyTo != null) "Reply" else "Message",
+                                    text = when {
+                                        state.editing != null -> "Edited message"
+                                        state.replyTo != null -> "Reply"
+                                        else -> "Message"
+                                    },
                                     style = TextStyle(color = colors.messageCardOtherMutedContentColor, fontSize = 16.sp)
                                 )
                             }
@@ -133,7 +146,9 @@ internal fun ChatInputBar(
 
                 Spacer(Modifier.width(6.dp))
 
-                if (state.canSendText) {
+                if (state.editing != null) {
+                    if (state.canSendText) RoundAction(check_mark, "Save edit", onSendText)
+                } else if (state.canSendText) {
                     RoundAction(send, "Send", onSendText)
                 } else {
                     RoundAction(mic, "Record voice note", startRecording)
@@ -154,6 +169,10 @@ private class ChatInputPreviewProvider : PreviewParameterProvider<ChatInputPrevi
             ChatInputUiState(hasDraftText = true, replyTo = ChatPreview.message(TextMessage(ChatPreview.longText)))
         ),
         ChatInputPreviewState("Sending…", ChatInputUiState(hasDraftText = true, isSending = true)),
+        ChatInputPreviewState(
+            "On my way, 10 minutes",
+            ChatInputUiState(hasDraftText = true, editing = EditingMessage("c1", "m1", 1, ChatPreview.shortText))
+        ),
         ChatInputPreviewState("Could not send", ChatInputUiState(hasDraftText = true, error = "The message could not be queued.")),
     )
 }

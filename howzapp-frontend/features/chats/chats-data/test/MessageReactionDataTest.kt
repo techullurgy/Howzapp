@@ -37,6 +37,7 @@ class MessageReactionDataTest {
             uploadsDao = mock(),
             acksDao = mock(),
             reactionsDao = reactionsDao,
+            actionsDao = mock(),
             database = mock<Database>()
         )
 

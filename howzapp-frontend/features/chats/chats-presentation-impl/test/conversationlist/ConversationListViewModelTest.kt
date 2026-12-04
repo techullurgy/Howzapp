@@ -1,5 +1,7 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl.conversationlist
 
+import com.techullurgy.howzapp.feature.users.domain.api.usecases.ObserveOwnerUserUseCase
+import com.techullurgy.howzapp.feature.chats.presentation.impl.FakeObserveUsers
 import com.techullurgy.howzapp.feature.chats.domain.api.models.Conversation
 import com.techullurgy.howzapp.feature.chats.domain.api.models.ConversationId
 import com.techullurgy.howzapp.feature.chats.domain.api.models.ConversationMessage
@@ -68,15 +70,14 @@ class ConversationListViewModelTest {
     private fun viewModel(
         summaries: kotlinx.coroutines.flow.Flow<List<ConversationSummary>>,
         ownerUser: User? = owner,
+        storedUsers: FakeObserveUsers = FakeObserveUsers(*users.values.toTypedArray()),
     ) = ConversationListViewModel(
         observeConversationSummariesUseCase = mock<ObserveConversationSummariesUseCase> {
             every { invoke() } returns summaries
         },
-        obtainUserFromUserIdUseCase = mock<ObtainUserFromUserIdUseCase> {
-            everySuspend { invoke(any()) } calls { users[(it.args[0] as UserId).id] }
-        },
-        obtainOwnerUserUseCase = mock<ObtainOwnerUserUseCase> {
-            everySuspend { invoke() } returns ownerUser
+        observeUsersUseCase = storedUsers,
+        observeOwnerUserUseCase = mock<ObserveOwnerUserUseCase> {
+            every { invoke() } returns flowOf(ownerUser)
         }
     )
 
@@ -104,6 +105,21 @@ class ConversationListViewModelTest {
         assertEquals(listOf("Alice", "Bob"), state.items.map { it.title })
         assertEquals(listOf("Hi", "You: Bye"), state.items.map { it.preview.run { if (sender != null) "$sender: $text" else text } })
         assertEquals(listOf(2, 0), state.items.map { it.unreadCount })
+    }
+
+    @Test
+    fun `when a user's name is stored later then the item shows it without a new summary`() = runTest {
+        val stored = FakeObserveUsers()
+        val vm = viewModel(flowOf(listOf(summary("c1", to = "carol", sender = "carol", text = "Hi"))), storedUsers = stored)
+        backgroundScope.launch { vm.state.collect { } }
+        runCurrent()
+        val before = vm.state.value.items.single().title
+
+        stored.store(user("carol", "Carol"))
+        runCurrent()
+
+        assertTrue(before != "Carol")
+        assertEquals("Carol", vm.state.value.items.single().title)
     }
 
     @Test

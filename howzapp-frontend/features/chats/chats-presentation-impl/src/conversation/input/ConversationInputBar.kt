@@ -55,6 +55,8 @@ private fun ConversationInputBar(
         onDismissError = viewModel::onDismissError,
         onVoiceRecorded = viewModel::onVoiceRecorded,
         onRecordingFailed = viewModel::onRecordingFailed,
-        modifier = modifier
+        modifier = modifier,
+        onCancelEdit = viewModel::onCancelEdit,
+        onCreatePoll = viewModel::onCreatePoll,
     )
 }

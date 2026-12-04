@@ -25,7 +25,8 @@ class ConversationRepositoryUploadsTest {
             everySuspend { findUpload("batch_1", "missing") } returns null
         },
         conversationApi = mock(),
-        database = mock()
+        database = mock(),
+        resolveUsersUseCase = NoUserLookup()
     )
 
     @Test

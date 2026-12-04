@@ -1,5 +1,7 @@
 package com.techullurgy.howzapp.feature.status.presentation.impl.viewer
 
+import com.techullurgy.howzapp.feature.users.domain.api.usecases.ObserveUserUseCase
+import com.techullurgy.howzapp.feature.users.domain.api.usecases.ObserveUsersUseCase
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -89,7 +91,9 @@ class StatusViewerFeatureUiTest {
                 module {
                     single<ObserveStatusFeedUseCase> { harness.feed.observeFeed }
                     single<ObserveUserStatusesUseCase> { harness.feed.observeUser }
-                    single<ObtainUserFromUserIdUseCase> { harness.users }
+                    single<ObtainUserFromUserIdUseCase> { harness.users.obtain }
+                    single<ObserveUsersUseCase> { harness.users }
+                    single<ObserveUserUseCase> { harness.users.observeOne }
                     single<MarkStatusAsViewedUseCase> { harness.interactions.markViewed }
                     single<ObserveStatusViewersUseCase> { harness.interactions.observeViewers }
                     single<RefreshStatusViewersUseCase> { harness.interactions.refreshViewers }

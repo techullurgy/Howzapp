@@ -1,5 +1,7 @@
 package com.techullurgy.howzapp.fakeserver.chats
 
+import com.techullurgy.howzapp.common.dto.ConversationDto
+import com.techullurgy.howzapp.common.dto.ConversationTypeDto
 import com.techullurgy.howzapp.common.dto.MessageContentDto
 import com.techullurgy.howzapp.common.dto.MessageDeliveryStatusDto
 import com.techullurgy.howzapp.common.dto.MessageDto
@@ -23,14 +25,15 @@ fun MessageRecord.deliveryStatus(conversation: ConversationRecord): MessageDeliv
 
 fun MessageRecord.viewFor(viewerId: String, conversation: ConversationRecord): MessageDto {
     val mine = senderId == viewerId
+    val hidden = viewerId in hiddenFor
     return MessageDto(
         messageId = messageId,
         conversationId = conversationId,
         seqNo = seqNo,
         senderId = senderId,
-        content = if (deleted) MessageContentDto.TextMessageDto("") else content,
+        content = if (deleted || hidden) MessageContentDto.TextMessageDto("") else content,
         timestamp = timestamp,
-        reactions = if (deleted) emptyList() else reactions.values.sortedBy { it.timestamp },
+        reactions = if (deleted || hidden) emptyList() else reactions.values.sortedBy { it.timestamp },
         replyTo = replyTo,
         forwarded = forwarded,
         edited = edited,
@@ -38,6 +41,7 @@ fun MessageRecord.viewFor(viewerId: String, conversation: ConversationRecord): M
         deleted = deleted,
         status = if (mine) deliveryStatus(conversation) else null,
         isRead = if (mine) null else viewerId in readBy,
+        hiddenForMe = hidden,
     )
 }
 
@@ -51,7 +55,7 @@ fun MessageRecord.pendingSyncFor(viewerId: String): MessagePendingSyncDto? {
 
 fun ConversationRecord.viewFor(viewerId: String): ConversationDto = ConversationDto(
     conversationId = conversationId,
-    type = type.name,
+    type = ConversationTypeDto.valueOf(type.name),
     peerId = if (type == ConversationType.DIRECT) participants.firstOrNull { it != viewerId } else null,
     title = title,
     avatarUrl = avatarUrl,
@@ -60,5 +64,5 @@ fun ConversationRecord.viewFor(viewerId: String): ConversationDto = Conversation
     createdBy = createdBy,
     createdAt = createdAt,
     lastSeqNo = lastSeqNo,
-    unreadCount = messages.count { it.senderId != viewerId && !it.deleted && viewerId !in it.readBy },
+    unreadCount = messages.count { it.senderId != viewerId && !it.deleted && viewerId !in it.hiddenFor && viewerId !in it.readBy },
 )

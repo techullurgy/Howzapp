@@ -14,6 +14,10 @@ internal class ConversationScope
 /** A request from inside the conversation to leave it for another screen; the screen performs it. */
 internal sealed interface ConversationNavigationRequest {
     data class OpenVideo(val messageId: String) : ConversationNavigationRequest
+    data object OpenGroupInfo : ConversationNavigationRequest
+    data object OpenStarredMessages : ConversationNavigationRequest
+    data object OpenCreatePoll : ConversationNavigationRequest
+    data class OpenEditPoll(val messageId: String) : ConversationNavigationRequest
 }
 
 @Scope(ConversationScope::class)
@@ -22,6 +26,14 @@ internal class ConversationMediator {
 
     val replyToMessage: StateFlow<MessageUiItem?>
         field = MutableStateFlow<MessageUiItem?>(null)
+
+    /** Your text message being edited in the composer, if any (replying and editing exclude each other). */
+    val editTarget: StateFlow<MessageUiItem?>
+        field = MutableStateFlow<MessageUiItem?>(null)
+
+    /** Why the last change to a sent message (edit, delete, star, vote) failed; shown by the composer. */
+    val actionError: StateFlow<String?>
+        field = MutableStateFlow<String?>(null)
 
     val selectedMessageIds: StateFlow<Set<String>>
         field = MutableStateFlow<Set<String>>(emptySet())
@@ -37,7 +49,21 @@ internal class ConversationMediator {
         field = MutableSharedFlow<ConversationNavigationRequest>(extraBufferCapacity = 16)
 
     fun selectReplyTarget(message: MessageUiItem) {
+        editTarget.value = null
         replyToMessage.value = message
+    }
+
+    fun selectEditTarget(message: MessageUiItem) {
+        replyToMessage.value = null
+        editTarget.value = message
+    }
+
+    fun clearEditTarget() {
+        editTarget.value = null
+    }
+
+    fun reportActionError(message: String?) {
+        actionError.value = message
     }
 
     fun clearReplyTarget() {

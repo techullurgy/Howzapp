@@ -2,6 +2,17 @@
 
 package com.techullurgy.howzapp.feature.chats.data.remote
 
+import com.techullurgy.howzapp.common.requests.PollOptionEditDto
+import com.techullurgy.howzapp.common.requests.EditPollRequest
+import com.techullurgy.howzapp.common.requests.ClosePollRequest
+import com.techullurgy.howzapp.common.requests.PollVoteRequest
+import com.techullurgy.howzapp.common.requests.StarMessageRequest
+import com.techullurgy.howzapp.common.requests.DeleteMessageRequest
+import com.techullurgy.howzapp.common.requests.EditMessageRequest
+import com.techullurgy.howzapp.common.requests.AddParticipantRequest
+import com.techullurgy.howzapp.common.requests.UpdateGroupRequest
+import com.techullurgy.howzapp.common.requests.CreateGroupRequest
+import com.techullurgy.howzapp.common.dto.ConversationDto
 import com.techullurgy.howzapp.common.requests.MessageReactionRequest
 import com.techullurgy.howzapp.feature.chats.domain.api.models.PendingMessageReaction
 import com.techullurgy.howzapp.common.requests.MessageAckRequest
@@ -18,9 +29,11 @@ import com.techullurgy.howzapp.core.network.http.NetworkRequestMethod
 import com.techullurgy.howzapp.core.network.http.NetworkRequestParams
 import com.techullurgy.howzapp.core.network.http.SafeNetworkRequest
 import com.techullurgy.howzapp.core.network.http.safeNetworkFlow
+import com.techullurgy.howzapp.feature.chats.data.mappers.toConversation
 import com.techullurgy.howzapp.feature.chats.data.mappers.toConversationMessage
 import com.techullurgy.howzapp.feature.chats.data.mappers.toMessageContentDto
 import com.techullurgy.howzapp.feature.chats.data.repos.ConversationApi
+import com.techullurgy.howzapp.feature.chats.domain.api.models.Conversation
 import com.techullurgy.howzapp.feature.chats.domain.api.models.ConversationMessage
 import com.techullurgy.howzapp.feature.chats.domain.api.models.MessageAcks
 import com.techullurgy.howzapp.feature.chats.domain.api.models.PendingMessageAcks
@@ -63,6 +76,93 @@ internal class RemoteConversationApi(
             config = READ_CONFIG
         ).first()
     }.map { it.conversations }
+
+    override suspend fun fetchConversation(conversationId: String): Result<Conversation> = with(networkRequest) {
+        safeNetworkFlow<ConversationDto>(
+            params = NetworkRequestParams.WithoutBody(
+                url = ConversationApiRoutes.conversation(conversationId),
+                method = NetworkRequestMethod.GET
+            ),
+            config = READ_CONFIG
+        ).first()
+    }.map { it.toConversation() }
+
+    override suspend fun createGroup(title: String, participantIds: List<String>, avatarUrl: String?): Result<Conversation> =
+        post<CreateGroupRequest, ConversationDto>(
+            url = ConversationApiRoutes.CREATE_GROUP,
+            body = CreateGroupRequest(title = title, participantIds = participantIds, avatarUrl = avatarUrl),
+            config = WRITE_CONFIG
+        ).map { it.toConversation() }
+
+    override suspend fun updateGroup(conversationId: String, title: String?, avatarUrl: String?): Result<Conversation> =
+        request<UpdateGroupRequest, ConversationDto>(
+            url = ConversationApiRoutes.group(conversationId),
+            method = NetworkRequestMethod.PATCH,
+            body = UpdateGroupRequest(title = title, avatarUrl = avatarUrl),
+        ).map { it.toConversation() }
+
+    override suspend fun addParticipant(conversationId: String, userId: String): Result<Unit> = post(
+        url = ConversationApiRoutes.participants(conversationId),
+        body = AddParticipantRequest(userId),
+        config = WRITE_CONFIG
+    )
+
+    override suspend fun removeParticipant(conversationId: String, userId: String): Result<Unit> =
+        withoutBody(ConversationApiRoutes.participant(conversationId, userId), NetworkRequestMethod.DELETE)
+
+    override suspend fun setAdmin(conversationId: String, userId: String, admin: Boolean): Result<Unit> =
+        withoutBody(
+            url = ConversationApiRoutes.admin(conversationId, userId),
+            method = if (admin) NetworkRequestMethod.POST else NetworkRequestMethod.DELETE
+        )
+
+    override suspend fun editMessage(conversationId: String, messageId: String, text: String): Result<Unit> =
+        request<EditMessageRequest, Unit>(
+            url = ConversationApiRoutes.EDIT_MESSAGE,
+            method = NetworkRequestMethod.PATCH,
+            body = EditMessageRequest(conversationId, messageId, text),
+        )
+
+    override suspend fun deleteMessage(conversationId: String, messageId: String): Result<Unit> = post(
+        url = ConversationApiRoutes.DELETE_MESSAGE,
+        body = DeleteMessageRequest(conversationId, messageId),
+        config = WRITE_CONFIG
+    )
+
+    override suspend fun starMessage(conversationId: String, messageId: String, starred: Boolean): Result<Unit> = post(
+        url = ConversationApiRoutes.STAR_MESSAGE,
+        body = StarMessageRequest(conversationId, messageId, starred),
+        config = WRITE_CONFIG
+    )
+
+    override suspend fun deleteMessageForMe(conversationId: String, messageId: String): Result<Unit> = post(
+        url = ConversationApiRoutes.DELETE_MESSAGE_FOR_ME,
+        body = DeleteMessageRequest(conversationId, messageId),
+        config = WRITE_CONFIG
+    )
+
+    override suspend fun closePoll(conversationId: String, messageId: String): Result<Unit> = post(
+        url = ConversationApiRoutes.CLOSE_POLL,
+        body = ClosePollRequest(conversationId, messageId),
+        config = WRITE_CONFIG
+    )
+
+    override suspend fun editPoll(
+        conversationId: String,
+        messageId: String,
+        question: String,
+        options: List<PollOptionEditDto>,
+    ): Result<Unit> = request<EditPollRequest, Unit>(
+        url = ConversationApiRoutes.EDIT_POLL,
+        method = NetworkRequestMethod.PATCH,
+        body = EditPollRequest(conversationId, messageId, question, options),
+    )
+
+    override suspend fun votePoll(conversationId: String, messageId: String, optionIds: List<String>): Result<Unit> = post(
+        url = ConversationApiRoutes.POLL_VOTE,
+        body = PollVoteRequest(conversationId, messageId, optionIds),
+        config = WRITE_CONFIG
+    )
 
     override suspend fun syncConversationFromServer(
         conversationId: String,
@@ -143,6 +243,24 @@ internal class RemoteConversationApi(
                 body = body
             ),
             config = config
+        ).first()
+    }
+
+    private suspend inline fun <reified Body, reified Response : Any> request(
+        url: String,
+        method: NetworkRequestMethod,
+        body: Body,
+    ): Result<Response> = with(networkRequest) {
+        safeNetworkFlow<Response>(
+            params = NetworkRequestParams.WithBody(url = url, method = method, body = body),
+            config = WRITE_CONFIG
+        ).first()
+    }
+
+    private suspend fun withoutBody(url: String, method: NetworkRequestMethod): Result<Unit> = with(networkRequest) {
+        safeNetworkFlow<Unit>(
+            params = NetworkRequestParams.WithoutBody(url = url, method = method),
+            config = WRITE_CONFIG
         ).first()
     }
 

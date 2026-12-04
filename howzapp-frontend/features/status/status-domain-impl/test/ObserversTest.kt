@@ -98,7 +98,7 @@ class ObserversTest {
             feedResult = Result.success(listOf(statusItem("a1", "alice", createdAt = clock.now() - 1.hours)))
         }
         val sync = FakeStatusSyncManager(AppConnectionState.Disconnected)
-        DefaultStatusSyncTriggerObserver(backgroundScope, repo, sync, owner(), clock).observe()
+        DefaultStatusSyncTriggerObserver(backgroundScope, repo, sync, owner(), FakeUserLookup(), clock).observe()
         runCurrent()
         assertTrue(repo.statuses.value.isEmpty())
 
@@ -113,7 +113,7 @@ class ObserversTest {
         val clock = VirtualClock(testScheduler)
         val repo = FakeStatusRepository()
         val sync = FakeStatusSyncManager(AppConnectionState.Disconnected)
-        DefaultStatusSyncTriggerObserver(backgroundScope, repo, sync, owner(), clock).observe()
+        DefaultStatusSyncTriggerObserver(backgroundScope, repo, sync, owner(), FakeUserLookup(), clock).observe()
         runCurrent()
         repo.feedResult = Result.success(listOf(statusItem("b1", "bob", createdAt = clock.now() - 1.hours)))
 
@@ -128,7 +128,7 @@ class ObserversTest {
         val clock = VirtualClock(testScheduler)
         val repo = FakeStatusRepository().apply { feedResult = Result.failure(RuntimeException("offline")) }
         val sync = FakeStatusSyncManager(AppConnectionState.Disconnected)
-        DefaultStatusSyncTriggerObserver(backgroundScope, repo, sync, owner(), clock).observe()
+        DefaultStatusSyncTriggerObserver(backgroundScope, repo, sync, owner(), FakeUserLookup(), clock).observe()
         runCurrent()
 
         sync.emit(StatusEvent.Incoming.SyncTriggerEvent) // fails

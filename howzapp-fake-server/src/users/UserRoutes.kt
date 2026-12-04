@@ -1,5 +1,6 @@
 package com.techullurgy.howzapp.fakeserver.users
 
+import com.techullurgy.howzapp.common.requests.AddContactRequest
 import com.techullurgy.howzapp.common.requests.PresenceQueryRequest
 import com.techullurgy.howzapp.common.requests.UpdatePrivacyRequest
 import com.techullurgy.howzapp.common.requests.UpdateProfileRequest
@@ -17,13 +18,8 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.patch
 import io.ktor.server.routing.post
 import io.ktor.server.routing.put
-import kotlinx.serialization.Serializable
 
-/** Fake-only: `POST /contacts` adds a user by phone or id. */
-@Serializable
-data class AddContactRequest(val phone: String? = null, val userId: String? = null)
-
-/** `UsersApiRoutes`, `PresenceApiRoutes` and `ProfileApiRoutes` of the client, plus contact CRUD. */
+/** `UsersApiRoutes`, `PresenceApiRoutes` and `ProfileApiRoutes` of the client, plus contact add/remove (`AddContactRequest`). */
 fun Route.userRoutes(server: FakeServer) {
     get("/me") {
         call.respond(server.users.me(server.userId(call), server.urls(call)))
@@ -38,7 +34,7 @@ fun Route.userRoutes(server: FakeServer) {
     }
     delete("/contacts/{userId}") {
         server.users.removeContact(server.userId(call), call.parameters["userId"]!!)
-        call.respond(HttpStatusCode.OK)
+        call.respond(HttpStatusCode.NoContent)
     }
     post("/users/query") {
         val userId = server.userId(call)

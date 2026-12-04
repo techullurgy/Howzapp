@@ -91,7 +91,7 @@ class ConversationSummaryMappersTest {
         val local = mock<ConversationLocalRepository> {
             every { observeConversationSummaries() } returns flowOf(expected)
         }
-        val repo = ConversationRepositoryImpl(conversationLocalRepository = local, conversationApi = mock(), database = mock())
+        val repo = ConversationRepositoryImpl(conversationLocalRepository = local, conversationApi = mock(), database = mock(), resolveUsersUseCase = NoUserLookup())
 
         assertEquals(expected, repo.observeConversationSummaries().first())
     }

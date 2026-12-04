@@ -38,6 +38,14 @@ sealed interface MessageDraft {
         override val replyTo: String? = null,
     ) : MessageDraft
 
+    /** A poll: [options] are the choices' titles (2..12), sent without votes. */
+    data class Poll(
+        val question: String,
+        val options: List<String>,
+        val multipleAnswers: Boolean,
+        override val replyTo: String? = null,
+    ) : MessageDraft
+
     data class Voice(
         val recording: LocalMedia,
         val durationSeconds: Int,

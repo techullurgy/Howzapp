@@ -1,22 +1,23 @@
 # Profile feature — remaining work
 
 State: **client built** — Settings tab, profile editor, privacy settings, new-user profile setup; modules registered,
-`profileFeatureConfiguration` included from `RootDiModule`, tested on JVM. The server side is missing. Design and details:
+`profileFeatureConfiguration` included from `RootDiModule`, tested on JVM. Server side: the new backend's user service
+(phase 2), except avatar upload (media, phase 5). Design and details:
 `knowledge-base/frontend/feature-profile.md`.
 
 ## 1. Backend contract
 
 All backend work across features is collected by service in `todo-backend.md`; keep both in step.
 
-DTOs are in `howzapp-common`; backend is `howzapp-backend/user-service`.
+DTOs are in `howzapp-common`; backend is `howzapp-new-backend/user` (`knowledge-base/backend.md` "User service").
 
-- [ ] `PATCH /me/profile` `UpdateProfileRequest(displayName?, about?, avatarUrl?, removeAvatar)` → `UserDto`; push
-      `user.updated` to contacts.
-- [ ] `GET /me/privacy` → `PrivacySettingsDto(lastSeen, profilePhoto, about)`.
-- [ ] `PUT /me/privacy` `UpdatePrivacyRequest(settings)` → `PrivacySettingsDto`. The backend route
-      (`UserPrivacySettingsController`) covers last seen only with `ALL`/`FRIENDS`/`NOBODY`; extend it to the
-      `EVERYONE`/`CONTACTS`/`NOBODY` audiences for all three parts.
-- [ ] Avatar upload: `/signing-url` + `/commit` accept profile photos.
+- [x] `PATCH /me/profile` `UpdateProfileRequest(displayName?, about?, avatarUrl?, removeAvatar)` → `UserDto`; pushes
+      `user.updated` to the user's audience (name 1..25, about ≤ 139, avatar an http(s) url).
+- [x] `GET /me/privacy` → `PrivacySettingsDto(lastSeen, profilePhoto, about)`.
+- [x] `PUT /me/privacy` `UpdatePrivacyRequest(settings)` → `PrivacySettingsDto`, `EVERYONE`/`CONTACTS`/`NOBODY` for all
+      three parts, applied to every response and push.
+- [x] Avatar upload: `/signing-url` + `/commit` accept profile photos (media service, phase 5); the user service
+      doesn't yet check that the avatar url is a committed upload of the user (`todo-backend.md` §7).
 - [ ] *(later)* Blocked users: `POST /me/blocked`, `DELETE /me/blocked/{id}`, `GET /me/blocked`.
 
 ## 2. Client

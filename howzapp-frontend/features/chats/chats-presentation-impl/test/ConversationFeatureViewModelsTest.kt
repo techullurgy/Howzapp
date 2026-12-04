@@ -1,5 +1,7 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl
 
+import com.techullurgy.howzapp.feature.chats.presentation.impl.FakeMessageActions
+import com.techullurgy.howzapp.feature.chats.presentation.impl.FakeObserveUsers
 import androidx.lifecycle.SavedStateHandle
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.snapshots.Snapshot
@@ -104,7 +106,7 @@ class ConversationFeatureViewModelsTest {
             everySuspend { invoke(any(), any()) } calls { sent += it.args[1] as MessageDraft; "out_1" }
         }
         val mediator = ConversationMediator()
-        val vm = ChatInputViewModel(send, mediator, conversationId, SavedStateHandle())
+        val vm = ChatInputViewModel(send, FakeMessageActions().edit, mediator, conversationId, SavedStateHandle())
         val job = launch { vm.state.collect {} }
 
         mediator.selectReplyTarget(message("msg_7"))
@@ -129,7 +131,7 @@ class ConversationFeatureViewModelsTest {
         val send = mock<SendMessageUseCase> {
             everySuspend { invoke(any(), any()) } calls { throw IllegalStateException("disk full") }
         }
-        val vm = ChatInputViewModel(send, ConversationMediator(), conversationId, SavedStateHandle())
+        val vm = ChatInputViewModel(send, FakeMessageActions().edit, ConversationMediator(), conversationId, SavedStateHandle())
         val job = launch { vm.state.collect {} }
 
         vm.type("Hello")
@@ -147,7 +149,7 @@ class ConversationFeatureViewModelsTest {
     @Test
     fun `when the draft is blank then nothing is sent`() = runTest {
         val send = mock<SendMessageUseCase>()
-        val vm = ChatInputViewModel(send, ConversationMediator(), conversationId, SavedStateHandle())
+        val vm = ChatInputViewModel(send, FakeMessageActions().edit, ConversationMediator(), conversationId, SavedStateHandle())
 
         vm.type("   ")
         vm.onSendText()
@@ -211,13 +213,16 @@ class ConversationFeatureViewModelsTest {
     fun `when exactly one message is selected then the top bar can reply to it`() = runTest {
         val mediator = ConversationMediator()
         val topBar = ChatTopBarViewModel(
-            obtainUserFromUserIdUseCase = mock<ObtainUserFromUserIdUseCase> { everySuspend { invoke(any()) } returns null },
+            observeUsersUseCase = FakeObserveUsers(),
             observeConversationUseCase = mock<ObserveConversationUseCase> {
                 every { invoke(conversationId) } returns flowOf(Conversation.Direct(conversationId, "u2"))
             },
             observeUserPresenceUseCase = mock<ObserveUserPresenceUseCase> {
                 every { invoke(any()) } returns flowOf(UserOnlineStatus.None)
             },
+            starMessagesUseCase = FakeMessageActions().star,
+            deleteMessagesUseCase = FakeMessageActions().delete,
+            deleteMessagesForMeUseCase = FakeMessageActions().deleteForMe,
             mediator = mediator,
             conversationId = conversationId
         )
@@ -249,6 +254,8 @@ class ConversationFeatureViewModelsTest {
         }
         val content = ChatContentViewModel(
             obtainUserFromUserIdUseCase = mock(),
+            observeUsersUseCase = FakeObserveUsers(),
+            observeConversationUseCase = mock<ObserveConversationUseCase> { every { invoke(conversationId) } returns flowOf(null) },
             observeUnreadMessagesCountUseCase = mock<ObserveUnreadMessagesCountUseCase> {
                 every { invoke(conversationId) } returns flowOf(0)
             },

@@ -9,6 +9,14 @@ This project is developed with **JetBrains Kotlin Toolchain** (the declarative Y
 - Shared configuration lives in `ktc-templates/*.module-template.yaml` and is applied with `apply: - //ktc-templates/<name>.module-template.yaml`:
   - `base` – Kotlin version (2.4.21), JDK from `JAVA_HOME`. Every module should apply it (`ktc-templates/add-base-template.sh` adds it to all modules via `yq`).
   - `common`, `cmp` (Compose Multiplatform + resources), `koin`, `mokkery`, `compose-uitest`.
+  - Server (`howzapp-new-backend/`): `base-server` (Spring Boot 4.2.0 + Spring Cloud BOM, all-open `spring` preset,
+    kotlinx.serialization, `-parameters`, kotlin-reflect, coroutines, test deps) goes on **every** module there, right
+    after `base`; then one layer template: `server-domain`, `server-controller`, `server-data` or `server-app`
+    (apps that use Kafka also apply `server-kafka`, which carries the binder and a toolchain workaround).
+    Spring Boot's version lives in `base-server`, Spring Cloud's in `libs.versions.toml` – bump them together
+    (each Spring Cloud release train names the Boot version it is built on).
+  - `ktc-templates/add-base-template.sh [folder] [template]` adds a template to every `module.yaml` under a folder
+    (default: `base`, whole repo), e.g. `ktc-templates/add-base-template.sh howzapp-new-backend base-server`.
 - Library versions come from the root `libs.versions.toml`, referenced as `$libs.<alias>`; Compose deps as `$compose.<name>`.
 - Internal module dependencies are relative paths, e.g. `- ../shared`, `- ../root/root-di`.
 - Use the `kotlin` CLI (Kotlin Toolchain) or IntelliJ IDEA 2026.1.2+ with the Kotlin Toolchain plugin to build, run and test.
@@ -22,6 +30,10 @@ under its group folder and carries the group (or feature) as a prefix, with no d
 - Base, infra, root: `base/base-<name>`, `infra/infra-<name>` (e.g. `infra-sync-api`), `root/root-<name>`.
 - `shared` and `app/*` keep their names. Kotlin packages are independent of this (e.g. `com.techullurgy.howzapp.feature.chats…`).
 - Disabled leftovers (`core/network-old/*`, backend) are not renamed.
+- New backend: `howzapp-new-backend/platform/platform-<name>` (shared server modules) and, per service,
+  `howzapp-new-backend/<service>/<service>-service-{domain,controller,data,app}` (e.g. `auth/auth-service-data`; the
+  `-service` keeps names apart from frontend modules such as `auth-data`, since module names are global).
+  Kotlin packages `com.techullurgy.howzapp.server.<service>.{domain,controller,data,…}`.
 
 ### When adding a new module
 1. Create the folder (named as above) with `src/` (and `test/` if needed) and a `module.yaml` – Kotlin Toolchain layout, not `src/commonMain/kotlin`.
@@ -47,7 +59,12 @@ Gradle files (`settings.gradle.kts`, `build.gradle.kts`, `gradlew`, `howzapp-fro
 
 ### Current state
 - Active in `project.yaml`: `howzapp-common` and the `howzapp-frontend` modules.
-- `howzapp-backend` modules already have `module.yaml` files (`product: jvm/app`) but are commented out in `project.yaml` – migration pending.
+- `howzapp-new-backend` (active, being built): the Spring Boot WebFlux + coroutines backend that replaces `howzapp-backend`.
+  Done: phase 0 (shared `platform-*` modules), phase 1 (auth service, gateway), phase 2 (user service), phase 3 (conversation service, incl. sync), phase 4 (realtime service), phase 5 (media service) and phase 6 (status service): every planned service
+  is built; remaining work is in the todo. Architecture, phases and rules:
+  `knowledge-base/backend.md`; open work: `todos/todo-backend.md`. Use the `spring-boot-kotlin-clean-architecture`
+  skill for it. Don't run Docker locally; tests that need infrastructure use in-memory fakes or are left for CI.
+- `howzapp-backend` (old, commented out in `project.yaml`): reference only for logic; not migrated further.
 - `howzapp-fake-server` (active): an in-memory Ktor backend with seeded data that implements the `howzapp-common` contract,
   for running the app locally (`./kotlin run -m howzapp-fake-server`). When a contract route, DTO or websocket event
   changes, update it too and `knowledge-base/fake-server.md`.
@@ -55,7 +72,7 @@ Gradle files (`settings.gradle.kts`, `build.gradle.kts`, `gradlew`, `howzapp-fro
 ## Knowledge base (keep it current)
 
 Per-feature documentation lives in `knowledge-base/frontend/feature-<name>.md` (layers: ui / domain / data, API design,
-external dependencies, tests). Existing: `feature-conversation.md`, `feature-status.md`, `feature-users.md`, `feature-profile.md`, `feature-auth.md`.
+external dependencies, tests); the new backend is described in `knowledge-base/backend.md`. Existing: `feature-conversation.md`, `feature-status.md`, `feature-users.md`, `feature-profile.md`, `feature-auth.md`.
 
 - **Whenever you work on a feature, update its knowledge-base file in the same change if anything it describes changes**
   (modules, use cases/tasks/observers, DB entities, API routes/DTOs, websocket events, dependencies, tests, behaviour rules).

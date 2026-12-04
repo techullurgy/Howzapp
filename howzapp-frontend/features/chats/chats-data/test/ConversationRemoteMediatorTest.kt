@@ -163,6 +163,30 @@ class ConversationRemoteMediatorTest {
     }
 
     @Test
+    fun `when a history page is saved then the users it names are looked up first`() = runTest {
+        val localRepo = mock<ConversationLocalRepository> {
+            everySuspend { saveMessages(any()) } returns Unit
+        }
+        val api = mock<ConversationApi> {
+            everySuspend { getMessagesBefore(conversationId, ConversationApi.LATEST_SEQ_NO, 60) } returns Result.success(
+                MessageHistoryResponse(conversationId, listOf(fakeDto(seqNo = 100L, timestampMs = 100_000L)))
+            )
+        }
+        val users = NoUserLookup()
+        val mediator = ConversationRemoteMediator(
+            conversationId = conversationId,
+            conversationApi = api,
+            conversationLocalRepository = localRepo,
+            database = fakeDatabase(),
+            resolveUsers = { users(it) }
+        )
+
+        mediator.load(LoadType.REFRESH, emptyPagingState())
+
+        assertEquals(listOf(fakeDto(seqNo = 100L, timestampMs = 100_000L).senderId), users.requested.single().map { it.id })
+    }
+
+    @Test
     fun `when append reaches seqNo 1 or empty history then returns endOfPaginationReached true`() = runTest {
         val localRepo = mock<ConversationLocalRepository> {
             everySuspend { saveMessages(any()) } returns Unit
@@ -231,7 +255,8 @@ class ConversationRemoteMediatorTest {
         val repo = ConversationRepositoryImpl(
             conversationLocalRepository = localRepo,
             conversationApi = api,
-            database = fakeDatabase()
+            database = fakeDatabase(),
+            resolveUsersUseCase = NoUserLookup()
         )
 
         val offset = repo.resolveMessageOffset(conversationId, "msg_5")
@@ -303,7 +328,8 @@ class ConversationRemoteMediatorTest {
         val repo = ConversationRepositoryImpl(
             conversationLocalRepository = localRepo,
             conversationApi = api,
-            database = fakeDatabase()
+            database = fakeDatabase(),
+            resolveUsersUseCase = NoUserLookup()
         )
 
         val offset = repo.resolveMessageOffset(conversationId, "msg_42")
@@ -328,7 +354,8 @@ class ConversationRemoteMediatorTest {
         val repo = ConversationRepositoryImpl(
             conversationLocalRepository = localRepo,
             conversationApi = api,
-            database = fakeDatabase()
+            database = fakeDatabase(),
+            resolveUsersUseCase = NoUserLookup()
         )
 
         val offset = repo.resolveMessageOffset(conversationId, "missing_msg")

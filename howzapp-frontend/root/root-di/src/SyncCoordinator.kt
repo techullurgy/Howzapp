@@ -1,5 +1,6 @@
 package com.techullurgy.howzapp.root.di
 
+import com.techullurgy.howzapp.feature.chats.domain.api.observers.PendingMessageActionsUpstreamObserver
 import com.techullurgy.howzapp.feature.chats.domain.api.observers.ConversationSyncTriggerObserver
 import com.techullurgy.howzapp.feature.chats.domain.api.observers.MediaDownloadObserver
 import com.techullurgy.howzapp.feature.chats.domain.api.observers.MessageOutboxUpstreamObserver
@@ -22,6 +23,7 @@ class SyncCoordinator(
     @Provided private val messageOutboxUpstreamObserver: MessageOutboxUpstreamObserver,
     @Provided private val pendingMessageAcksUpstreamObserver: PendingMessageAcksUpstreamObserver,
     @Provided private val pendingMessageReactionsUpstreamObserver: PendingMessageReactionsUpstreamObserver,
+    @Provided private val pendingMessageActionsUpstreamObserver: PendingMessageActionsUpstreamObserver,
     @Provided private val mediaDownloadObserver: MediaDownloadObserver,
     @Provided private val statusSyncTriggerObserver: StatusSyncTriggerObserver,
     @Provided private val statusOutboxUpstreamObserver: StatusOutboxUpstreamObserver,
@@ -36,6 +38,7 @@ class SyncCoordinator(
         messageOutboxUpstreamObserver.observe()
         pendingMessageAcksUpstreamObserver.observe()
         pendingMessageReactionsUpstreamObserver.observe()
+        pendingMessageActionsUpstreamObserver.observe()
         mediaDownloadObserver.observe()
         statusSyncTriggerObserver.observe()
         statusOutboxUpstreamObserver.observe()

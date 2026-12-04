@@ -16,7 +16,7 @@ import io.ktor.server.routing.delete
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 
-/** `StatusApiRoutes` of the client, plus fake-only delete. */
+/** `StatusApiRoutes` of the client, plus delete (a status-service route the client does not call yet). */
 fun Route.statusRoutes(server: FakeServer) = route("/api/v1/status") {
     val statuses = server.statuses
 
@@ -43,6 +43,6 @@ fun Route.statusRoutes(server: FakeServer) = route("/api/v1/status") {
     }
     delete("/{statusId}") {
         statuses.delete(server.userId(call), call.parameters["statusId"]!!)
-        call.respond(HttpStatusCode.OK)
+        call.respond(HttpStatusCode.NoContent)
     }
 }

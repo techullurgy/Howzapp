@@ -2,6 +2,9 @@
 
 package com.techullurgy.howzapp.base.network.fileupload
 
+import com.techullurgy.howzapp.common.json.HttpJson
+import com.techullurgy.howzapp.common.requests.CommitUploadRequest
+import com.techullurgy.howzapp.common.responses.SigningUrlResponse
 import com.techullurgy.howzapp.core.files.PlatformFile
 import com.techullurgy.howzapp.core.network.fileupload.FileUploadClient
 import com.techullurgy.howzapp.core.network.fileupload.UploadFileRequest
@@ -27,14 +30,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
-import kotlinx.serialization.Serializable
 import org.koin.core.annotation.Singleton
-
-@Serializable
-internal data class SigningUrlResponse(
-    val presignedUrl: String,
-    val publicUrl: String,
-)
 
 @Singleton
 internal class KtorFileUploadClient(
@@ -144,7 +140,7 @@ internal class KtorFileUploadClient(
                         method = NetworkRequestMethod.POST,
                         queryParams = request.commitParams.queryParams,
                         headers = request.commitParams.headers,
-                        body = """{"publicUrl":"${signing.publicUrl}"}"""
+                        body = HttpJson.encodeToString(CommitUploadRequest(signing.publicUrl))
                     )
                 ).first()
             }.onSuccess {

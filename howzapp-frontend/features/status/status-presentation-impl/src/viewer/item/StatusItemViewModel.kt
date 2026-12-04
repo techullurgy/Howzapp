@@ -1,5 +1,8 @@
 package com.techullurgy.howzapp.feature.status.presentation.impl.viewer.item
 
+import com.techullurgy.howzapp.feature.status.presentation.impl.common.observeUserMap
+import kotlinx.coroutines.flow.flatMapLatest
+import com.techullurgy.howzapp.feature.users.domain.api.usecases.ObserveUsersUseCase
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -7,7 +10,6 @@ import com.techullurgy.howzapp.feature.status.domain.api.usecases.MarkStatusAsVi
 import com.techullurgy.howzapp.feature.status.domain.api.usecases.ObserveStatusViewersUseCase
 import com.techullurgy.howzapp.feature.status.domain.api.usecases.RefreshStatusViewersUseCase
 import com.techullurgy.howzapp.feature.users.domain.api.models.UserId
-import com.techullurgy.howzapp.feature.users.domain.api.usecases.ObtainUserFromUserIdUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -52,7 +54,7 @@ internal class StatusItemViewModel(
     @Provided private val markStatusAsViewedUseCase: MarkStatusAsViewedUseCase,
     @Provided observeStatusViewersUseCase: ObserveStatusViewersUseCase,
     @Provided private val refreshStatusViewersUseCase: RefreshStatusViewersUseCase,
-    @Provided private val obtainUserFromUserIdUseCase: ObtainUserFromUserIdUseCase,
+    @Provided private val observeUsersUseCase: ObserveUsersUseCase,
     @InjectedParam private val statusId: String,
     @InjectedParam private val durationMs: Long,
     @InjectedParam private val isOwn: Boolean,
@@ -83,16 +85,19 @@ internal class StatusItemViewModel(
 
     private val viewers: Flow<List<StatusViewerUi>> =
         if (isOwn) {
-            observeStatusViewersUseCase(statusId).map { list ->
-                val now = clock.now()
-                list.map { viewer ->
-                    val user = obtainUserFromUserIdUseCase(UserId(viewer.userId))
-                    StatusViewerUi(
-                        userId = viewer.userId,
-                        name = user?.displayName ?: viewer.userId,
-                        avatarUrl = user?.profileUrl,
-                        elapsedText = formatElapsed(viewer.viewedAt, now)
-                    )
+            observeStatusViewersUseCase(statusId).flatMapLatest { list ->
+                // Observed, so a viewer's name fetched after the list shows up at once.
+                observeUsersUseCase.observeUserMap(list.map { UserId(it.userId) }).map { users ->
+                    val now = clock.now()
+                    list.map { viewer ->
+                        val user = users[UserId(viewer.userId)]
+                        StatusViewerUi(
+                            userId = viewer.userId,
+                            name = user?.displayName ?: viewer.userId,
+                            avatarUrl = user?.profileUrl,
+                            elapsedText = formatElapsed(viewer.viewedAt, now)
+                        )
+                    }
                 }
             }
         } else {

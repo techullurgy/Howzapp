@@ -19,5 +19,7 @@ data class ConversationMessage(
     val edited: Boolean = false,
     val starred: Boolean = false,
     val deleted: Boolean = false,
-    val isRead: Boolean? = null
+    val isRead: Boolean? = null,
+    /** You deleted it for yourself: it is never stored (an arriving copy removes the stored one). */
+    val hiddenForMe: Boolean = false,
 )

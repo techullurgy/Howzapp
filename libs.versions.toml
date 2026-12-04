@@ -29,6 +29,13 @@ turbine = "1.2.1"
 robolectric = "4.18.1"
 androidx-test-core = "1.6.1"
 
+# Server (howzapp-new-backend). Spring Boot itself is pinned in ktc-templates/base-server.module-template.yaml
+# (settings.springBoot.version = 4.2.0); spring-cloud 2026.0.0 is the release train built on Boot 4.2.0.
+spring-cloud = "2026.0.0"
+awssdk = "2.59.16"
+mockk = "1.14.13"
+archunit = "1.5.1"
+
 [libraries]
 camerax-core = { module = "androidx.camera:camera-core", version.ref = "camerax" }
 camerax-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
@@ -87,6 +94,12 @@ assertk = { module = "com.willowtreeapps.assertk:assertk", version.ref = "assert
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 androidx-test-core = { module = "androidx.test:core", version.ref = "androidx-test-core" }
+
+# Server (howzapp-new-backend); Spring Boot starters are referenced by coordinates (versions from the Boot BOM)
+spring-cloud-bom = { module = "org.springframework.cloud:spring-cloud-dependencies", version.ref = "spring-cloud" }
+awssdk-bom = { module = "software.amazon.awssdk:bom", version.ref = "awssdk" }
+mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
+archunit-junit5 = { module = "com.tngtech.archunit:archunit-junit5", version.ref = "archunit" }
 
 [plugins]
 koin-compiler-plugin = { id = "io.insert-koin.compiler.plugin", version.ref = "koin-compiler-plugin" }

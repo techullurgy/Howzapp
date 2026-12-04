@@ -1,5 +1,6 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl
 
+import com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.topbar.SelectionActions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performTextInput
@@ -219,7 +220,7 @@ class ConversationFeatureUiTest {
         var replied = 0
         setContent {
             AppTheme {
-                SelectionTopBar(selectedCount = 1, canReply = true, onClose = {}, onReply = { replied++ })
+                SelectionTopBar(selectedCount = 1, actions = SelectionActions(canReply = true), onClose = {}, onReply = { replied++ })
             }
         }
 

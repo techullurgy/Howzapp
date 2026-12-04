@@ -21,6 +21,22 @@ interface ConversationMessageDao {
     """)
     fun pagingSource(conversationId: String): PagingSource<Int, ConversationMessageEntity>
 
+    @Query("UPDATE ConversationMessageEntity SET starred = :starred WHERE conversation = :conversationId AND id = :messageId")
+    suspend fun updateStarred(conversationId: String, messageId: String, starred: Boolean)
+
+    /** Removes messages from this device (deleted for me). */
+    @Query("DELETE FROM ConversationMessageEntity WHERE conversation = :conversationId AND id IN (:messageIds)")
+    suspend fun deleteMessages(conversationId: String, messageIds: List<String>)
+
+    /** The conversation's starred messages, newest first; re-emits when one is starred or unstarred. */
+    @Query("""
+        SELECT *
+        FROM ConversationMessageEntity
+        WHERE conversation = :conversationId AND starred = 1
+        ORDER BY createdAt DESC, seqNo DESC
+    """)
+    fun observeStarred(conversationId: String): Flow<List<ConversationMessageEntity>>
+
     @Query("""
         SELECT EXISTS(
             SELECT 1

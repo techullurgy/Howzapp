@@ -7,8 +7,8 @@
 
 State: **built (client).** Phone number + one-time code sign-in, the session (stored in `base/base-session`), token
 loading and refresh (`KtorAuthConfigurer`), sign-out with a full local wipe, and the app-shell gate (signed out →
-sign-in, new user → profile setup, else tabs) are implemented and tested on JVM. **The backend has no auth service
-yet**, so sign-in cannot complete against a real server.
+sign-in, new user → profile setup, else tabs) are implemented and tested on JVM. The backend auth service and gateway
+exist (`howzapp-new-backend`, see `knowledge-base/backend.md`); the client still needs the gateway's base URL.
 
 ## 1. Responsibilities
 
@@ -159,8 +159,8 @@ the local data. This covers a **forced** sign-out (refresh token rejected in `Kt
 
 ## 5. API design
 
-DTOs in `howzapp-common` (`requests/AuthRequests.kt`, `responses/AuthResponses.kt`). **The backend has no auth service
-or gateway yet;** services read the user id from `Principal.name`, so something must validate the JWT.
+DTOs in `howzapp-common` (`requests/AuthRequests.kt`, `responses/AuthResponses.kt`). Served by the backend auth service
+through the gateway (`knowledge-base/backend.md`); access tokens are RS256 JWTs (`sub` = user id) checked by the gateway and every service.
 
 | Route | Request → Response | Notes |
 |---|---|---|
@@ -200,6 +200,6 @@ light and dark).
 
 ## 9. Open work
 
-See `todos/todo-auth.md`: the backend auth service + JWT validation, deleting downloaded/recorded files on sign-out, a
+See `todos/todo-auth.md`: the SMS provider and the gateway base URL, deleting downloaded/recorded files on sign-out, a
 "signed out" message after a forced sign-out, system back on the code step, encrypted token storage, websocket
 reconnect after a refresh, device registration and account deletion later.
