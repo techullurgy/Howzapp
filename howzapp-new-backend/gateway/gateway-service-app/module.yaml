@@ -1,0 +1,23 @@
+# API gateway (Spring Cloud Gateway, WebFlux): the app's single host. Checks the access token, rate-limits sign-in
+# codes (Redis), and routes each path to its service, including the /ws websocket.
+# Run: ./kotlin run -m gateway-service-app
+product: jvm/app
+
+apply:
+  - //ktc-templates/base.module-template.yaml
+  - //ktc-templates/base-server.module-template.yaml
+  - //ktc-templates/server-app.module-template.yaml
+
+settings:
+  jvm:
+    mainClass: com.techullurgy.howzapp.server.gateway.GatewayServiceApplicationKt
+
+dependencies:
+  - ../../platform/platform-web
+  - ../../platform/platform-security
+  - org.springframework.cloud:spring-cloud-starter-gateway-server-webflux
+  - org.springframework.boot:spring-boot-starter-security-oauth2-resource-server
+  - org.springframework.boot:spring-boot-starter-data-redis-reactive
+
+test-dependencies:
+  - org.springframework.boot:spring-boot-starter-webflux-test

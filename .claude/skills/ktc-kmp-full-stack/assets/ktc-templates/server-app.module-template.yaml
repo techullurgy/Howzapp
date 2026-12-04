@@ -1,0 +1,6 @@
+# <service>-app modules (product: jvm/app): @SpringBootApplication, wiring, configuration, observability.
+dependencies:
+  - org.springframework.boot:spring-boot-starter-webflux
+  - org.springframework.boot:spring-boot-starter-actuator
+  - org.springframework.boot:spring-boot-starter-kotlinx-serialization-json
+  - org.jetbrains.kotlinx:kotlinx-coroutines-reactor

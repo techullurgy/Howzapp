@@ -1,0 +1,17 @@
+# Sample service – data: R2DBC (Postgres) repositories for samplees, views and the contact projection, and the realtime
+# notifier. Schema: resources/db/migration (Flyway, run by sample-service-app).
+product: jvm/lib
+
+apply:
+  - //ktc-templates/base.module-template.yaml
+  - //ktc-templates/base-server.module-template.yaml
+  - //ktc-templates/server-data.module-template.yaml
+
+dependencies:
+  - ../sample-service-domain
+  - ../../platform/platform-messaging
+  - ../../platform/platform-r2dbc
+  - ../../../app-common
+
+test-dependencies:
+  - ../../platform/platform-testing

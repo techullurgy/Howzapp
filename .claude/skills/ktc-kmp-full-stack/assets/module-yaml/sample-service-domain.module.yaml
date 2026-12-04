@@ -1,0 +1,11 @@
+# Sample service – domain: 24-hour samplees, who may see them (mutual contacts, from the user service's contact
+# events), views, and expiry. Ports only; adapters in sample-service-data.
+product: jvm/lib
+
+apply:
+  - //ktc-templates/base.module-template.yaml
+  - //ktc-templates/base-server.module-template.yaml
+  - //ktc-templates/server-domain.module-template.yaml
+
+dependencies:
+  - ../../platform/platform-domain: exported

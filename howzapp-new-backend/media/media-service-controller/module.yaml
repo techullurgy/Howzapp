@@ -1,0 +1,18 @@
+# Media service – controller (inbound adapters): `GET /signing-url` and `POST /commit` (howzapp-common DTOs ↔ upload use
+# cases; the caller comes from the access token) and the periodic clean-up of uploads that were never committed.
+product: jvm/lib
+
+apply:
+  - //ktc-templates/base.module-template.yaml
+  - //ktc-templates/base-server.module-template.yaml
+  - //ktc-templates/server-controller.module-template.yaml
+
+dependencies:
+  - ../media-service-domain
+  - ../../platform/platform-security
+  - ../../../howzapp-common
+
+test-dependencies:
+  - ../../platform/platform-web
+  # Jwt / security context types to sign test requests in.
+  - org.springframework.boot:spring-boot-starter-security-oauth2-resource-server

@@ -18,7 +18,7 @@ captures
 **/xcshareddata/WorkspaceSettings.xcsettings
 node_modules/
 
-gradle/wrapper/gradle-wrapper.properties
+gradle-wrapper.properties
 androidApp/release
 desktopApp/bin
 
@@ -28,3 +28,10 @@ keystore/
 
 # Antigravity | Gemini AI
 .artifacts/
+
+# Claude Code personal & temporary files
+.claude/settings.local.json
+CLAUDE.local.md
+.claude/worktrees/
+.claude/tmp/
+.claude/cache/

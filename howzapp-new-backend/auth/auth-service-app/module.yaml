@@ -1,0 +1,35 @@
+# Auth service – the runnable application: wiring, configuration, JWKS endpoint, Flyway schema migration.
+# Run: ./kotlin run -m auth-service-app (needs Postgres and Kafka; see knowledge-base/backend.md).
+product: jvm/app
+
+apply:
+  - //ktc-templates/base.module-template.yaml
+  - //ktc-templates/base-server.module-template.yaml
+  - //ktc-templates/server-app.module-template.yaml
+  - //ktc-templates/server-kafka.module-template.yaml
+
+settings:
+  jvm:
+    mainClass: com.techullurgy.howzapp.server.auth.AuthServiceApplicationKt
+
+dependencies:
+  - ../auth-service-domain
+  - ../auth-service-controller
+  - ../auth-service-data
+  - ../../platform/platform-web
+  - ../../platform/platform-security
+  - ../../platform/platform-messaging
+  - org.springframework.boot:spring-boot-starter-security-oauth2-resource-server
+  - org.springframework.boot:spring-boot-starter-r2dbc
+  - org.postgresql:r2dbc-postgresql
+  - org.springframework.boot:spring-boot-starter-flyway
+  - org.flywaydb:flyway-database-postgresql
+  - org.postgresql:postgresql
+
+test-dependencies:
+  - io.r2dbc:r2dbc-h2
+  - com.h2database:h2
+  - org.springframework.cloud:spring-cloud-stream-test-binder
+  - org.springframework.boot:spring-boot-starter-webflux-test
+  - ../../platform/platform-testing
+  - ../../../howzapp-common

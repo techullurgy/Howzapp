@@ -1,0 +1,32 @@
+# Applied, after base.module-template.yaml, to EVERY module under backend/.
+# Spring Boot (WebFlux + Kotlin coroutines) defaults for the server modules. Layer-specific dependencies come from the
+# server-domain / server-controller / server-data / server-app templates.
+settings:
+  springBoot:
+    enabled: true
+    # Keep in step with $libs.spring.cloud.bom: Spring Cloud 2026.0.0 is the release train built on Boot 4.2.0.
+    version: 4.2.0
+  kotlin:
+    # Enabling Spring Boot already adds -Xjsr305=strict (Spring's nullability annotations become Kotlin nullability).
+    # Kotlin 2.4 already puts annotations on constructor properties on both the parameter and the field
+    # (-Xannotation-default-target=param-property is the default), so validation annotations need no use-site target.
+    # Spring proxies (@Configuration, @Transactional, @Component, …) need open classes.
+    allOpen:
+      enabled: true
+      presets:
+        - spring
+    # kotlinx.serialization is the only JSON library (no Jackson).
+    serialization: enabled
+  jvm:
+    # -parameters, so Spring can bind by parameter name.
+    storeParameterNames: true
+
+dependencies:
+  - bom: $libs.spring.cloud.bom
+  - org.jetbrains.kotlin:kotlin-reflect
+  - org.jetbrains.kotlinx:kotlinx-coroutines-core
+
+test-dependencies:
+  - org.springframework.boot:spring-boot-starter-test
+  - org.jetbrains.kotlinx:kotlinx-coroutines-test
+  - $libs.mockk

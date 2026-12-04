@@ -1,0 +1,17 @@
+# Auth service – data: R2DBC (Postgres) repositories, RS256 JWT issuing, secrets, the code sender and the event
+# publisher. Schema: resources/db/migration (Flyway, run by auth-app over JDBC).
+product: jvm/lib
+
+apply:
+  - //ktc-templates/base.module-template.yaml
+  - //ktc-templates/base-server.module-template.yaml
+  - //ktc-templates/server-data.module-template.yaml
+
+dependencies:
+  - ../auth-service-domain
+  - ../../platform/platform-messaging
+  - ../../platform/platform-r2dbc
+  - org.springframework.security:spring-security-oauth2-jose
+
+test-dependencies:
+  - ../../platform/platform-testing

@@ -1,0 +1,16 @@
+# Shared security for every service except auth's token issuing: a default-deny WebFlux resource server that accepts
+# the auth service's JWTs, and the `Actor` argument resolver (controllers take `actor: Actor`). Auto-configured.
+product: jvm/lib
+
+apply:
+  - //ktc-templates/base.module-template.yaml
+  - //ktc-templates/base-server.module-template.yaml
+  - //ktc-templates/server-controller.module-template.yaml
+
+dependencies:
+  - ../platform-domain: exported
+  - org.springframework.boot:spring-boot-autoconfigure
+  - org.springframework.boot:spring-boot-starter-security-oauth2-resource-server
+
+test-dependencies:
+  - org.springframework.boot:spring-boot-starter-security-test

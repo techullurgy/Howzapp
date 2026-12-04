@@ -1,0 +1,3 @@
+# Files uploaded through the fake server (sample media in test-* folders stays tracked if you add it)
+/uploaded/*
+!/uploaded/.gitkeep

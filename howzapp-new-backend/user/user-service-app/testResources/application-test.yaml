@@ -1,0 +1,14 @@
+# In-memory H2 (PostgreSQL mode) instead of Postgres, the in-process test binder instead of Kafka, and a test key for
+# access tokens (UserServiceApplicationTest.Tokens): no Docker or auth service needed.
+spring:
+  r2dbc:
+    url: r2dbc:h2:mem:///user-app;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  flyway:
+    url: jdbc:h2:mem:user-app;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    user: sa
+    password: ""
+  cloud:
+    stream:
+      default-binder: integration

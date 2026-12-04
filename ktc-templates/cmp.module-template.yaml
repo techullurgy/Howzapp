@@ -1,0 +1,21 @@
+
+
+settings:
+  compose:
+    enabled: true
+    resources:
+      packageName: com.techullurgy.whatsapp.resources
+      # Generate public accessors so other modules (and previews) can use Res.*
+      exposedAccessors: true
+
+dependencies:
+  - $compose.runtime
+  - $compose.foundation
+  - $compose.ui
+  - $compose.preview
+  - $compose.hotReload.runtimeApi
+  - $libs.androidx.lifecycle.viewmodel.compose
+  - $libs.androidx.lifecycle.runtime.compose
+
+dependencies@android:
+  - $compose.uiTooling

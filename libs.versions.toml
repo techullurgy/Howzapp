@@ -1,0 +1,105 @@
+[versions]
+logback = "1.6.2"
+androidx-core = "1.19.0"
+androidx-startup = "1.2.0"
+androidx-activity-compose = "1.13.0"
+androidx-lifecycle = "2.11.0"
+androidx-navigation3 = "1.2.0-alpha05"
+androidx-savedstate = "1.4.0"
+androidx-room3 = "3.0.3"
+androidx-sqlite = "2.7.1"
+androidx-paging3 = "3.5.0"
+androidx-datastore = "1.3.0"
+camerax = "1.7.0"
+kotlinx-coroutines = "1.11.0"
+kotlinx-serialization = "1.12.0-RC"
+kotlinx-datetime = "0.8.0"
+kotlinx-io = "0.9.1"
+koin = "4.2.2"
+koin-compiler-plugin = "1.2.3"
+jetbrains-navigation3 = "1.2.0"
+jetbrains-lifecycle = "2.11.0"
+appstate = "1.0.0-alpha03"
+media3 = "1.11.1"
+coil = "3.6.3"
+kotlin-wrappers = "2026.9.2"
+junit = "4.13.2"
+assertk = "0.28.1"
+turbine = "1.2.1"
+robolectric = "4.18.1"
+androidx-test-core = "1.6.1"
+
+# Server (howzapp-new-backend). Spring Boot itself is pinned in ktc-templates/base-server.module-template.yaml
+# (settings.springBoot.version = 4.2.0); spring-cloud 2026.0.0 is the release train built on Boot 4.2.0.
+spring-cloud = "2026.0.0"
+awssdk = "2.59.16"
+mockk = "1.14.13"
+archunit = "1.5.1"
+
+[libraries]
+camerax-core = { module = "androidx.camera:camera-core", version.ref = "camerax" }
+camerax-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
+camerax-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
+camerax-video = { module = "androidx.camera:camera-video", version.ref = "camerax" }
+camerax-compose = { module = "androidx.camera:camera-compose", version.ref = "camerax" }
+androidx-datastore-preferences-core = { module = "androidx.datastore:datastore-preferences-core", version.ref = "androidx-datastore" }
+logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
+androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidx-core" }
+androidx-startup-runtime = { module = "androidx.startup:startup-runtime", version.ref = "androidx-startup" }
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity-compose" }
+androidx-lifecycle-viewmodel-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "androidx-lifecycle" }
+androidx-lifecycle-runtime-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose", version.ref = "androidx-lifecycle" }
+androidx-navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "androidx-navigation3" }
+androidx-navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "androidx-navigation3" }
+androidx-savedstate-compose = { module = "org.jetbrains.androidx.savedstate:savedstate-compose", version.ref = "androidx-savedstate" }
+androidx-room3-runtime = { module = "androidx.room3:room3-runtime", version.ref = "androidx-room3" }
+androidx-room3-compiler = { module = "androidx.room3:room3-compiler", version.ref = "androidx-room3" }
+androidx-room3-paging = { module = "androidx.room3:room3-paging", version.ref = "androidx-room3" }
+androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "androidx-sqlite" }
+androidx-sqlite-web = { module = "androidx.sqlite:sqlite-web", version.ref = "androidx-sqlite" }
+androidx-paging-common = { module = "androidx.paging:paging-common", version.ref = "androidx-paging3" }
+androidx-paging-compose = { module = "androidx.paging:paging-compose", version.ref = "androidx-paging3" }
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
+kotlinx-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "kotlinx-coroutines" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
+kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
+kotlinx-io-core = { module = "org.jetbrains.kotlinx:kotlinx-io-core", version.ref = "kotlinx-io" }
+koin-compiler-plugin = { module = "io.insert-koin:koin-compiler-plugin", version.ref = "koin-compiler-plugin" }
+koin-annotations = { module = "io.insert-koin:koin-annotations", version.ref = "koin" }
+koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
+koin-android = { module = "io.insert-koin:koin-android", version.ref = "koin" }
+koin-compose = { module = "io.insert-koin:koin-compose", version.ref = "koin" }
+koin-compose-viewmodel = { module = "io.insert-koin:koin-compose-viewmodel", version.ref = "koin" }
+koin-compose-navigation3 = { module = "io.insert-koin:koin-compose-navigation3", version.ref = "koin" }
+jetbrains-navigation3 = { module = "org.jetbrains.androidx.navigation3:navigation3-ui", version.ref = "jetbrains-navigation3" }
+jetbrains-navigation3-viewmodel = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "jetbrains-lifecycle" }
+appstate-transform = { module = "androidx.appstate.transform:transform", version.ref = "appstate" }
+appstate-statestore = { module = "androidx.appstate.statestore:statestore", version.ref = "appstate" }
+appstate-transform-testing = { module = "androidx.appstate.transform:transform-testing", version.ref = "appstate" }
+media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "media3" }
+media3-exoplayer-hls = { module = "androidx.media3:media3-exoplayer-hls", version.ref = "media3" }
+media3-session = { module = "androidx.media3:media3-session", version.ref = "media3" }
+media3-common = { module = "androidx.media3:media3-common", version.ref = "media3" }
+media3-common-ktx = { module = "androidx.media3:media3-common-ktx", version.ref = "media3" }
+media3-ui-compose = { module = "androidx.media3:media3-ui-compose", version.ref = "media3" }
+media3-transformer = { module = "androidx.media3:media3-transformer", version.ref = "media3" }
+media3-effect = { module = "androidx.media3:media3-effect", version.ref = "media3" }
+media3-inspector = { module = "androidx.media3:media3-inspector", version.ref = "media3" }
+media3-inspector-frame = { module = "androidx.media3:media3-inspector-frame", version.ref = "media3" }
+coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
+wrappers-browser = { module = "org.jetbrains.kotlin-wrappers:kotlin-browser", version.ref = "kotlin-wrappers" }
+junit = { module = "junit:junit", version.ref = "junit" }
+assertk = { module = "com.willowtreeapps.assertk:assertk", version.ref = "assertk" }
+turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+androidx-test-core = { module = "androidx.test:core", version.ref = "androidx-test-core" }
+
+# Server (howzapp-new-backend); Spring Boot starters are referenced by coordinates (versions from the Boot BOM)
+spring-cloud-bom = { module = "org.springframework.cloud:spring-cloud-dependencies", version.ref = "spring-cloud" }
+awssdk-bom = { module = "software.amazon.awssdk:bom", version.ref = "awssdk" }
+mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
+archunit-junit5 = { module = "com.tngtech.archunit:archunit-junit5", version.ref = "archunit" }
+
+[plugins]
+koin-compiler-plugin = { id = "io.insert-koin.compiler.plugin", version.ref = "koin-compiler-plugin" }

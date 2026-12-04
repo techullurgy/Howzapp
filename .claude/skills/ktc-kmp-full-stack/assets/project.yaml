@@ -1,0 +1,49 @@
+# Every active module, by path. Comment a line to disable a module.
+modules:
+  # App shells
+  - app/androidApp
+  - app/desktopApp
+  - app/iosApp
+  - shared
+
+  # Core / base / infra / root
+  - core/core-domain
+  - core/core-database
+  - core/core-navigation
+  - core/core-network-http
+  - core/core-presentation
+  - core/core-qualifiers
+  - core/core-session
+  - base/base-network
+  - base/base-session
+  - infra/infra-sync-api
+  - infra/infra-sync-impl
+  - root/root-database
+  - root/root-di
+  - root/root-navigation
+
+  # Features
+  - features/sample/sample-db
+  - features/sample/sample-domain-api
+  - features/sample/sample-domain-impl
+  - features/sample/sample-data
+  - features/sample/sample-presentation-api
+  - features/sample/sample-presentation-impl
+  - features/sample/sample-di
+
+  # Shared contract and local fake backend
+  - app-common
+  - app-fake-server
+
+  # Backend
+  - backend/platform/platform-domain
+  - backend/platform/platform-web
+  - backend/platform/platform-security
+  - backend/platform/platform-messaging
+  - backend/platform/platform-r2dbc
+  - backend/platform/platform-testing
+  - backend/gateway/gateway-service-app
+  - backend/sample/sample-service-domain
+  - backend/sample/sample-service-controller
+  - backend/sample/sample-service-data
+  - backend/sample/sample-service-app

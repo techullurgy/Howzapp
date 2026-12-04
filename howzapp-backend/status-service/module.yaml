@@ -1,0 +1,7 @@
+product: jvm/app
+
+apply:
+  - //ktc-templates/base.module-template.yaml
+
+dependencies:
+  - ../common

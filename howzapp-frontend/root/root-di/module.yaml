@@ -1,0 +1,25 @@
+product:
+  type: kmp/lib
+  platforms: [android, iosArm64, iosSimulatorArm64, jvm]
+apply:
+  - //ktc-templates/base.module-template.yaml
+  - //ktc-templates/common.module-template.yaml
+  - //ktc-templates/koin.module-template.yaml
+settings:
+  android:
+    namespace: com.techullurgy.howzapp.root.di
+dependencies:
+  - ../../features/users/users-di
+  - ../../features/users/users-domain-api
+  - ../../features/auth/auth-di
+  - ../../features/auth/auth-domain-api
+  - ../../features/profile/profile-di
+  - ../../features/chats/chats-di
+  - ../../features/chats/chats-domain-api
+  - ../../features/status/status-di
+  - ../../features/status/status-domain-api
+  - ../root-database
+  - ../../base/base-network
+  - ../../base/base-session
+  - ../../infra/infra-sync-impl
+  - $libs.kotlinx.coroutines.core

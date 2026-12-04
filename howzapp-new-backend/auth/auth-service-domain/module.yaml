@@ -1,0 +1,11 @@
+# Auth service – domain: phone sign-in with one-time codes, sessions with rotating refresh tokens. Ports only; the
+# adapters live in auth-data.
+product: jvm/lib
+
+apply:
+  - //ktc-templates/base.module-template.yaml
+  - //ktc-templates/base-server.module-template.yaml
+  - //ktc-templates/server-domain.module-template.yaml
+
+dependencies:
+  - ../../platform/platform-domain: exported

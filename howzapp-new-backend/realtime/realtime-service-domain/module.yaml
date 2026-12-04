@@ -1,0 +1,13 @@
+# Realtime service – domain: websocket connections of this instance, the cluster-wide connection registry (who is
+# connected where), routing of deliveries to the right instance, and first/last-connection events. Ports only;
+# adapters in realtime-service-data.
+product: jvm/lib
+
+apply:
+  - //ktc-templates/base.module-template.yaml
+  - //ktc-templates/base-server.module-template.yaml
+  - //ktc-templates/server-domain.module-template.yaml
+
+dependencies:
+  - ../../platform/platform-domain: exported
+  - org.jetbrains.kotlinx:kotlinx-coroutines-core

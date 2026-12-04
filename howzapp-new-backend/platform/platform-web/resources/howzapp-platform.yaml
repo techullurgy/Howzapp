@@ -1,0 +1,24 @@
+# Defaults shared by every service. Each <service>-app imports this file first
+# (spring.config.import: classpath:howzapp-platform.yaml) and overrides what it needs.
+spring:
+  kotlinx:
+    serialization:
+      json:
+        # Same as howzapp-common's HttpJson: new fields from either side don't break the other.
+        ignore-unknown-keys: true
+  main:
+    banner-mode: off
+
+server:
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never

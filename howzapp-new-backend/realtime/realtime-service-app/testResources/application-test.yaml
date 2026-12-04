@@ -1,0 +1,16 @@
+# One instance with the in-memory registry instead of Redis, the in-process test binder instead of Kafka, and a test key
+# for access tokens (RealtimeServiceApplicationTest.Tokens): no Docker or auth service needed.
+spring:
+  cloud:
+    stream:
+      default-binder: integration
+
+management:
+  health:
+    redis:
+      enabled: false
+
+howzapp:
+  realtime:
+    cluster: single
+    ping-interval: 1h

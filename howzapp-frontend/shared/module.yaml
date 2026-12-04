@@ -1,0 +1,23 @@
+product:
+  type: kmp/lib
+  platforms: [android, iosArm64, iosSimulatorArm64, jvm]
+apply:
+  - //ktc-templates/base.module-template.yaml
+  - //ktc-templates/common.module-template.yaml
+  - //ktc-templates/cmp.module-template.yaml
+  - //ktc-templates/koin.module-template.yaml
+settings:
+  android:
+    namespace: com.techullurgy.howzapp.shared
+dependencies:
+  - ../core/core-presentation
+  - ../root/root-di
+  - ../root/root-navigation
+  - ../features/chats/chats-presentation-api
+  - ../features/status/status-presentation-api
+  - ../features/auth/auth-domain-api
+  - ../features/auth/auth-presentation-api
+  - ../features/profile/profile-presentation-api
+  - $libs.koin.compose
+  - $libs.androidx.lifecycle.viewmodel.compose
+  - $libs.kotlinx.coroutines.core

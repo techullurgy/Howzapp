@@ -1,0 +1,56 @@
+spring:
+  config:
+    import: classpath:howzapp-platform.yaml
+  application:
+    name: user-service
+  r2dbc:
+    url: ${USER_DB_R2DBC_URL:r2dbc:postgresql://localhost:5432/howzapp_user}
+    username: ${USER_DB_USER:howzapp}
+    password: ${USER_DB_PASSWORD:}
+  flyway:
+    # Flyway migrates over JDBC; the service itself only uses R2DBC.
+    url: ${USER_DB_JDBC_URL:jdbc:postgresql://localhost:5432/howzapp_user}
+    user: ${USER_DB_USER:howzapp}
+    password: ${USER_DB_PASSWORD:}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Keys and issuer of the auth service's access tokens (the issuer is only compared, never fetched).
+          jwk-set-uri: ${AUTH_JWKS_URI:http://localhost:8081/.well-known/jwks.json}
+          issuer-uri: ${AUTH_JWT_ISSUER:https://auth.howzapp}
+  cloud:
+    function:
+      definition: accountEvents;connectionEvents
+    stream:
+      bindings:
+        accountEvents-in-0:
+          destination: auth.events
+          group: user-service
+        connectionEvents-in-0:
+          destination: realtime.connections
+          group: user-service
+        userEvents:
+          destination: user.events
+        realtimeOutbound:
+          destination: realtime.outbound
+      kafka:
+        binder:
+          brokers: ${KAFKA_BROKERS:localhost:9092}
+        bindings:
+          # Events of one user (contact owner / delivery recipient) stay on one partition, in order.
+          userEvents:
+            producer:
+              message-key-expression: headers['eventKey'].bytes
+          realtimeOutbound:
+            producer:
+              message-key-expression: headers['eventKey'].bytes
+          accountEvents-in-0:
+            consumer:
+              enable-dlq: true
+          connectionEvents-in-0:
+            consumer:
+              enable-dlq: true
+
+server:
+  port: ${PORT:8082}

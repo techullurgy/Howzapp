@@ -1,0 +1,44 @@
+spring:
+  config:
+    import: classpath:howzapp-platform.yaml
+  application:
+    name: auth-service
+  r2dbc:
+    url: ${AUTH_DB_R2DBC_URL:r2dbc:postgresql://localhost:5432/howzapp_auth}
+    username: ${AUTH_DB_USER:howzapp}
+    password: ${AUTH_DB_PASSWORD:}
+  flyway:
+    # Flyway migrates over JDBC; the service itself only uses R2DBC.
+    url: ${AUTH_DB_JDBC_URL:jdbc:postgresql://localhost:5432/howzapp_auth}
+    user: ${AUTH_DB_USER:howzapp}
+    password: ${AUTH_DB_PASSWORD:}
+  cloud:
+    stream:
+      bindings:
+        authEvents:
+          destination: auth.events
+      kafka:
+        binder:
+          brokers: ${KAFKA_BROKERS:localhost:9092}
+        bindings:
+          authEvents:
+            producer:
+              # Events of one user stay on one partition, in order.
+              message-key-expression: headers['eventKey'].bytes
+
+server:
+  port: ${PORT:8081}
+
+howzapp:
+  security:
+    public-paths:
+      - /auth/**
+      - /.well-known/jwks.json
+  auth:
+    jwt:
+      issuer: ${AUTH_JWT_ISSUER:https://auth.howzapp}
+      key-id: ${AUTH_JWT_KEY_ID:auth-1}
+      private-key-pem: ${AUTH_JWT_PRIVATE_KEY:}
+      allow-generated-key: ${AUTH_JWT_ALLOW_GENERATED_KEY:false}
+    sms:
+      provider: ${AUTH_SMS_PROVIDER:log}

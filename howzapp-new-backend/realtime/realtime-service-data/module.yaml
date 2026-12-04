@@ -1,0 +1,18 @@
+# Realtime service – data: the connection registry and the instance relay on Redis (cluster mode) or in memory (one
+# instance), and the publisher of connection events (`realtime.connections`).
+product: jvm/lib
+
+apply:
+  - //ktc-templates/base.module-template.yaml
+  - //ktc-templates/base-server.module-template.yaml
+  - //ktc-templates/server-data.module-template.yaml
+
+dependencies:
+  - ../realtime-service-domain
+  - ../../platform/platform-messaging
+  - org.springframework.data:spring-data-redis
+
+test-dependencies:
+  - ../../platform/platform-testing
+  # Lettuce, for the Redis contract test (runs only when HOWZAPP_TEST_REDIS_URL is set, e.g. in CI).
+  - io.lettuce:lettuce-core

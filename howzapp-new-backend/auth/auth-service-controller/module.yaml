@@ -1,0 +1,14 @@
+# Auth service – controller: the public `/auth/*` REST API (howzapp-common DTOs ↔ auth use cases).
+product: jvm/lib
+
+apply:
+  - //ktc-templates/base.module-template.yaml
+  - //ktc-templates/base-server.module-template.yaml
+  - //ktc-templates/server-controller.module-template.yaml
+
+dependencies:
+  - ../auth-service-domain
+  - ../../../howzapp-common
+
+test-dependencies:
+  - ../../platform/platform-web

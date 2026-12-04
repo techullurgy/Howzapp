@@ -1,0 +1,36 @@
+# Media service – the runnable application: wiring, configuration, Flyway schema migration, the S3 client.
+# Run: ./kotlin run -m media-service-app (needs Postgres, an S3-compatible bucket and the auth service's JWKS; see
+# knowledge-base/backend.md).
+product: jvm/app
+
+apply:
+  - //ktc-templates/base.module-template.yaml
+  - //ktc-templates/base-server.module-template.yaml
+  - //ktc-templates/server-app.module-template.yaml
+
+settings:
+  jvm:
+    mainClass: com.techullurgy.howzapp.server.media.MediaServiceApplicationKt
+
+dependencies:
+  - ../media-service-domain
+  - ../media-service-controller
+  - ../media-service-data
+  - ../../platform/platform-web
+  - ../../platform/platform-security
+  - org.springframework.boot:spring-boot-starter-security-oauth2-resource-server
+  - org.springframework.boot:spring-boot-starter-r2dbc
+  - org.postgresql:r2dbc-postgresql
+  - org.springframework.boot:spring-boot-starter-flyway
+  - org.flywaydb:flyway-database-postgresql
+  - org.postgresql:postgresql
+  - bom: $libs.awssdk.bom
+  - software.amazon.awssdk:s3
+
+test-dependencies:
+  - io.r2dbc:r2dbc-h2
+  - com.h2database:h2
+  - org.springframework.boot:spring-boot-starter-webflux-test
+  - io.projectreactor.netty:reactor-netty-http
+  - ../../platform/platform-testing
+  - ../../../howzapp-common
