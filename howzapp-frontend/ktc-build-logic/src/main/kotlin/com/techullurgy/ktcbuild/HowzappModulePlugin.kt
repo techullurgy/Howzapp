@@ -130,14 +130,16 @@ class HowzappModulePlugin : Plugin<Project> {
             return "$name-${if (arm) "arm64" else "x64"}"
         }
 
+        // The Kotlin Toolchain puts the whole transitive closure on a module's compile classpath, whether or not a
+        // dependency is `exported`; `api` reproduces that, so source that compiles there compiles here too.
         fun KotlinDependencyHandler.add(dep: Dep) {
             when (val notation = resolve(dep.ref)) {
                 is Provider<*> -> {
                     @Suppress("UNCHECKED_CAST")
                     val provider = notation as Provider<MinimalExternalModuleDependency>
-                    if (dep.exported) api(provider) else implementation(provider)
+                    api(provider)
                 }
-                else -> if (dep.exported) api(notation) else implementation(notation)
+                else -> api(notation)
             }
         }
 
