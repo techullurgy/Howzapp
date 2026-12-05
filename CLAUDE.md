@@ -113,6 +113,15 @@ The design system (theme presets, mesh, glass, motion helpers, adaptive widths) 
   item is added, changed or done.
 - A new feature gets a new `knowledge-base/frontend/feature-<name>.md` following the same structure.
 
+## How-to-run docs (keep them current)
+
+`how-to-run/*.md` are the tester guides for checking the app against the fake server (setup, one guide per feature area, reference).
+**Whenever app behaviour changes, a feature is added or updated, or the fake server changes** (a route, DTO, websocket event, seed
+data, simulation rule, limit, setting or dev route), update the affected guide(s) in the same change: steps, expected results,
+verification checklists, negative cases, and the cheat sheets in `how-to-run/11-reference-and-troubleshooting.md`. Add a new numbered
+guide (and a row in `how-to-run/README.md`) for a new feature area. Keep them consistent with `knowledge-base/fake-server.md` and the
+feature's knowledge-base file.
+
 ## UI previews
 
 - Every previewable composable gets private `@Preview`s (`androidx.compose.ui.tooling.preview.*`) in the **same file**, one previewable component per file
