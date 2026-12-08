@@ -52,8 +52,9 @@ Per-module settings are extra properties in the module script, set after the plu
 `extra["howzapp.namespace"] = "…"`, `extra["howzapp.applicationId"] = "…"`, `extra["howzapp.mainClass"] = "…"`.
 
 Dependencies: libraries expose their dependencies with `api` (as before, so a dependency's transitive types stay visible
-to consumers); apps and tests use `implementation` / `testImplementation`. Server modules declare dependencies without
-versions (the Spring Boot and Spring Cloud BOMs are added by `howzapp.spring-library`).
+to consumers); apps and tests use `implementation` / `testImplementation`. Server modules use version-less
+catalog aliases (e.g. `libs.spring.boot.starter.webflux`), never string coordinates; the versions come from the Spring Boot,
+Spring Cloud and AWS SDK BOMs (the first two are added by `howzapp.spring-library`).
 
 ### Commands
 

@@ -473,16 +473,16 @@ Versions: `libs.versions.toml` (repo root); references `$libs.<alias>`.
 
 | Dependency | Used for | Where |
 |---|---|---|
-| Kotlin 2.4.21, Gradle (`./gradlew :<module>:jvmTest`) | build | all modules |
+| Kotlin 2.5.0, Gradle (`./gradlew :<module>:jvmTest`) | build | all modules |
 | Compose Multiplatform + Material3 | UI | presentation-impl (`cmp` template) |
-| Koin 4.2.2 + koin-compiler-plugin 1.2.3 (`@Factory`, `@Singleton`, `@Scoped`, `@KoinViewModel`, `@InjectedParam`, `@Provided`, `@ComponentScan`) | DI; `koin-compose`, `-viewmodel`, `-navigation3` | all layers |
+| Koin 4.2.2 + koin-compiler-plugin 1.2.4 (`@Factory`, `@Singleton`, `@Scoped`, `@KoinViewModel`, `@InjectedParam`, `@Provided`, `@ComponentScan`) | DI; `koin-compose`, `-viewmodel`, `-navigation3` | all layers |
 | Room3 3.0.3 + KSP, `room3-paging`, `sqlite-bundled` | local DB, PagingSource | chats-db, root-database |
-| AndroidX Paging 3.5.0 (`paging-common`, `paging-compose`) | message paging + RemoteMediator | domain, data, presentation |
+| AndroidX Paging 3.5.3 (`paging-common`, `paging-compose`) | message paging + RemoteMediator | domain, data, presentation |
 | Navigation3 (JetBrains 1.2.0) | routes (`AppNavKey`) | presentation-api/impl |
 | Lifecycle ViewModel (2.11.0) | ViewModels, ViewModelStoreProvider | presentation-impl |
-| kotlinx-coroutines 1.11.0, kotlinx-serialization 1.12.0-RC, kotlinx-datetime 0.8.0 | async, JSON, time | all |
+| kotlinx-coroutines 1.11.0, kotlinx-serialization 1.13.0, kotlinx-datetime 0.8.0 | async, JSON, time | all |
 | Ktor (inside `base/base-network`) | HTTP + websocket, via `core/core-network-http`, `core-network-fileupload`, `core-network-websockets` | data (not directly) |
-| Coil 3.6.3 | image loading (`AppAsyncImage`) | `core/core-presentation` |
+| Coil 3.7.0 | image loading (`AppAsyncImage`) | `core/core-presentation` |
 | Media3 1.11.1 | Android audio/video behind `core/core-ui-media` (`MediaPlayerWrapper`) | voice notes |
 | Android `DownloadManager`, iOS `NSURLSession` (background), `androidx.startup` + `androidx.core` (ktx) | platform downloads, Android context init, receiver registration | `core/core-download` |
 | Internal: `core/core-download` (`FileDownloader`, `MediaStorage`), `core/core-ui-filepicker`, `core/core-ui-voicerecorder`, `core/core-ui-permissions`, `core/core-files` (`PlatformFile`), `core/core-utils` (`bufferUniqueSequential`), `core/core-domain` (`AppConnectionState`), `infra/infra-sync-api` | platform capabilities | presentation / data |

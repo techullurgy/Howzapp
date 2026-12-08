@@ -55,7 +55,8 @@ annotations, so requests are validated in the controller mappers.
 Every module applies `base` + `base-server`, then its layer template (`server-domain`, `server-controller`,
 `server-data`, `server-app`); apps that use Kafka add the Kafka binder and an exclusion of the optional
 `lz4-java` codec (kept from the earlier setup — so never set `compression.type=lz4`). Versions: Spring Boot 4.2.0 (`base-server`), Spring Cloud 2026.0.0, AWS SDK, MockK,
-ArchUnit (`libs.versions.toml`).
+ArchUnit (`libs.versions.toml`). Every library is a catalog alias (`libs.…`); Spring, R2DBC, Postgres, Flyway, H2,
+Redis and AWS S3 entries carry no version, which comes from the Spring Boot / Spring Cloud / AWS SDK BOMs.
 
 ## Platform modules (phase 0, done)
 

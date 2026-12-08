@@ -188,7 +188,7 @@ Versions: `libs.versions.toml`. Same stack as the conversation feature; status-s
 
 | Dependency | Used for |
 |---|---|
-| Gradle / Kotlin 2.4.21 | build; commands `./gradlew :<module>:jvmTest`, `./gradlew :<module>:jvmTest --tests '…'` |
+| Gradle / Kotlin 2.5.0 | build; commands `./gradlew :<module>:jvmTest`, `./gradlew :<module>:jvmTest --tests '…'` |
 | Compose Multiplatform + Material3 (`$compose.material3`) | viewer UI, `ModalBottomSheet`, `HorizontalPager` |
 | Koin 4.2.2 + compiler plugin (annotations; `module<T>()` from `org.koin.plugin.module.dsl`) | DI; `koin-compose`, `-viewmodel`, `-navigation3` |
 | Room3 3.0.3 + KSP | `status-db`; tables registered in `HowzappRoomDatabase` |

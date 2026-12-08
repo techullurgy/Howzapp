@@ -5,14 +5,14 @@ plugins {
 extra["howzapp.mainClass"] = "com.techullurgy.howzapp.server.gateway.GatewayServiceApplicationKt"
 
 dependencies {
-    implementation("org.springframework.boot:spring-boot-starter-webflux")
-    implementation("org.springframework.boot:spring-boot-starter-actuator")
-    implementation("org.springframework.boot:spring-boot-starter-kotlinx-serialization-json")
+    implementation(libs.spring.boot.starter.webflux)
+    implementation(libs.spring.boot.starter.actuator)
+    implementation(libs.spring.boot.starter.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.reactor)
     implementation(project(":platform-web"))
     implementation(project(":platform-security"))
-    implementation("org.springframework.cloud:spring-cloud-starter-gateway-server-webflux")
-    implementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server")
-    implementation("org.springframework.boot:spring-boot-starter-data-redis-reactive")
-    testImplementation("org.springframework.boot:spring-boot-starter-webflux-test")
+    implementation(libs.spring.cloud.starter.gateway.server.webflux)
+    implementation(libs.spring.boot.starter.security.oauth2.resource.server)
+    implementation(libs.spring.boot.starter.data.redis.reactive)
+    testImplementation(libs.spring.boot.starter.webflux.test)
 }

@@ -1,54 +1,54 @@
 [versions]
-logback = "1.6.2"
-androidx-core = "1.19.0"
+logback = "1.6.8"
+androidx-core = "1.19.1"
 androidx-startup = "1.2.0"
 androidx-activity-compose = "1.13.0"
 androidx-lifecycle = "2.11.0"
-androidx-navigation3 = "1.2.0-alpha05"
+androidx-navigation3 = "1.2.2"
 androidx-savedstate = "1.4.0"
 androidx-room3 = "3.0.3"
 androidx-sqlite = "2.7.1"
-androidx-paging3 = "3.5.0"
+androidx-paging3 = "3.5.3"
 androidx-datastore = "1.3.0"
 camerax = "1.7.0"
 kotlinx-coroutines = "1.11.0"
-kotlinx-serialization = "1.12.0-RC"
+kotlinx-serialization = "1.13.0"
 kotlinx-datetime = "0.8.0"
-kotlinx-io = "0.9.1"
+kotlinx-io = "0.9.3"
 koin = "4.2.2"
-koin-compiler-plugin = "1.2.3"
+koin-compiler-plugin = "1.2.4"
 jetbrains-navigation3 = "1.2.0"
 jetbrains-lifecycle = "2.11.0"
-appstate = "1.0.0-alpha03"
+appstate = "1.0.0-alpha04"
 media3 = "1.11.1"
-coil = "3.6.3"
-kotlin-wrappers = "2026.9.2"
+coil = "3.7.0"
+kotlin-wrappers = "2026.12.0"
 junit = "4.13.2"
 assertk = "0.28.1"
 turbine = "1.2.1"
 robolectric = "4.18.1"
-androidx-test-core = "1.6.1"
+androidx-test-core = "1.7.0"
 
 # Server (howzapp-new-backend). Spring Boot 4.2.0 is the BOM and plugin version; spring-cloud 2026.0.0 is the release
 # train built on Boot 4.2.0. Keep the two in step.
 spring-boot = "4.2.0"
 spring-cloud = "2026.0.0"
-awssdk = "2.59.16"
+awssdk = "2.60.1"
 mockk = "1.14.13"
 archunit = "1.5.1"
 
 # Build tooling (Gradle plugins used by build-logic)
-kotlin = "2.4.21"
-agp = "9.4.0"
+kotlin = "2.5.0"
+agp = "9.5.3"
 android-compile-sdk = "37"
 android-min-sdk = "24"
 android-target-sdk = "37"
-compose-multiplatform = "1.12.0"
-compose-material3 = "1.11.0-alpha07" # material3 release published alongside Compose Multiplatform 1.12.x
-compose-hot-reload = "1.2.0"
+compose-multiplatform = "1.13.0"
+compose-material3 = "1.13.0" # material3 release published alongside Compose Multiplatform 1.13.x
+compose-hot-reload = "1.3.0"
 ksp = "2.3.15"
 ktor = "3.6.2"
-mokkery = "3.6.0"
+mokkery = "3.7.0"
 
 [libraries]
 camerax-core = { module = "androidx.camera:camera-core", version.ref = "camerax" }
@@ -110,7 +110,40 @@ turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 androidx-test-core = { module = "androidx.test:core", version.ref = "androidx-test-core" }
 
-# Server (howzapp-new-backend); Spring Boot starters are referenced by coordinates (versions from the Boot BOM)
+# Server (howzapp-new-backend). Entries without a version: the Spring Boot, Spring Cloud and AWS SDK BOMs supply it
+spring-boot-starter-webflux = { module = "org.springframework.boot:spring-boot-starter-webflux" }
+spring-boot-starter-webflux-test = { module = "org.springframework.boot:spring-boot-starter-webflux-test" }
+spring-boot-starter-validation = { module = "org.springframework.boot:spring-boot-starter-validation" }
+spring-boot-starter-actuator = { module = "org.springframework.boot:spring-boot-starter-actuator" }
+spring-boot-starter-kotlinx-serialization-json = { module = "org.springframework.boot:spring-boot-starter-kotlinx-serialization-json" }
+spring-boot-starter-kotlinx-serialization-json-test = { module = "org.springframework.boot:spring-boot-starter-kotlinx-serialization-json-test" }
+spring-boot-starter-security-oauth2-resource-server = { module = "org.springframework.boot:spring-boot-starter-security-oauth2-resource-server" }
+spring-boot-starter-security-test = { module = "org.springframework.boot:spring-boot-starter-security-test" }
+spring-boot-starter-r2dbc = { module = "org.springframework.boot:spring-boot-starter-r2dbc" }
+spring-boot-starter-flyway = { module = "org.springframework.boot:spring-boot-starter-flyway" }
+spring-boot-starter-data-redis-reactive = { module = "org.springframework.boot:spring-boot-starter-data-redis-reactive" }
+spring-boot-autoconfigure = { module = "org.springframework.boot:spring-boot-autoconfigure" }
+spring-context = { module = "org.springframework:spring-context" }
+spring-tx = { module = "org.springframework:spring-tx" }
+spring-r2dbc = { module = "org.springframework:spring-r2dbc" }
+spring-web = { module = "org.springframework:spring-web" }
+spring-messaging = { module = "org.springframework:spring-messaging" }
+spring-data-redis = { module = "org.springframework.data:spring-data-redis" }
+spring-security-oauth2-jose = { module = "org.springframework.security:spring-security-oauth2-jose" }
+spring-cloud-stream = { module = "org.springframework.cloud:spring-cloud-stream" }
+spring-cloud-stream-binder-kafka = { module = "org.springframework.cloud:spring-cloud-stream-binder-kafka" }
+spring-cloud-stream-test-binder = { module = "org.springframework.cloud:spring-cloud-stream-test-binder" }
+spring-cloud-starter-gateway-server-webflux = { module = "org.springframework.cloud:spring-cloud-starter-gateway-server-webflux" }
+slf4j-api = { module = "org.slf4j:slf4j-api" }
+postgresql = { module = "org.postgresql:postgresql" }
+r2dbc-postgresql = { module = "org.postgresql:r2dbc-postgresql" }
+r2dbc-h2 = { module = "io.r2dbc:r2dbc-h2" }
+r2dbc-spi = { module = "io.r2dbc:r2dbc-spi" }
+h2 = { module = "com.h2database:h2" }
+flyway-database-postgresql = { module = "org.flywaydb:flyway-database-postgresql" }
+awssdk-s3 = { module = "software.amazon.awssdk:s3" }
+reactor-netty-http = { module = "io.projectreactor.netty:reactor-netty-http" }
+lettuce-core = { module = "io.lettuce:lettuce-core" }
 spring-cloud-bom = { module = "org.springframework.cloud:spring-cloud-dependencies", version.ref = "spring-cloud" }
 kotlin-reflect = { module = "org.jetbrains.kotlin:kotlin-reflect", version.ref = "kotlin" }
 awssdk-bom = { module = "software.amazon.awssdk:bom", version.ref = "awssdk" }
