@@ -8,7 +8,7 @@ A module that is reached along several paths is drawn once, with several arrows 
   has the colour of the module it points to. The root has a thicker border.
 - `A --> B`: A depends on B (a `project(":B")` entry in A's `build.gradle.kts`). Libraries expose their dependencies
   with `api`, so B is also visible to everything that depends on A; apps use `implementation`.
-- Each node shows the module and its parent folder. Library dependencies, `test-dependencies:` and the commented-out `howzapp-backend/*`
+- Each node shows the module and its parent folder. Library dependencies, `test-dependencies:` and the `howzapp-backend/*` (not built)
   modules are not shown. Update this file when modules or their dependencies change.
 
 ## Modules

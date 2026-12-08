@@ -9,7 +9,7 @@ in a box for its parent folder (`howzapp-frontend/…`): `app` → `shared` → 
 - **Colours:** every module has its own colour (border; the fill is a light tint of it). Every arrow has the colour of
   the module it points to, so all arrows into a module share its colour.
 - `A --> B`: module A depends on module B (a `project(":B")` entry in A's `build.gradle.kts`).
-- Library dependencies (`libs.*`) and the old `howzapp-backend/*` build are not shown.
+- Library dependencies (`libs.*`) and the old `howzapp-backend/*` sources (not built) are not shown.
   Boxes with many modules are laid out in rows of three (invisible layout links, not dependencies).
 - The drawing is wide; zoom in to follow an arrow. Update it when modules or their dependencies change — `linkStyle`
   numbers count every link in order (the invisible ones first), so renumber them when links are added or removed.

@@ -23,9 +23,6 @@ dependencyResolutionManagement {
     }
 }
 
-// The pre-rewrite backend keeps its own Gradle build for reference; it is not migrated further.
-includeBuild("howzapp-backend")
-
 // Project name = folder name, so `:chats-data` is howzapp-frontend/features/chats/chats-data.
 val modules = mapOf(
     // Common (shared by the frontend and the backends)

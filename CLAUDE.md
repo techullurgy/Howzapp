@@ -12,7 +12,7 @@ The Kotlin Toolchain (Amper) is no longer used: there is no `project.yaml`, no `
 - `libs.versions.toml` (repo root) is the one version catalog (`libs.<alias>`, `libs.versions.<alias>`). Compose
   libraries are `libs.compose.<name>`, Ktor artifacts are `io.ktor:ktor-…:${libs.versions.ktor.get()}`.
 - `build-logic/` is an included build with the convention plugins (below). Shared Gradle settings are in `gradle.properties`.
-- `howzapp-backend/` (the old backend) keeps its own, separate Gradle build; it is included from the root for reference only.
+- `howzapp-backend/` (the old backend) has no build any more: its sources are kept for reference only and are not part of the Gradle build.
 
 ### Source layout (folders are not moved)
 
