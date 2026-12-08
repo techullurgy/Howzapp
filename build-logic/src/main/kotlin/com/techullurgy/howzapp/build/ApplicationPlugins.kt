@@ -46,7 +46,7 @@ class AndroidAppPlugin : Plugin<Project> {
             sourceSets.getByName("main") {
                 manifest.srcFile("src/AndroidManifest.xml")
                 res.directories.apply { clear(); add("res") }
-                java.setSrcDirs(listOf("src"))
+                java.directories.apply { clear(); add("src") }
             }
         }
     }
