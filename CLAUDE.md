@@ -76,6 +76,14 @@ use explicit tasks, not `build` / `check`, when working on iOS code. The iOS app
 Verify changes with builds and JVM tests (`jvmTest`, `compileKotlinJvm`); don't launch the app on any platform unless asked.
 Gradle with the configuration cache is on (`gradle.properties`); if a task reports a configuration-cache problem, run it once with `--no-configuration-cache`.
 
+### CI (GitHub Actions)
+`.github/workflows/android-draft-release.yml` runs on every push to a branch other than `main` (one run per branch, a newer push
+cancels the older one). It sets up Java 25, Gradle and the Android SDK (downloaded with the Android CLI), builds
+`:androidApp:assembleDebug`, renders every `@Preview` to PNG with `android preview list --all :androidApp` + `android preview render`
+(`LC_ALL=C.UTF-8` is required: preview file names contain `·`), and recreates the draft release `howzapp-android-<branch>` with
+`howzapp-debug.apk` and `Howzapp-previews.zip`. `android-compile-sdk` in `libs.versions.toml` may be `"37.1"` (API level + minor
+level); the workflow installs the matching `platforms/android-<value>` package.
+
 ### Module diagrams (keep them current)
 `diagrams/` holds Mermaid drawings of the module structure, built from the `include`d modules in `settings.gradle.kts` and
 the `project(":…")` dependencies in each module's `build.gradle.kts`:

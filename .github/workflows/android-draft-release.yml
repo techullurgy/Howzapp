@@ -1,0 +1,124 @@
+name: Android draft release
+
+# Every push to a branch other than `main`: build the debug app, render all Compose @Preview functions to PNG
+# with the Android CLI, and keep ONE draft release per branch ("howzapp-android-<branch>") with both as assets.
+on:
+  push:
+    branches-ignore:
+      - main
+
+# One run per branch; a newer push to the same branch replaces the running one.
+concurrency:
+  group: android-draft-release-${{ github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write # create / delete draft releases
+
+env:
+  # Preview file names contain non-ASCII characters (e.g. "Loading · Dark"); the CLI needs a UTF-8 locale for them.
+  LC_ALL: C.UTF-8
+  LANG: C.UTF-8
+  ANDROID_HOME: /home/runner/android-sdk
+  ANDROID_CLI_URL: https://dl.google.com/android/cli/latest/linux_x86_64/android
+  BUILD_TOOLS: build-tools/36.0.0
+
+jobs:
+  draft-release:
+    name: Generate Draft Release (Android)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Set up Gradle (with caches)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Read the compile SDK from the version catalog
+        id: sdk
+        run: |
+          compile_sdk=$(sed -n 's/^android-compile-sdk *= *"\(.*\)"/\1/p' libs.versions.toml)
+          test -n "$compile_sdk"
+          echo "compile=$compile_sdk" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Android CLI and SDK
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.ANDROID_HOME }}
+            ~/.android/cli
+            ~/.local/bin/android
+          key: android-cli-sdk-${{ runner.os }}-${{ steps.sdk.outputs.compile }}-${{ env.BUILD_TOOLS }}
+
+      - name: Set up Android CLI
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          if [ ! -x "$HOME/.local/bin/android" ]; then
+            curl -fsSL "$ANDROID_CLI_URL" -o "$HOME/.local/bin/android"
+            chmod +x "$HOME/.local/bin/android"
+          fi
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Download Android SDK (Android CLI)
+        run: |
+          android --sdk "$ANDROID_HOME" sdk install \
+            platform-tools \
+            "platforms/android-${{ steps.sdk.outputs.compile }}" \
+            "$BUILD_TOOLS"
+
+      - name: Build Android app (debug)
+        run: ./gradlew :androidApp:assembleDebug --stacktrace
+
+      - name: Render all @Preview functions to PNG (Android CLI)
+        run: |
+          # `render` needs explicit --fqn values, so list the previews of the app and its dependent modules first.
+          android --sdk "$ANDROID_HOME" preview list --all -f json :androidApp > preview-list.json
+          jq -e '.success' preview-list.json > /dev/null
+          mapfile -t fqns < <(jq -r '.previews[].methodFqn' preview-list.json)
+          echo "Found ${#fqns[@]} previews"
+          args=()
+          for fqn in "${fqns[@]}"; do args+=(--fqn "$fqn"); done
+          android --sdk "$ANDROID_HOME" preview render :androidApp -o build/previews "${args[@]}"
+          echo "Rendered $(find build/previews -name '*.png' | wc -l) PNG files"
+
+      - name: Collect release assets
+        run: |
+          mkdir -p dist
+          apk=$(find howzapp-frontend/app/androidApp/build/outputs/apk/debug -name '*.apk' | head -n 1)
+          test -n "$apk"
+          cp "$apk" dist/howzapp-debug.apk
+          (cd build/previews && zip -qr "$GITHUB_WORKSPACE/dist/Howzapp-previews.zip" .)
+          ls -lh dist
+
+      - name: Create or update the draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          name="howzapp-android-${BRANCH}"
+          tag="${name//[^A-Za-z0-9._-]/-}" # git tag; only created when the draft is published
+
+          # `gh release view <tag>` does not see drafts, so find them by name through the API.
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate \
+            | jq -r --arg name "$name" '.[] | select(.draft and .name == $name) | .id' \
+            | while read -r id; do
+                echo "Removing previous draft release $id"
+                gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+              done
+
+          notes="Debug build and Compose previews of branch \`${BRANCH}\` at ${GITHUB_SHA}.
+          Workflow run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+
+          gh release create "$tag" \
+            --draft \
+            --target "$GITHUB_SHA" \
+            --title "$name" \
+            --notes "$notes" \
+            dist/howzapp-debug.apk dist/Howzapp-previews.zip

@@ -40,7 +40,7 @@ archunit = "1.5.1"
 # Build tooling (Gradle plugins used by build-logic)
 kotlin = "2.5.0"
 agp = "9.5.3"
-android-compile-sdk = "37"
+android-compile-sdk = "37.1"
 android-min-sdk = "24"
 android-target-sdk = "37"
 compose-multiplatform = "1.13.0"
