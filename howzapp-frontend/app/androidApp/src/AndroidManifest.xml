@@ -29,8 +29,7 @@
         </activity>
 
         <!--
-            Kotlin Toolchain does not merge kmp/lib manifests into the app,
-            so library androidx.startup initializers are registered here.
+            The androidx.startup initializers of the library modules are registered here explicitly.
         -->
         <provider
             android:name="androidx.startup.InitializationProvider"

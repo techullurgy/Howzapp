@@ -41,7 +41,7 @@ All under `howzapp-frontend/features/status/`.
 
 Module names are prefixed (`status-data`, …) because folder names must be unique repo-wide.
 Also touched outside the feature: `UserDao.findOwner`, `ObtainOwnerUserUseCase` (users), eye icon in
-`ChatIcons.kt`, `root-database`, `root-di`, `project.yaml` (7 modules).
+`ChatIcons.kt`, `root-database`, `root-di`, `settings.gradle.kts` (7 modules).
 
 ## 3. Layers
 
@@ -188,7 +188,7 @@ Versions: `libs.versions.toml`. Same stack as the conversation feature; status-s
 
 | Dependency | Used for |
 |---|---|
-| Kotlin Toolchain / Kotlin 2.4.21 | build; commands `kotlin build -m <module> -p jvm`, `kotlin test -m <module> -p jvm [--include-classes=…]` |
+| Gradle / Kotlin 2.4.21 | build; commands `./gradlew :<module>:jvmTest`, `./gradlew :<module>:jvmTest --tests '…'` |
 | Compose Multiplatform + Material3 (`$compose.material3`) | viewer UI, `ModalBottomSheet`, `HorizontalPager` |
 | Koin 4.2.2 + compiler plugin (annotations; `module<T>()` from `org.koin.plugin.module.dsl`) | DI; `koin-compose`, `-viewmodel`, `-navigation3` |
 | Room3 3.0.3 + KSP | `status-db`; tables registered in `HowzappRoomDatabase` |

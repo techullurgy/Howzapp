@@ -30,7 +30,7 @@ tester's user) is offline, and that receipts catch up. Prerequisites: [01](01-se
 Restart the server with a short access token life:
 
 ```bash
-FAKE_SERVER_ACCESS_TOKEN_TTL_SECONDS=30 ./kotlin run -m howzapp-fake-server
+FAKE_SERVER_ACCESS_TOKEN_TTL_SECONDS=30 ./gradlew :howzapp-fake-server:run
 ```
 
 | # | Who | Action | Expected |

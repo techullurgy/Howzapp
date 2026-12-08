@@ -127,7 +127,7 @@ WebSocket (server → client, discriminator `type`, `UserBasedServerToClient`):
 
 | Dependency | Used for |
 |---|---|
-| Kotlin Toolchain / Kotlin 2.4.21 | build; `kotlin test -m users-data -p jvm` etc. |
+| Gradle / Kotlin 2.4.21 | build; `./gradlew :users-data:jvmTest` etc. |
 | Koin (annotations, `@Provided`) | DI; `UsersDomainModule`, `UsersDataModule`, `usersFeatureConfiguration` |
 | Room3 + KSP | `users-db` |
 | kotlinx-coroutines (+test), serialization | flows, DTOs |

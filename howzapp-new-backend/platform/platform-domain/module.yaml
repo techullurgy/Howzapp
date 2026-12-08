@@ -1,8 +1,0 @@
-# Shared domain kernel for every backend service: domain errors, ids, the actor, time/id ports.
-# Pure Kotlin + coroutines (no web, persistence, messaging, security or JSON).
-product: jvm/lib
-
-apply:
-  - //ktc-templates/base.module-template.yaml
-  - //ktc-templates/base-server.module-template.yaml
-  - //ktc-templates/server-domain.module-template.yaml

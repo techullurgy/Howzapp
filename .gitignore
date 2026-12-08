@@ -18,7 +18,6 @@ captures
 **/xcshareddata/WorkspaceSettings.xcsettings
 node_modules/
 
-gradle-wrapper.properties
 androidApp/release
 desktopApp/bin
 

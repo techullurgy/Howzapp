@@ -11,7 +11,7 @@ on the iOS simulator). Backend, app shell wiring and known gaps: see `todos/todo
 
 All under `howzapp-frontend/features/chats/` (module folder names must be unique across the repo).
 
-| Layer | Module (path in `project.yaml`) | Role |
+| Layer | Module (path in `settings.gradle.kts`) | Role |
 |---|---|---|
 | DB | `chats-db` | Room3 entities, DAOs, relations, type converters |
 | Domain API | `chats-domain-api` | models, `ConversationRepository`, use case / task / observer interfaces, `ChatSyncManager` |
@@ -473,7 +473,7 @@ Versions: `libs.versions.toml` (repo root); references `$libs.<alias>`.
 
 | Dependency | Used for | Where |
 |---|---|---|
-| Kotlin 2.4.21, Kotlin Toolchain (YAML, `kotlin build/test -m <module> -p jvm`) | build | all modules |
+| Kotlin 2.4.21, Gradle (`./gradlew :<module>:jvmTest`) | build | all modules |
 | Compose Multiplatform + Material3 | UI | presentation-impl (`cmp` template) |
 | Koin 4.2.2 + koin-compiler-plugin 1.2.3 (`@Factory`, `@Singleton`, `@Scoped`, `@KoinViewModel`, `@InjectedParam`, `@Provided`, `@ComponentScan`) | DI; `koin-compose`, `-viewmodel`, `-navigation3` | all layers |
 | Room3 3.0.3 + KSP, `room3-paging`, `sqlite-bundled` | local DB, PagingSource | chats-db, root-database |

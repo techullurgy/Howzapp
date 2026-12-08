@@ -8,7 +8,7 @@ client view of the same items: `todo-auth.md`, `todo-users.md`, `todo-profile.md
 ## Current state
 
 - **New backend:** `howzapp-new-backend/` (Spring Boot 4.2 WebFlux + coroutines, Spring Cloud 2026.0.0, Kotlin
-  Toolchain) replaces `howzapp-backend/`. Services: gateway, auth, user, conversation (incl. sync), status, media,
+  on Gradle) replaces `howzapp-backend/`. Services: gateway, auth, user, conversation (incl. sync), status, media,
   realtime — see `knowledge-base/backend.md`. Done: phase 0 (templates + `platform-*` modules), phase 1 (auth, gateway),
   phase 2 (user), phase 3 (conversation incl. sync), phase 4 (realtime), phase 5 (media), phase 6 (status) — every
   planned service is built.
@@ -32,9 +32,9 @@ delete / star / poll vote) are now contract routes, implemented by the conversat
 
 ## 1. Platform
 
-- [x] **Kotlin Toolchain setup:** `base-server` + layer templates in `ktc-templates/`, Spring Boot 4.2.0 / Spring Cloud
+- [x] **Gradle setup:** `howzapp.spring-library` / `howzapp.spring-app` convention plugins in `build-logic/`, Spring Boot 4.2.0 / Spring Cloud
       2026.0.0, shared `platform-*` modules (domain errors, RFC 9457 errors, JWT resource server + `Actor`, Kafka event
-      envelope/publisher, ArchUnit rules), registered in `project.yaml` and both module diagrams.
+      envelope/publisher, ArchUnit rules), registered in `settings.gradle.kts` and both module diagrams.
 - [x] Phase 1: auth service + gateway (§2).
 - [x] Phase 2: user service (§3).
 - [x] Phase 3: conversation service incl. sync (§4).

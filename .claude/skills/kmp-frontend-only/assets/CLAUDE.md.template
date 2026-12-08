@@ -1,0 +1,36 @@
+# <App> – notes for development
+
+## Build tool: Gradle
+
+One Gradle build (Kotlin DSL, wrapper `./gradlew`, JDK 25 in `JAVA_HOME`). `settings.gradle.kts` lists the modules;
+each module has a `build.gradle.kts` that applies convention plugins from `build-logic/` (`howzapp.kmp-library`,
+`howzapp.compose`, `howzapp.koin`, `howzapp.mokkery`, ...). Versions in `libs.versions.toml` (`libs.<alias>`).
+
+### Commands
+```sh
+./gradlew build
+./gradlew :<module>:jvmTest
+./gradlew :<module>:jvmTest --tests '<fq.Class.method>'
+./gradlew projects
+```
+Verify with builds and JVM tests; don't launch the app unless asked.
+
+### Module layout
+- Features: `features/<f>/<f>-{db,domain-api,domain-impl,data,presentation-api,presentation-impl,di}`
+- Core `core/core-<name>`, base `base/base-<name>`, infra `infra/infra-<name>`, root `root/root-<name>`, `shared`, `app/*`.
+- Adding a module: folder + `src/` + `build.gradle.kts` (apply `base`), register in `settings.gradle.kts`, update `diagrams/`.
+
+### Current state
+<what is active, what is in progress, where open work is listed>
+
+## Knowledge base
+`knowledge-base/frontend/feature-<name>.md` per feature, `todos/todo-<name>.md` for open work; update both in the same
+change as the code.
+
+## Rules that are easy to get wrong
+- Explicit backing fields (`val state: StateFlow<S> field = MutableStateFlow(S())`), never `_name`.
+- Text input: `TextFieldState` owned by the ViewModel, saved in `SavedStateHandle`.
+- Every composable has same-file `@Preview`s; every screen has `screenpreviews/XxxScreenPreview.kt` listing all states,
+  rendered by `ScreenPreviewsRenderTest`.
+- Presentation packages by screen/area; one concern per file.
+- Navigation entries use `LocalAppNavigator.current`, never Koin.

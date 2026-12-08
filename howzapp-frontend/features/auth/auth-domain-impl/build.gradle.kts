@@ -1,5 +1,22 @@
-// Gradle configuration is derived from this folder's module.yaml (see howzapp-frontend/ktc-build-logic):
-//   src -> commonMain, src@android -> androidMain, src@jvm -> jvmMain, src@ios -> iosMain, test* likewise.
 plugins {
-    id("howzapp.module")
+    id("howzapp.kmp-library")
+    id("howzapp.koin")
+    id("howzapp.mokkery")
+}
+
+extra["howzapp.namespace"] = "com.techullurgy.howzapp.feature.auth.domain.impl"
+
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            api(libs.koin.core)
+            api(libs.koin.annotations)
+            api(libs.mokkery.runtime)
+            api(project(":auth-domain-api"))
+            api(libs.kotlinx.coroutines.core)
+        }
+        commonTest.dependencies {
+            implementation(libs.kotlinx.coroutines.test)
+        }
+    }
 }

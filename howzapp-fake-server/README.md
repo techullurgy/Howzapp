@@ -4,8 +4,10 @@ A fake Howzapp backend for local development: a **Ktor** server that speaks the 
 (the DTOs and websocket events in `howzapp-common`, the routes in the client's `*ApiRoutes.kt`), keeps **everything in
 memory**, starts with a seeded fake world, and stores uploaded files on disk instead of S3.
 
+From the repository root:
+
 ```bash
-./kotlin run -m howzapp-fake-server
+./gradlew :howzapp-fake-server:run
 ```
 
 The server listens on `http://0.0.0.0:8080` (websocket at `/ws`). Restarting it, or `POST /dev/reset`, brings the seed

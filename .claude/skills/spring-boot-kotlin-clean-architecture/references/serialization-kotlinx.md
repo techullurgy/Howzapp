@@ -24,7 +24,6 @@ Spring Boot 4 ships a first-class starter, `spring-boot-starter-kotlinx-serializ
 |---|---|---|
 | Gradle | `kotlin("plugin.serialization")` | Boot 4: `spring-boot-starter-kotlinx-serialization-json`; test: `spring-boot-starter-kotlinx-serialization-json-test` |
 | Maven | in `kotlin-maven-plugin` add `<plugin>kotlinx-serialization</plugin>` under `compilerPlugins` **and** `org.jetbrains.kotlin:kotlin-maven-serialization` under the plugin's `dependencies` | same starters |
-| Amper | `settings: kotlin: serialization: json` (confirm the key for your Amper version) | same starters as `dependencies:` / `test-dependencies:` |
 
 Spring Boot 3.x has no such starter: add `org.jetbrains.kotlinx:kotlinx-serialization-json` and the compiler plugin; Spring Framework's Kotlin serialization converters activate when it is on the classpath. Use the version the project already has; keep the plugin on the same version as Kotlin.
 
@@ -48,10 +47,10 @@ For anything the properties cannot express, define a `KotlinxSerializationJsonBu
 
 ## 3. Keeping Jackson off the classpath
 
-- Boot 4 modular starters import a JSON library's auto-configuration only when its starter is present. Make sure `spring-boot-starter-webmvc` / `-webflux` does not bring in the Jackson starter for you: **inspect the dependency tree** (`./gradlew dependencies`, `./mvnw dependency:tree`, or Amper's dependency report) and exclude `spring-boot-starter-jackson` (Boot 3.x: `spring-boot-starter-json`) from the web starter if it appears.
+- Boot 4 modular starters import a JSON library's auto-configuration only when its starter is present. Make sure `spring-boot-starter-webmvc` / `-webflux` does not bring in the Jackson starter for you: **inspect the dependency tree** (`./gradlew dependencies`, `./mvnw dependency:tree`, or Gradle's dependency report) and exclude `spring-boot-starter-jackson` (Boot 3.x: `spring-boot-starter-json`) from the web starter if it appears.
 - If both libraries end up on the classpath, Boot prefers Jackson by default; resolve by removing Jackson, not by sprinkling `preferred-json-mapper` properties (check the Boot JSON docs for the accepted values if you must).
 - Some infrastructure (Actuator endpoints, springdoc, parts of Spring Security/Cloud) may still pull Jackson transitively. That is acceptable for framework internals; **application code and DTOs must not depend on it**. If an infrastructure feature breaks without Jackson, keep it only for that feature and document why.
-- Gradle exclusion example: `implementation("org.springframework.boot:spring-boot-starter-webmvc") { exclude(group = "org.springframework.boot", module = "spring-boot-starter-jackson") }`. Amper and Maven have equivalent exclusion syntax; check the tool docs.
+- Gradle exclusion example: `implementation("org.springframework.boot:spring-boot-starter-webmvc") { exclude(group = "org.springframework.boot", module = "spring-boot-starter-jackson") }`. Maven have equivalent exclusion syntax; check the tool docs.
 
 ## 4. DTO rules and custom serializers
 

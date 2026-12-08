@@ -1,5 +1,19 @@
-// Gradle configuration is derived from this folder's module.yaml (see howzapp-frontend/ktc-build-logic):
-//   src -> commonMain, src@android -> androidMain, src@jvm -> jvmMain, src@ios -> iosMain, test* likewise.
 plugins {
-    id("howzapp.module")
+    id("howzapp.kmp-library")
+    id("howzapp.kotlin-serialization")
+    id("howzapp.room")
+}
+
+extra["howzapp.namespace"] = "com.techullurgy.howzapp.feature.chats.db"
+
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            api(libs.kotlinx.serialization.json)
+            api(project(":users-db"))
+            api(libs.androidx.room3.runtime)
+            api(libs.androidx.room3.paging)
+            api(libs.kotlinx.coroutines.core)
+        }
+    }
 }

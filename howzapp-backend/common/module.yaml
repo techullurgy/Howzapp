@@ -1,4 +1,0 @@
-product: jvm/lib
-
-apply:
-  - //ktc-templates/base.module-template.yaml

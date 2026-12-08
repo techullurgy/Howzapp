@@ -1,6 +1,6 @@
 ---
 name: spring-boot-kotlin-clean-architecture
-description: Coding standards and Clean Architecture rules for Kotlin Spring Boot services (Gradle, Maven, or JetBrains Amper with a Kotlin toolchain; Spring MVC or WebFlux with coroutines). Enforces the dependency rule (controller -> domain <- data, never controller -> data), port/adapter wiring so persistence (JPA, JDBC, MongoDB, R2DBC) and messaging can be swapped, Spring Cloud Stream for Kafka/RabbitMQ, kotlinx.serialization for all JSON (no Jackson), declarative @HttpExchange clients on RestClient/WebClient for service-to-service HTTP (never RestTemplate), the Kotlin Spring Security DSL (HttpSecurity / ServerHttpSecurity), and suspend/Flow bridges via kotlinx-coroutines-reactor. Use this skill whenever the user writes, generates, refactors, reviews, or debugs Kotlin code in a Spring Boot project; creates controllers, use cases/services, repositories, entities, DTOs, security config, message consumers/producers, or tests; edits a build file (build.gradle.kts, pom.xml, or Amper module.yaml) containing spring-boot and kotlin; or asks about architecture, layering, best practices, or code review for a Spring/Kotlin codebase. Apply it even when the user does not mention standards or architecture.
+description: Coding standards and Clean Architecture rules for Kotlin Spring Boot services (Gradle or Maven; Spring MVC or WebFlux with coroutines). Enforces the dependency rule (controller -> domain <- data, never controller -> data), port/adapter wiring so persistence (JPA, JDBC, MongoDB, R2DBC) and messaging can be swapped, Spring Cloud Stream for Kafka/RabbitMQ, kotlinx.serialization for all JSON (no Jackson), declarative @HttpExchange clients on RestClient/WebClient for service-to-service HTTP (never RestTemplate), the Kotlin Spring Security DSL (HttpSecurity / ServerHttpSecurity), and suspend/Flow bridges via kotlinx-coroutines-reactor. Use this skill whenever the user writes, generates, refactors, reviews, or debugs Kotlin code in a Spring Boot project; creates controllers, use cases/services, repositories, entities, DTOs, security config, message consumers/producers, or tests; edits a build file (build.gradle.kts or pom.xml) containing spring-boot and kotlin; or asks about architecture, layering, best practices, or code review for a Spring/Kotlin codebase. Apply it even when the user does not mention standards or architecture.
 ---
 
 # Spring Boot + Kotlin Clean Architecture Standards
@@ -11,7 +11,7 @@ Existing project conventions win for pure style (naming, formatter), but the **d
 ## 0. Workflow
 
 1. **Detect before writing.** Read the build file (`build.gradle.kts` / `pom.xml`), `application*.yml`, and 2-3 existing classes. Determine:
-   - **build tool: Gradle (`build.gradle.kts`), Maven (`pom.xml`), or Amper (`module.yaml` + `./amper`)**, Kotlin version, JVM toolchain, Spring Boot version
+   - **build tool: Gradle (`build.gradle.kts`) or Maven (`pom.xml`)**, Kotlin version, JVM toolchain, Spring Boot version
    - **stack: Spring MVC (blocking) or WebFlux (reactive + coroutines)**; never mix in one service
    - persistence in use (JPA / JDBC / Mongo / R2DBC) and messaging in use (Spring Cloud Stream binder)
    - JSON library: the standard here is **kotlinx.serialization**; if Jackson is present, flag it and follow `references/serialization-kotlinx.md` for new code
@@ -31,7 +31,7 @@ Existing project conventions win for pure style (naming, formatter), but the **d
 | Writing or reviewing tests | `references/testing.md` |
 
 4. After coding, run the verification in section 10 and report results honestly.
-5. Do not add dependencies silently; say what and why. Edit build files in the project's own tool format (never add Gradle/Maven files to an Amper project, or migrate build tools, unless asked).
+5. Do not add dependencies silently; say what and why. Edit build files in the project's own tool format (or migrate build tools, unless asked).
 
 ---
 
@@ -89,7 +89,7 @@ com.acme.orders
     └── http/        payments/ PaymentApi.kt (@HttpExchange, internal), PaymentGatewayClient.kt (port adapter), HttpClientsConfig.kt
 ```
 
-Multi-module (Gradle, Maven, or Amper modules): `domain` (no Spring Web/Data deps), `controller`, `data-jpa` (or `data-mongo`), `app`. `controller` and `data-*` depend only on `domain`; `app` depends on all.
+Multi-module (Gradle or Maven modules): `domain` (no Spring Web/Data deps), `controller`, `data-jpa` (or `data-mongo`), `app`. `controller` and `data-*` depend only on `domain`; `app` depends on all.
 
 ## 3. Domain layer
 
@@ -196,7 +196,7 @@ class OrderController(private val orders: OrderService) {
 - Scope functions sparingly (`let`/`also`/`apply`), never nested more than one level.
 - Constants in `companion object`/top-level `const val`; no magic numbers or strings; enums/sealed types over boolean flags.
 - Comments explain **why**. No commented-out code, no unused code, no `TODO` without ticket.
-- Required Kotlin/Spring plumbing: `kotlin-reflect`, kotlinx.serialization (compiler plugin + `spring-boot-starter-kotlinx-serialization-json` on Boot 4; **no Jackson / `jackson-module-kotlin`**), compiler plugins `spring` (all-open) and `jpa` (no-arg) when JPA is used (in Amper: `settings.springBoot: enabled` plus the all-open/no-arg settings for entities). See build reference.
+- Required Kotlin/Spring plumbing: `kotlin-reflect`, kotlinx.serialization (compiler plugin + `spring-boot-starter-kotlinx-serialization-json` on Boot 4; **no Jackson / `jackson-module-kotlin`**), compiler plugins `spring` (all-open) and `jpa` (no-arg) when JPA is used See build reference.
 - Logging via a top-level `private val log = LoggerFactory.getLogger(Foo::class.java)` or `KotlinLogging` if the project uses it. Never `println`.
 
 ## 7. Spring configuration and DI
@@ -272,7 +272,7 @@ class ArchitectureTest {
 
 ## 10. Verification before finishing
 
-Run what the project supports (`./gradlew clean build`, `./mvnw -q clean verify`, or `./amper build` + `./amper test`) and report results truthfully; if you could not run them, say so.
+Run what the project supports (`./gradlew clean build` or `./mvnw -q clean verify`) and report results truthfully; if you could not run them, say so.
 
 - [ ] Compiles; tests pass; new behavior has tests; ArchUnit/Konsist test passes
 - [ ] No `controller → data` or `domain → framework` imports; use cases depend on ports only

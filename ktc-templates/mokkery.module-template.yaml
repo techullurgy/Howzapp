@@ -1,8 +1,0 @@
-settings:
-  kotlin:
-    compilerPlugins:
-      - id: dev.mokkery
-        dependency: $libs.mokkery.plugin
-
-dependencies:
-  - $libs.mokkery.runtime

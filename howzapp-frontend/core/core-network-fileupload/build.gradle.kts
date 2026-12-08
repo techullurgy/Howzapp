@@ -1,5 +1,15 @@
-// Gradle configuration is derived from this folder's module.yaml (see howzapp-frontend/ktc-build-logic):
-//   src -> commonMain, src@android -> androidMain, src@jvm -> jvmMain, src@ios -> iosMain, test* likewise.
 plugins {
-    id("howzapp.module")
+    id("howzapp.kmp-library")
+}
+
+extra["howzapp.namespace"] = "com.techullurgy.howzapp.core.network.fileupload"
+
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            api(project(":core-files"))
+            api(project(":core-network-http"))
+            api(libs.kotlinx.coroutines.core)
+        }
+    }
 }

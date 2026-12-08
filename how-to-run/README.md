@@ -31,7 +31,7 @@ Each scenario has the same parts, so a test run can be ticked off top to bottom:
 ## The two minutes version
 
 ```bash
-./kotlin run -m howzapp-fake-server          # server on http://0.0.0.0:8080
+./gradlew :howzapp-fake-server:run          # server on http://0.0.0.0:8080
 ```
 
 * App signs in as **Alex Morgan** – phone `+15550000000`, code `123456`.

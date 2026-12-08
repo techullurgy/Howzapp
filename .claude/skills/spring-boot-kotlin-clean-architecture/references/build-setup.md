@@ -1,11 +1,10 @@
-# Build Setup: Kotlin + Spring Boot (Gradle / Maven / Amper, JVM toolchain)
+# Build Setup: Kotlin + Spring Boot (Gradle / Maven, JVM toolchain)
 
-Detect the build tool first (`build.gradle(.kts)` = Gradle, `pom.xml` = Maven, `module.yaml` + `./amper` = Amper) and edit the build files **in that tool's own format**. Never introduce a second build system or migrate between tools unless asked. Use the versions the project already pins. Never downgrade. Let the Spring Boot BOM manage Boot-managed versions; keep **all** Kotlin artifacts on one Kotlin version.
+Detect the build tool first (`build.gradle(.kts)` = Gradle, `pom.xml` = Maven) and edit the build files **in that tool's own format**. Never introduce a second build system or migrate between tools unless asked. Use the versions the project already pins. Never downgrade. Let the Spring Boot BOM manage Boot-managed versions; keep **all** Kotlin artifacts on one Kotlin version.
 
 ## Contents
 1. Gradle (Kotlin DSL)
 2. Maven
-3. Amper (`module.yaml`)
 4. Required dependencies
 5. Lint / format
 6. Multi-module layout
@@ -96,88 +95,6 @@ Use `gradle/libs.versions.toml` (version catalog) if the project has one. Commit
 
 Maven has no `jvmToolchain`; to pin the JDK use `maven-toolchains-plugin` (plus `<jvmTarget>` above) and keep the required JDK documented in the README/CI. Commit and use `./mvnw`.
 
-## 3. Amper (JetBrains, `module.yaml`)
-
-Confidence note: the Spring Boot support described here was checked against Amper docs and release notes up to 0.10 (`springBoot: enabled` arrived in 0.7). This project may use a newer release (e.g. 0.14.1), so confirm rarely used keys (all-open/no-arg presets, version overrides) against the docs for the installed version (`./kotlin --version`, amper.org) before relying on them.
-
-Basics:
-- Commit the `./kotlin` wrapper; use it everywhere (`./kotlin build`, `./kotlin test`, `./kotlin run`, `./kotlin package` for the executable jar, `./kotlin update`).
-- A multi-module project has a root `project.yaml` listing modules; every module is a directory with a `module.yaml`.
-- Amper-native layout is `src/`, `test/`, `resources/`, `testResources/` (not `src/main/kotlin`). Keep whatever layout the project already uses.
-- If the project uses Amper through Gradle (`settings.gradle.kts` + `module.yaml`), run it with `./gradlew` and follow Gradle conventions for tasks and plugins.
-
-Application module:
-
-```yaml
-product: jvm/app
-
-settings:
-  springBoot: enabled            # Spring BOM, version catalog, Spring all-open + no-arg plugins, executable jar via `amper package`
-  # jvm:
-  #   jdk:
-  #     version: 21                # toolchain: Amper provisions a matching JDK
-  kotlin:
-    freeCompilerArgs:
-      - -Xjsr305=strict          # add unless the Spring setting already applies it
-    serialization: json          # kotlinx.serialization plugin + json (confirm the key for your Amper version)
-    # JPA only: entities need open/no-arg classes. Enable the all-open and no-arg compiler plugins for
-    # jakarta.persistence.Entity / MappedSuperclass / Embeddable (the jpa no-arg preset exists; confirm key names for your version).
-
-dependencies:
-  - ../domain
-  - ../controller
-  - ../data-jpa
-  - org.springframework.boot:spring-boot-starter-actuator      # versions omitted: managed by the Spring BOM
-  - org.jetbrains.kotlin:kotlin-reflect
-  - org.springframework.boot:spring-boot-starter-kotlinx-serialization-json   # Boot 4; Boot 3.x: org.jetbrains.kotlinx:kotlinx-serialization-json
-
-test-dependencies:
-  - org.springframework.boot:spring-boot-starter-test
-  - org.springframework.boot:spring-boot-starter-kotlinx-serialization-json-test
-  - io.mockk:mockk:<version>
-  - com.tngtech.archunit:archunit-junit5:<version>
-```
-
-Library modules (`domain`, `controller`, `data-*`):
-
-```yaml
-# domain/module.yaml
-product: jvm/lib
-settings:
-  jvm:
-    jdk:
-      version: 21
-dependencies:
-  - org.jetbrains.kotlinx:kotlinx-coroutines-core:<version>
-  # add spring-context only if @Service/@Transactional are allowed in domain
-```
-
-```yaml
-# data-jpa/module.yaml
-product: jvm/lib
-settings:
-  springBoot: enabled
-dependencies:
-  - ../domain                    # the ONLY project module data may depend on
-  - org.springframework.boot:spring-boot-starter-data-jpa
-```
-
-```yaml
-# project.yaml
-modules:
-  - ./domain
-  - ./controller
-  - ./data-jpa
-  - ./app
-```
-
-Rules for Amper builds:
-- Module dependencies are relative paths (`../domain`) and must be listed in `project.yaml`. `controller` and `data-*` depend only on `domain`; `app` depends on all of them. A `controller -> ../data-jpa` entry is an architecture violation.
-- Dependencies are not re-exported by default, so each module declares what it uses.
-- Dependencies without versions rely on the Spring BOM, which only applies in modules with `springBoot: enabled`. Elsewhere give an explicit version.
-- Defaults move with Amper releases (0.10 defaults to Kotlin 2.3.20 and Spring Boot 4.0.5). On Spring Boot 4, check for moved test annotations/packages; pin versions explicitly if the project must stay on Boot 3.x. JSON uses kotlinx.serialization (see `serialization-kotlinx.md`), so no Jackson artifacts are needed.
-- No built-in `bootBuildImage` equivalent that I could confirm: build container images with a Dockerfile/buildpacks around `./amper package`.
-- Linting: ktlint/detekt are not first-class Amper features. Run the ktlint/detekt CLI in CI, or use Amper's Maven-plugin compatibility (`mavenPlugins` in `module.yaml`) if the project already does.
 
 ## 4. Required dependencies
 
@@ -187,7 +104,6 @@ Always:
 - **JSON: kotlinx.serialization, not Jackson.** Boot 4: `spring-boot-starter-kotlinx-serialization-json`; Boot 3.x: `org.jetbrains.kotlinx:kotlinx-serialization-json`; plus the compiler plugin (section above). Ensure the web starter does not drag Jackson in (see `serialization-kotlinx.md` §3).
 - `spring-boot-starter-validation`, `spring-boot-starter-actuator`
 
-In Amper, use the same Maven coordinates under `dependencies:` / `test-dependencies:`.
 
 Stack-specific:
 | Need | Dependency |
@@ -227,11 +143,11 @@ data-jpa/     implementation(project(":domain")) + data-jpa/flyway
 app/          implementation(project(":domain"), project(":controller"), project(":data-jpa")); Boot plugin lives here
 ```
 
-Swapping persistence = replace `:data-jpa` with `:data-mongo` in `app` (in Amper: replace `../data-jpa` with `../data-mongo` in `app/module.yaml` and `project.yaml`). The `domain` module must not have Spring Web/Data/Cloud on its classpath, which makes violations compile errors.
+Swapping persistence = replace `:data-jpa` with `:data-mongo` in `app` The `domain` module must not have Spring Web/Data/Cloud on its classpath, which makes violations compile errors.
 
 ## 7. Notes
 
 - Apply `kotlin-spring` only to code that needs proxying; do not rely on it for entities (use `allOpen` above).
-- Keep `src/main/kotlin` and `src/test/kotlin` (Gradle/Maven layout; Amper-native projects use `src/` and `test/`); mixed Java/Kotlin is allowed but new code is Kotlin.
+- Keep `src/main/kotlin` and `src/test/kotlin` (Gradle/Maven layout); mixed Java/Kotlin is allowed but new code is Kotlin.
 - `@ConfigurationProperties` data classes bind through the constructor automatically; add `@ConfigurationPropertiesScan` on the application class.
 - Containers: layered jars or `bootBuildImage`/`spring-boot:build-image`, non-root user, `-XX:MaxRAMPercentage` instead of fixed `-Xmx`.

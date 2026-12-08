@@ -2,10 +2,10 @@
 
 ## 1. Start the server
 
-From the repository root (needs the JDK the Kotlin Toolchain is configured for, see `CLAUDE.md`):
+From the repository root (needs JDK 25 in `JAVA_HOME`, see `CLAUDE.md`):
 
 ```bash
-./kotlin run -m howzapp-fake-server
+./gradlew :howzapp-fake-server:run
 ```
 
 Expected console output ends with `Responding at http://0.0.0.0:8080`. Quick check:

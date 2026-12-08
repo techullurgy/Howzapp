@@ -1,7 +1,7 @@
 # Backend (`howzapp-new-backend/`)
 
-The production backend: Spring Boot 4.2 **WebFlux + Kotlin coroutines** microservices, built with the Kotlin
-Toolchain, speaking the `howzapp-common` contract (the same one the app and `howzapp-fake-server` use). It replaces
+The production backend: Spring Boot 4.2 **WebFlux + Kotlin coroutines** microservices, built with Gradle,
+speaking the `howzapp-common` contract (the same one the app and `howzapp-fake-server` use). It replaces
 `howzapp-backend/` (old, disabled; kept for reference only — its logic may be changed freely).
 
 Coding standard: the `spring-boot-kotlin-clean-architecture` skill (`.claude/skills/`). Open work: `todos/todo-backend.md`.
@@ -53,8 +53,8 @@ Request/response DTOs come from `howzapp-common`; since that is a multiplatform 
 annotations, so requests are validated in the controller mappers.
 
 Every module applies `base` + `base-server`, then its layer template (`server-domain`, `server-controller`,
-`server-data`, `server-app`); apps that use Kafka add `server-kafka` (the binder, and an exclusion of the optional
-`lz4-java` codec the Kotlin Toolchain can't resolve yet, KTC-5532 — so never set `compression.type=lz4`). Versions: Spring Boot 4.2.0 (`base-server`), Spring Cloud 2026.0.0, AWS SDK, MockK,
+`server-data`, `server-app`); apps that use Kafka add the Kafka binder and an exclusion of the optional
+`lz4-java` codec (kept from the earlier setup — so never set `compression.type=lz4`). Versions: Spring Boot 4.2.0 (`base-server`), Spring Cloud 2026.0.0, AWS SDK, MockK,
 ArchUnit (`libs.versions.toml`).
 
 ## Platform modules (phase 0, done)

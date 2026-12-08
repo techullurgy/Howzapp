@@ -1,5 +1,26 @@
-// Gradle configuration is derived from this folder's module.yaml (see howzapp-frontend/ktc-build-logic):
-//   src -> commonMain, src@android -> androidMain, src@jvm -> jvmMain, src@ios -> iosMain, test* likewise.
 plugins {
-    id("howzapp.module")
+    id("howzapp.kmp-library")
+    id("howzapp.compose")
+}
+
+extra["howzapp.namespace"] = "com.techullurgy.howzapp.core.ui.filepicker"
+
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            api(libs.compose.runtime)
+            api(libs.compose.foundation)
+            api(libs.compose.ui.asProvider())
+            api(libs.compose.preview)
+            api(libs.compose.hot.reload.runtime.api)
+            api(libs.androidx.lifecycle.viewmodel.compose)
+            api(libs.androidx.lifecycle.runtime.compose)
+            api(project(":core-files"))
+            api(libs.kotlinx.coroutines.core)
+        }
+        androidMain.dependencies {
+            api(libs.compose.ui.tooling)
+            api(libs.androidx.activity.compose)
+        }
+    }
 }

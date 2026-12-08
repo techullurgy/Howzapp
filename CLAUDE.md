@@ -1,104 +1,112 @@
 # Howzapp – notes for development
 
-## Build tool: Kotlin Toolchain (formerly Amper)
+## Build tool: Gradle
 
-This project is developed with **JetBrains Kotlin Toolchain** (the declarative YAML build tool previously called Amper; renamed in 0.11, June 2026). Treat the YAML configuration as the source of truth.
+The whole repository is built with **Gradle** (Kotlin DSL, wrapper `./gradlew`, Gradle 9.6, JDK 25 in `JAVA_HOME`).
+One root build (`settings.gradle.kts`) holds every active module: the frontend (Kotlin Multiplatform + Compose
+Multiplatform), `howzapp-common`, `howzapp-fake-server` and the new Spring Boot backend (`howzapp-new-backend`).
+The Kotlin Toolchain (Amper) is no longer used: there is no `project.yaml`, no `module.yaml`, no `ktc-templates/` and no `./kotlin`.
 
-- `project.yaml` (repo root) lists the active modules. Comment/uncomment entries there to enable or disable modules.
-- Each module is configured by its own `module.yaml` (`product:`, `apply:`, `settings:`, `dependencies:`, `dependencies@<platform>:`).
-- Shared configuration lives in `ktc-templates/*.module-template.yaml` and is applied with `apply: - //ktc-templates/<name>.module-template.yaml`:
-  - `base` – Kotlin version (2.4.21), JDK from `JAVA_HOME`. Every module should apply it (`ktc-templates/add-base-template.sh` adds it to all modules via `yq`).
-  - `common`, `cmp` (Compose Multiplatform + resources), `koin`, `mokkery`, `compose-uitest`.
-  - Server (`howzapp-new-backend/`): `base-server` (Spring Boot 4.2.0 + Spring Cloud BOM, all-open `spring` preset,
-    kotlinx.serialization, `-parameters`, kotlin-reflect, coroutines, test deps) goes on **every** module there, right
-    after `base`; then one layer template: `server-domain`, `server-controller`, `server-data` or `server-app`
-    (apps that use Kafka also apply `server-kafka`, which carries the binder and a toolchain workaround).
-    Spring Boot's version lives in `base-server`, Spring Cloud's in `libs.versions.toml` – bump them together
-    (each Spring Cloud release train names the Boot version it is built on).
-  - `ktc-templates/add-base-template.sh [folder] [template]` adds a template to every `module.yaml` under a folder
-    (default: `base`, whole repo), e.g. `ktc-templates/add-base-template.sh howzapp-new-backend base-server`.
-- Library versions come from the root `libs.versions.toml`, referenced as `$libs.<alias>`; Compose deps as `$compose.<name>`.
-- Internal module dependencies are relative paths, e.g. `- ../shared`, `- ../root/root-di`.
-- Use the `kotlin` CLI (Kotlin Toolchain) or IntelliJ IDEA 2026.1.2+ with the Kotlin Toolchain plugin to build, run and test.
+- `settings.gradle.kts` (repo root) lists the modules in a `modules` map: name → folder. Project name = folder name, so
+  `:chats-data` is `howzapp-frontend/features/chats/chats-data`. Commented-out or unregistered folders are not in the map.
+- `libs.versions.toml` (repo root) is the one version catalog (`libs.<alias>`, `libs.versions.<alias>`). Compose
+  libraries are `libs.compose.<name>`, Ktor artifacts are `io.ktor:ktor-…:${libs.versions.ktor.get()}`.
+- `build-logic/` is an included build with the convention plugins (below). Shared Gradle settings are in `gradle.properties`.
+- `howzapp-backend/` (the old backend) keeps its own, separate Gradle build; it is included from the root for reference only.
+
+### Source layout (folders are not moved)
+
+The folder names keep their meaning and are mapped to Gradle source sets by `build-logic`:
+
+| Folder | Gradle source set | Folder | Gradle source set |
+|---|---|---|---|
+| `src` | `commonMain` | `test` | `commonTest` |
+| `src@android` | `androidMain` | `test@android` | `androidHostTest` |
+| `src@jvm` | `jvmMain` | `test@jvm` | `jvmTest` |
+| `src@ios` | `iosMain` | `test@ios` | `iosTest` |
+
+JVM, Spring and desktop modules use `src` as the main Kotlin folder, `resources` for resources and `test` for tests.
+Android apps use `src` (Kotlin), `res`, and `src/AndroidManifest.xml`. The iOS app's `src` is its `iosMain`.
+
+### Module build scripts and convention plugins
+
+Each module has a short, explicit `build.gradle.kts`: the convention plugins it uses, its namespace or main class,
+and its dependencies per source set. The shared configuration lives in `build-logic/`:
+
+| Plugin id | Applies to | What it sets up |
+|---|---|---|
+| `howzapp.kmp-library` | Kotlin Multiplatform libraries | JVM, Android library, iOS targets, the source-set mapping above, default test libraries |
+| `howzapp.compose` | Compose modules | Compose compiler and Compose Multiplatform resources (`com.techullurgy.whatsapp.resources`) |
+| `howzapp.koin` | Koin modules | Koin compiler plugin |
+| `howzapp.mokkery` | Modules with mocks | Mokkery compiler plugin |
+| `howzapp.kotlin-serialization` | Modules that use `kotlinx.serialization` | serialization compiler plugin |
+| `howzapp.room` | Room 3 modules | KSP + Room 3 (schema folder `schemas`) |
+| `howzapp.compose-uitest` | Compose UI tests | desktop runtime for `jvmTest`, JVM `--add-opens` for test tasks |
+| `howzapp.android-app` | Android application | application config, SDK levels, manifest and `res` folders |
+| `howzapp.ios-app` | iOS application | Kotlin/Native framework `iosApp`, embedded by the Xcode project |
+| `howzapp.jvm-app` | Desktop / plain JVM application | Kotlin JVM + `application` (main class from `extra["howzapp.mainClass"]`) |
+| `howzapp.spring-library` | Spring Boot libraries | Kotlin JVM, Spring all-open, serialization, `-parameters`, JUnit 5, Spring Boot 4.2.0 + Spring Cloud BOMs |
+| `howzapp.spring-app` | Spring Boot applications | `spring-library` + the Spring Boot plugin |
+
+Per-module settings are extra properties in the module script, set after the plugin block:
+`extra["howzapp.namespace"] = "…"`, `extra["howzapp.applicationId"] = "…"`, `extra["howzapp.mainClass"] = "…"`.
+
+Dependencies: libraries expose their dependencies with `api` (as before, so a dependency's transitive types stay visible
+to consumers); apps and tests use `implementation` / `testImplementation`. Server modules declare dependencies without
+versions (the Spring Boot and Spring Cloud BOMs are added by `howzapp.spring-library`).
 
 ### Commands
-Use the checked-in wrapper `./kotlin` (pins the toolchain version, 0.14.x). Module names are folder names (`-m`).
+
 ```sh
-./kotlin build                                   # whole project; add -m <module> for one module
-./kotlin test -m chats-presentation-impl -p jvm  # one module's tests, JVM only
-./kotlin test -m <module> --include-classes='com.techullurgy.howzapp.feature.chats.*ViewModelTest'
-./kotlin test -m <module> --include-test=com.example.MyTest.myMethod   # one test method (nested class: Outer/Inner.method)
-./kotlin check                                   # all checks
-./kotlin show modules | dependencies -m <module> | settings   # inspect project/effective config
-./kotlin run -m howzapp-fake-server              # local in-memory backend
-./kotlin clean
+./gradlew build                                              # everything in the root build
+./gradlew compileKotlinJvm compileAndroidMain compileKotlin  # compile every JVM, Android and server target
+./gradlew :chats-presentation-impl:jvmTest                   # one module's JVM tests
+./gradlew :chats-presentation-impl:jvmTest --tests 'com.techullurgy.howzapp.feature.chats.*ViewModelTest'
+./gradlew :chats-presentation-impl:jvmTest --tests 'com.example.MyTest.myMethod'   # one test method
+./gradlew :howzapp-fake-server:run                           # local in-memory backend (http://0.0.0.0:8080)
+./gradlew :androidApp:assembleDebug                          # Android app
+./gradlew clean
 ```
-Verify changes with builds and JVM tests (`-p jvm`); don't launch the app on any platform unless asked.
-`ktc-mode-switcher.sh 1|2` rewrites `product.platforms` of every `kmp/lib` module (1 = android+iOS+jvm, 2 = android+jvm,
-which also comments out `iosApp` in `project.yaml`) and deletes all `build/` folders – don't run it unasked.
+
+iOS targets are declared but Kotlin/Native iOS is not compiled on Linux (`kotlin.native.ignoreDisabledTargets=true`):
+use explicit tasks, not `build` / `check`, when working on iOS code. The iOS app is built by its Xcode project, whose
+"Build Kotlin (Gradle)" phase runs `./gradlew :iosApp:embedAndSignAppleFrameworkForXcode`.
+
+Verify changes with builds and JVM tests (`jvmTest`, `compileKotlinJvm`); don't launch the app on any platform unless asked.
+Gradle with the configuration cache is on (`gradle.properties`); if a task reports a configuration-cache problem, run it once with `--no-configuration-cache`.
+
+### Module diagrams (keep them current)
+`diagrams/` holds Mermaid drawings of the module structure, built from the `include`d modules in `settings.gradle.kts` and
+the `project(":…")` dependencies in each module's `build.gradle.kts`:
+- `diagrams/module-graph.md` – all modules top-down in parent-folder boxes, one arrow per module dependency.
+- `diagrams/module-dependency-trees.md` – one tree per module (the module as root, its whole dependency subtree below).
+
+**Whenever module dependencies change** – a module is added, removed, renamed, moved or enabled/disabled in
+`settings.gradle.kts`, or a `project(":…")` dependency is added/removed/changed in any `build.gradle.kts` (including `api`
+vs `implementation`) – update both diagrams in the same change: nodes and arrows (`==>` for `api`-exposed, see the
+diagram legend), the per-module colours (each module its own colour, every arrow coloured like the module it points to,
+same colours in both files), the `linkStyle` numbers (they count every link in order, invisible `~~~` ones included), the
+module/dependency counts in the text, and the contents table of the trees file. Check that the Mermaid still renders.
 
 ### Module layout and names
-The folder name is the module name (used by `-m`, in `project.yaml` and the diagrams), so every module sits directly
+The folder name is the module name (the Gradle project name, used by `:name:task` and in the diagrams), so every module sits directly
 under its group folder and carries the group (or feature) as a prefix, with no deeper nesting:
 - Features: `howzapp-frontend/features/<feature>/<feature>-{data,db,domain-api,domain-impl,presentation-api,presentation-impl,di}`,
   e.g. `features/chats/chats-domain-api`.
 - Core: `howzapp-frontend/core/core-<name>`; sub-areas join with `-`, e.g. `core/core-ui-media`, `core/core-network-http`.
 - Base, infra, root: `base/base-<name>`, `infra/infra-<name>` (e.g. `infra-sync-api`), `root/root-<name>`.
 - `shared` and `app/*` keep their names. Kotlin packages are independent of this (e.g. `com.techullurgy.howzapp.feature.chats…`).
-- Disabled leftovers (`core/network-old/*`, backend) are not renamed.
+- Unregistered leftovers (`core/network-old/*`, `robolectric-test-lib`) are not in `settings.gradle.kts` and have no build script.
 - New backend: `howzapp-new-backend/platform/platform-<name>` (shared server modules) and, per service,
   `howzapp-new-backend/<service>/<service>-service-{domain,controller,data,app}` (e.g. `auth/auth-service-data`; the
   `-service` keeps names apart from frontend modules such as `auth-data`, since module names are global).
   Kotlin packages `com.techullurgy.howzapp.server.<service>.{domain,controller,data,…}`.
 
 ### When adding a new module
-1. Create the folder (named as above) with `src/` (and `test/` if needed) and a `module.yaml` – Kotlin Toolchain layout, not `src/commonMain/kotlin`.
-2. Apply `//ktc-templates/base.module-template.yaml` plus any other templates it needs.
-3. Register the module path in `project.yaml`.
-4. Update the module diagrams (see below).
-
-### Module diagrams (keep them current)
-`diagrams/` holds Mermaid drawings of the module structure, built from `project.yaml` and the internal (relative-path)
-`dependencies:` of every `module.yaml`:
-- `diagrams/module-graph.md` – all modules top-down in parent-folder boxes, one arrow per module dependency.
-- `diagrams/module-dependency-trees.md` – one tree per module (the module as root, its whole dependency subtree below).
-
-**Whenever module dependencies change** – a module is added, removed, renamed, moved, enabled/disabled in
-`project.yaml`, or a relative-path entry is added/removed/changed in any `module.yaml` (including `exported`) – update
-both diagrams in the same change: nodes and arrows (`==>` for `exported`), the per-module colours (each module its own
-colour, every arrow coloured like the module it points to, same colours in both files), the `linkStyle` numbers (they
-count every link in order, invisible `~~~` ones included), the module/dependency counts in the text, and the contents
-table of the trees file. Check that the Mermaid still renders.
-
-### Gradle build (frontend, compat layer)
-`howzapp-frontend/settings.gradle.kts` also builds the project with Gradle, derived from the YAML (YAML stays the source of truth):
-- Modules come from `project.yaml` (project name = folder name; `howzapp-common` and `howzapp-fake-server` included); every active
-  module has a tiny `build.gradle.kts` applying `howzapp.module` from `howzapp-frontend/ktc-build-logic`, which reads `module.yaml` and the applied templates.
-- Source sets are mapped, no folders moved: `src`→commonMain, `src@android`→androidMain, `src@jvm`→jvmMain, `src@ios`→iosMain,
-  `test`→commonTest, `test@android`→androidHostTest, `test@jvm`→jvmTest, `test@ios`→iosTest.
-- The root `libs.versions.toml` is the one catalog for both tools (it also holds Gradle-only entries: plugins, `compose-*`, `ktor`, ...).
-  A new `$libs.*`/`$compose.*`/`$ktor.*` reference needs a matching catalog entry (and a case in `HowzappModulePlugin` for new `$compose.*` names).
-- iOS targets are declared but never compiled here (Kotlin/Native iOS is disabled on Linux). Use explicit tasks, not `build`/`check`:
-  `cd howzapp-frontend && JAVA_HOME=<jdk25> ./gradlew compileKotlinJvm compileAndroidMain :androidApp:assembleDebug :desktopApp:compileKotlin`
-  (tests: `compileTestKotlinJvm compileAndroidHostTest`). Needs Gradle 9.6 (wrapper config in `howzapp-frontend/gradle/wrapper`); if downloads
-  hit proxy 429s, use `--max-workers=1`. Main dependencies map to `api` (the Toolchain also exposes transitive deps to compilation).
-- Module dependency changes still go through `module.yaml`/`project.yaml` and the diagrams, not into the Gradle files.
-
-### Legacy Gradle files
-Gradle files (`settings.gradle.kts`, `build.gradle.kts`, `gradlew`, `howzapp-frontend/build-logic` (superseded by `ktc-build-logic`), `gradle/*.versions.toml` (superseded by the root `libs.versions.toml`), `gradle-wrapper-setup.sh`, `howzapp-frontend/module.sh`) are left over from before the migration. Don't use them as the reference for module setup, and don't add new modules to the Gradle settings unless asked.
-
-### Current state
-- Active in `project.yaml`: `howzapp-common`, `howzapp-fake-server`, the `howzapp-frontend` modules and the
-  `howzapp-new-backend` modules (`howzapp-frontend/robolectric-test-lib` exists but isn't registered).
-- `howzapp-new-backend` (active, being built): the Spring Boot WebFlux + coroutines backend that replaces `howzapp-backend`.
-  Done: phase 0 (shared `platform-*` modules), phase 1 (auth service, gateway), phase 2 (user service), phase 3 (conversation service, incl. sync), phase 4 (realtime service), phase 5 (media service) and phase 6 (status service): every planned service
-  is built; remaining work is in the todo. Architecture, phases and rules:
-  `knowledge-base/backend.md`; open work: `todos/todo-backend.md`. Use the `spring-boot-kotlin-clean-architecture`
-  skill for it. Don't run Docker locally; tests that need infrastructure use in-memory fakes or are left for CI.
-- `howzapp-backend` (old, commented out in `project.yaml`): reference only for logic; not migrated further.
-- `howzapp-fake-server` (active): an in-memory Ktor backend with seeded data that implements the `howzapp-common` contract,
-  for running the app locally (`./kotlin run -m howzapp-fake-server`). When a contract route, DTO or websocket event
-  changes, update it too and `knowledge-base/fake-server.md`.
+1. Create the folder (named as above) with `src/` (and `test/` if needed). Kotlin sources go directly in `src`, not `src/commonMain/kotlin`.
+2. Add a `build.gradle.kts` with the convention plugins it needs (table above), its namespace, and its dependencies.
+3. Register the module in the `modules` map in `settings.gradle.kts`.
+4. Update the module diagrams (see above).
 
 ## Knowledge base (keep it current)
 

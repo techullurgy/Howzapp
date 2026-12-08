@@ -1,6 +1,6 @@
-# Module graph (Kotlin Toolchain)
+# Module graph (Gradle)
 
-All 95 active modules of [`project.yaml`](../project.yaml) and the 229 dependencies between them, top-down, each module
+All 95 active modules of [`settings.gradle.kts`](../settings.gradle.kts) and the 229 dependencies between them, top-down, each module
 in a box for its parent folder (`howzapp-frontend/…`): `app` → `shared` → `root` → `features` (auth, chats, profile, status, users) →
 `infra` / `base` → `core`, plus `howzapp-common` and `howzapp-fake-server` (the in-memory dev backend, which uses only
 `howzapp-common`), and the new Spring Boot backend `howzapp-new-backend` (`platform`, the `auth`, `user` and
@@ -8,9 +8,8 @@ in a box for its parent folder (`howzapp-frontend/…`): `app` → `shared` → 
 
 - **Colours:** every module has its own colour (border; the fill is a light tint of it). Every arrow has the colour of
   the module it points to, so all arrows into a module share its colour.
-- `A --> B`: module A depends on module B (a relative-path entry in A's `module.yaml` `dependencies:`).
-- `A ==> B` (thick): the same with `exported`, so B is also visible to everything that depends on A.
-- Library dependencies (`$libs.*`, `$compose.*`) and the commented-out `howzapp-backend/*` modules are not shown.
+- `A --> B`: module A depends on module B (a `project(":B")` entry in A's `build.gradle.kts`).
+- Library dependencies (`libs.*`) and the old `howzapp-backend/*` build are not shown.
   Boxes with many modules are laid out in rows of three (invisible layout links, not dependencies).
 - The drawing is wide; zoom in to follow an arrow. Update it when modules or their dependencies change — `linkStyle`
   numbers count every link in order (the invisible ones first), so renumber them when links are added or removed.
@@ -194,10 +193,10 @@ flowchart TB
     M_base_base_network --> M_core_core_qualifiers
     M_base_base_network --> M_core_core_session
     M_base_base_network --> M_howzapp_common
-    M_base_base_session ==> M_core_core_session
-    M_core_core_network_fileupload ==> M_core_core_files
-    M_core_core_network_fileupload ==> M_core_core_network_http
-    M_core_core_network_websockets ==> M_core_core_network_http
+    M_base_base_session --> M_core_core_session
+    M_core_core_network_fileupload --> M_core_core_files
+    M_core_core_network_fileupload --> M_core_core_network_http
+    M_core_core_network_websockets --> M_core_core_network_http
     M_core_core_ui_filepicker --> M_core_core_files
     M_core_core_ui_permissions --> M_core_core_files
     M_features_auth_auth_data --> M_core_core_database
@@ -217,7 +216,7 @@ flowchart TB
     M_features_chats_chats_data --> M_core_core_network_fileupload
     M_features_chats_chats_data --> M_core_core_network_http
     M_features_chats_chats_data --> M_features_chats_chats_db
-    M_features_chats_chats_data ==> M_features_chats_chats_domain_api
+    M_features_chats_chats_data --> M_features_chats_chats_domain_api
     M_features_chats_chats_data --> M_howzapp_common
     M_features_chats_chats_data --> M_infra_infra_sync_api
     M_features_chats_chats_db --> M_features_users_users_db
@@ -225,12 +224,12 @@ flowchart TB
     M_features_chats_chats_di --> M_features_chats_chats_data
     M_features_chats_chats_di --> M_features_chats_chats_domain_impl
     M_features_chats_chats_di --> M_features_chats_chats_presentation_impl
-    M_features_chats_chats_domain_api ==> M_core_core_domain
-    M_features_chats_chats_domain_api ==> M_features_users_users_domain_api
+    M_features_chats_chats_domain_api --> M_core_core_domain
+    M_features_chats_chats_domain_api --> M_features_users_users_domain_api
     M_features_chats_chats_domain_impl --> M_core_core_download
     M_features_chats_chats_domain_impl --> M_core_core_utils
     M_features_chats_chats_domain_impl --> M_features_chats_chats_domain_api
-    M_features_chats_chats_presentation_api ==> M_core_core_navigation
+    M_features_chats_chats_presentation_api --> M_core_core_navigation
     M_features_chats_chats_presentation_impl --> M_core_core_files
     M_features_chats_chats_presentation_impl --> M_core_core_presentation
     M_features_chats_chats_presentation_impl --> M_core_core_ui_filepicker
@@ -248,9 +247,9 @@ flowchart TB
     M_features_profile_profile_di --> M_features_profile_profile_data
     M_features_profile_profile_di --> M_features_profile_profile_domain_impl
     M_features_profile_profile_di --> M_features_profile_profile_presentation_impl
-    M_features_profile_profile_domain_api ==> M_features_users_users_domain_api
+    M_features_profile_profile_domain_api --> M_features_users_users_domain_api
     M_features_profile_profile_domain_impl --> M_features_profile_profile_domain_api
-    M_features_profile_profile_presentation_api ==> M_core_core_navigation
+    M_features_profile_profile_presentation_api --> M_core_core_navigation
     M_features_profile_profile_presentation_impl --> M_core_core_files
     M_features_profile_profile_presentation_impl --> M_core_core_presentation
     M_features_profile_profile_presentation_impl --> M_core_core_ui_filepicker
@@ -261,17 +260,17 @@ flowchart TB
     M_features_status_status_data --> M_core_core_network_fileupload
     M_features_status_status_data --> M_core_core_network_http
     M_features_status_status_data --> M_features_status_status_db
-    M_features_status_status_data ==> M_features_status_status_domain_api
+    M_features_status_status_data --> M_features_status_status_domain_api
     M_features_status_status_data --> M_howzapp_common
     M_features_status_status_data --> M_infra_infra_sync_api
     M_features_status_status_di --> M_features_status_status_data
     M_features_status_status_di --> M_features_status_status_domain_impl
     M_features_status_status_di --> M_features_status_status_presentation_impl
-    M_features_status_status_domain_api ==> M_core_core_domain
-    M_features_status_status_domain_api ==> M_features_users_users_domain_api
+    M_features_status_status_domain_api --> M_core_core_domain
+    M_features_status_status_domain_api --> M_features_users_users_domain_api
     M_features_status_status_domain_impl --> M_core_core_utils
     M_features_status_status_domain_impl --> M_features_status_status_domain_api
-    M_features_status_status_presentation_api ==> M_core_core_navigation
+    M_features_status_status_presentation_api --> M_core_core_navigation
     M_features_status_status_presentation_impl --> M_core_core_files
     M_features_status_status_presentation_impl --> M_core_core_presentation
     M_features_status_status_presentation_impl --> M_core_core_ui_camera
@@ -291,15 +290,15 @@ flowchart TB
     M_features_users_users_data --> M_infra_infra_sync_api
     M_features_users_users_di --> M_features_users_users_data
     M_features_users_users_di --> M_features_users_users_domain_impl
-    M_features_users_users_domain_api ==> M_core_core_domain
+    M_features_users_users_domain_api --> M_core_core_domain
     M_features_users_users_domain_impl --> M_features_users_users_domain_api
     M_howzapp_fake_server --> M_howzapp_common
-    M_infra_infra_sync_api ==> M_core_core_domain
+    M_infra_infra_sync_api --> M_core_core_domain
     M_infra_infra_sync_impl --> M_core_core_network_system
     M_infra_infra_sync_impl --> M_core_core_network_websockets
     M_infra_infra_sync_impl --> M_core_core_session
     M_infra_infra_sync_impl --> M_howzapp_common
-    M_infra_infra_sync_impl ==> M_infra_infra_sync_api
+    M_infra_infra_sync_impl --> M_infra_infra_sync_api
     M_root_root_database --> M_core_core_database
     M_root_root_database --> M_features_chats_chats_db
     M_root_root_database --> M_features_profile_profile_db
@@ -329,8 +328,8 @@ flowchart TB
     M_shared --> M_root_root_di
     M_shared --> M_root_root_navigation
     %% Module colours: border = module colour, fill = a light tint of it
-    M_new_backend_platform_platform_security ==> M_new_backend_platform_platform_domain
-    M_new_backend_platform_platform_web ==> M_new_backend_platform_platform_domain
+    M_new_backend_platform_platform_security --> M_new_backend_platform_platform_domain
+    M_new_backend_platform_platform_web --> M_new_backend_platform_platform_domain
     M_new_backend_auth_auth_service_app --> M_new_backend_auth_auth_service_domain
     M_new_backend_auth_auth_service_app --> M_new_backend_auth_auth_service_controller
     M_new_backend_auth_auth_service_app --> M_new_backend_auth_auth_service_data
@@ -342,7 +341,7 @@ flowchart TB
     M_new_backend_auth_auth_service_data --> M_new_backend_auth_auth_service_domain
     M_new_backend_auth_auth_service_data --> M_new_backend_platform_platform_messaging
     M_new_backend_auth_auth_service_data --> M_new_backend_platform_platform_r2dbc
-    M_new_backend_auth_auth_service_domain ==> M_new_backend_platform_platform_domain
+    M_new_backend_auth_auth_service_domain --> M_new_backend_platform_platform_domain
     M_new_backend_gateway_gateway_service_app --> M_new_backend_platform_platform_web
     M_new_backend_gateway_gateway_service_app --> M_new_backend_platform_platform_security
     M_new_backend_user_user_service_app --> M_new_backend_user_user_service_domain
@@ -359,7 +358,7 @@ flowchart TB
     M_new_backend_user_user_service_data --> M_new_backend_platform_platform_messaging
     M_new_backend_user_user_service_data --> M_new_backend_platform_platform_r2dbc
     M_new_backend_user_user_service_data --> M_howzapp_common
-    M_new_backend_user_user_service_domain ==> M_new_backend_platform_platform_domain
+    M_new_backend_user_user_service_domain --> M_new_backend_platform_platform_domain
     M_new_backend_conversation_conversation_service_app --> M_new_backend_conversation_conversation_service_domain
     M_new_backend_conversation_conversation_service_app --> M_new_backend_conversation_conversation_service_controller
     M_new_backend_conversation_conversation_service_app --> M_new_backend_conversation_conversation_service_data
@@ -374,7 +373,7 @@ flowchart TB
     M_new_backend_conversation_conversation_service_data --> M_new_backend_platform_platform_messaging
     M_new_backend_conversation_conversation_service_data --> M_new_backend_platform_platform_r2dbc
     M_new_backend_conversation_conversation_service_data --> M_howzapp_common
-    M_new_backend_conversation_conversation_service_domain ==> M_new_backend_platform_platform_domain
+    M_new_backend_conversation_conversation_service_domain --> M_new_backend_platform_platform_domain
     M_new_backend_realtime_realtime_service_app --> M_new_backend_realtime_realtime_service_domain
     M_new_backend_realtime_realtime_service_app --> M_new_backend_realtime_realtime_service_controller
     M_new_backend_realtime_realtime_service_app --> M_new_backend_realtime_realtime_service_data
@@ -387,7 +386,7 @@ flowchart TB
     M_new_backend_realtime_realtime_service_controller --> M_howzapp_common
     M_new_backend_realtime_realtime_service_data --> M_new_backend_realtime_realtime_service_domain
     M_new_backend_realtime_realtime_service_data --> M_new_backend_platform_platform_messaging
-    M_new_backend_realtime_realtime_service_domain ==> M_new_backend_platform_platform_domain
+    M_new_backend_realtime_realtime_service_domain --> M_new_backend_platform_platform_domain
     M_new_backend_media_media_service_app --> M_new_backend_media_media_service_domain
     M_new_backend_media_media_service_app --> M_new_backend_media_media_service_controller
     M_new_backend_media_media_service_app --> M_new_backend_media_media_service_data
@@ -398,7 +397,7 @@ flowchart TB
     M_new_backend_media_media_service_controller --> M_howzapp_common
     M_new_backend_media_media_service_data --> M_new_backend_media_media_service_domain
     M_new_backend_media_media_service_data --> M_new_backend_platform_platform_r2dbc
-    M_new_backend_media_media_service_domain ==> M_new_backend_platform_platform_domain
+    M_new_backend_media_media_service_domain --> M_new_backend_platform_platform_domain
     M_new_backend_status_status_service_app --> M_new_backend_status_status_service_domain
     M_new_backend_status_status_service_app --> M_new_backend_status_status_service_controller
     M_new_backend_status_status_service_app --> M_new_backend_status_status_service_data
@@ -413,7 +412,7 @@ flowchart TB
     M_new_backend_status_status_service_data --> M_new_backend_platform_platform_messaging
     M_new_backend_status_status_service_data --> M_new_backend_platform_platform_r2dbc
     M_new_backend_status_status_service_data --> M_howzapp_common
-    M_new_backend_status_status_service_domain ==> M_new_backend_platform_platform_domain
+    M_new_backend_status_status_service_domain --> M_new_backend_platform_platform_domain
     style M_app_androidApp fill:#fad1d1,stroke:#a11717,stroke-width:2px,color:#111
     style M_app_desktopApp fill:#d1ddfa,stroke:#1c4dc4,stroke-width:2px,color:#111
     style M_app_iosApp fill:#e9fad1,stroke:#67a117,stroke-width:2px,color:#111

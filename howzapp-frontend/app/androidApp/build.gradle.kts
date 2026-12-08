@@ -1,5 +1,19 @@
-// Gradle configuration is derived from this folder's module.yaml (see howzapp-frontend/ktc-build-logic):
-//   src -> commonMain, src@android -> androidMain, src@jvm -> jvmMain, src@ios -> iosMain, test* likewise.
 plugins {
-    id("howzapp.module")
+    id("howzapp.android-app")
+    id("howzapp.compose")
+    id("howzapp.koin")
+}
+
+extra["howzapp.namespace"] = "com.techullurgy.howzapp"
+extra["howzapp.applicationId"] = "com.techullurgy.howzapp"
+
+dependencies {
+    implementation(libs.koin.core)
+    implementation(libs.koin.annotations)
+    implementation(project(":shared"))
+    implementation(libs.compose.runtime)
+    implementation(libs.compose.ui.tooling)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.koin.android)
 }

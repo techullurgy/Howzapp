@@ -7,16 +7,16 @@ import com.tngtech.archunit.core.importer.Location
 import java.util.regex.Pattern
 
 /**
- * The classes under [basePackage] on the test classpath, without test classes: ArchUnit's own option knows Gradle and
- * Maven output folders; the Kotlin Toolchain compiles tests into `…/<module>jvmTest/kotlin-output/`.
+ * The classes under [basePackage] on the test classpath, without test classes: ArchUnit's own option covers the usual
+ * Gradle and Maven test folders; the Kotlin compiler of a JVM module writes tests to `build/classes/kotlin/jvm/test/`.
  */
 fun productionClasses(basePackage: String): JavaClasses = ClassFileImporter()
     .withImportOption(ImportOption.DoNotIncludeTests())
-    .withImportOption(DoNotIncludeKotlinToolchainTests)
+    .withImportOption(DoNotIncludeKotlinJvmTestClasses)
     .importPackages(basePackage)
 
-private object DoNotIncludeKotlinToolchainTests : ImportOption {
-    private val TEST_OUTPUT = Pattern.compile(".*jvmTest/kotlin-output/.*")
+private object DoNotIncludeKotlinJvmTestClasses : ImportOption {
+    private val TEST_OUTPUT = Pattern.compile(".*/build/classes/kotlin/jvm/test/.*")
 
     override fun includes(location: Location): Boolean = !location.matches(TEST_OUTPUT)
 }
