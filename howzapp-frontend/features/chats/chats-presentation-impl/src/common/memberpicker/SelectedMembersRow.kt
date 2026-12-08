@@ -2,7 +2,6 @@ package com.techullurgy.howzapp.feature.chats.presentation.impl.common.memberpic
 
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.animateBounds
-import androidx.compose.foundation.layout.ExperimentalFlexBoxApi
 import androidx.compose.foundation.layout.FlexBox
 import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.Row
@@ -38,7 +37,7 @@ import com.techullurgy.howzapp.core.presentation.theme.icons.close
  * Nothing is drawn when empty. The chips live in a [LookaheadScope]: when one is added or removed the others glide
  * to their new places ([animateBounds]) and a new one pops in.
  */
-@OptIn(ExperimentalFlexBoxApi::class, ExperimentalSharedTransitionApi::class)
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 internal fun SelectedMembersRow(
     selected: List<PickableContactUi>,

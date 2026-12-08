@@ -13,7 +13,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalFlexBoxApi
 import androidx.compose.foundation.layout.FlexAlignItems
 import androidx.compose.foundation.layout.FlexBox
 import androidx.compose.foundation.layout.FlexDirection
@@ -109,7 +108,7 @@ private fun BottomTab.resolvedIcon(): ImageVector = icon ?: when {
  * the selected tab: it is one movable piece of content inside a [LookaheadScope], so when the selection changes it
  * keeps its node and [animateBounds] glides it from the old tab to the new one while the labels expand and collapse.
  */
-@OptIn(ExperimentalFlexBoxApi::class, ExperimentalSharedTransitionApi::class)
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 internal fun HowzappTabBar(
     tabs: List<BottomTab>,

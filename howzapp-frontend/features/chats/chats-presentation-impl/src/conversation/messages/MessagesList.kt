@@ -1,7 +1,6 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.messages
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalFlexBoxApi
 import androidx.compose.foundation.layout.FlexAlignItems
 import androidx.compose.foundation.layout.FlexBox
 import androidx.compose.foundation.layout.FlexJustifyContent
@@ -50,7 +49,6 @@ import kotlinx.coroutines.flow.flowOf
  * long-press, swipe to reply) and the unsent messages' retry/delete are sent as [MessageEvent]s to
  * [LocalMessageEvents]; what they do (e.g. long-press selects) is decided by its handler.
  */
-@OptIn(ExperimentalFlexBoxApi::class)
 @Composable
 internal fun MessagesList(
     messages: LazyPagingItems<ListItem>,

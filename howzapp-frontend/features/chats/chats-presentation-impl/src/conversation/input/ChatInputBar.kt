@@ -18,7 +18,6 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.ExperimentalFlexBoxApi
 import androidx.compose.foundation.layout.FlexBox
 import androidx.compose.foundation.layout.FlexJustifyContent
 import androidx.compose.foundation.layout.FlexWrap
@@ -62,7 +61,6 @@ import com.techullurgy.howzapp.core.presentation.theme.icons.send
 import com.techullurgy.howzapp.feature.chats.domain.api.models.content.TextMessage
 import com.techullurgy.howzapp.feature.chats.presentation.impl.preview.ChatPreview
 
-@OptIn(ExperimentalFlexBoxApi::class)
 @Composable
 internal fun ChatInputBar(
     state: ChatInputUiState,

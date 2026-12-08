@@ -1,7 +1,6 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl.conversationlist.components
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalFlexBoxApi
 import androidx.compose.foundation.layout.FlexBox
 import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,7 +23,6 @@ import com.techullurgy.howzapp.feature.chats.presentation.impl.conversationlist.
  * The top of the Chats tab: a huge gradient "Chats" title and the filter chips in a [FlexBox] (they wrap onto a new
  * line when the space is narrow).
  */
-@OptIn(ExperimentalFlexBoxApi::class)
 @Composable
 internal fun ConversationListHeader(
     filter: ConversationFilter,

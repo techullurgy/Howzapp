@@ -1,7 +1,6 @@
 package com.techullurgy.howzapp.feature.chats.presentation.impl.groupinfo
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalGridApi
 import androidx.compose.foundation.layout.Grid
 import androidx.compose.foundation.layout.GridTrackSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -125,7 +124,6 @@ internal fun GroupInfoScreenContent(
  * Phones get one scrolling column. Wider screens get a two-pane [Grid]: the group's header, status and "Leave group"
  * in a glass panel on the left (38%), the members in a glass panel filling the rest.
  */
-@OptIn(ExperimentalGridApi::class)
 @Composable
 private fun GroupInfoBody(state: GroupInfoUiState, actions: GroupInfoActions, modifier: Modifier) {
     AdaptiveBox(modifier) { width ->

@@ -2,7 +2,6 @@ package com.techullurgy.howzapp.feature.chats.presentation.impl.conversation.mes
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ExperimentalGridApi
 import androidx.compose.foundation.layout.Grid
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -26,7 +25,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import com.techullurgy.howzapp.feature.chats.presentation.impl.preview.ChatPreview
 import com.techullurgy.howzapp.feature.chats.presentation.impl.preview.WithPreviewMediaDownload
 
-@OptIn(ExperimentalGridApi::class)
 @Composable
 internal fun ImageContent(
     medias: List<Media>,
