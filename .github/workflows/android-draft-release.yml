@@ -19,7 +19,9 @@ env:
   # Preview file names contain non-ASCII characters (e.g. "Loading · Dark"); the CLI needs a UTF-8 locale for them.
   LC_ALL: C.UTF-8
   LANG: C.UTF-8
+  # The runner image presets ANDROID_SDK_ROOT to its own SDK; AGP rejects two different locations, so set both.
   ANDROID_HOME: /home/runner/android-sdk
+  ANDROID_SDK_ROOT: /home/runner/android-sdk
   ANDROID_CLI_URL: https://dl.google.com/android/cli/latest/linux_x86_64/android
   BUILD_TOOLS: build-tools/36.0.0
 
