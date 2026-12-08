@@ -1,102 +1,49 @@
+// Gradle build for the Kotlin Toolchain project (project.yaml / module.yaml stay the source of truth).
+//  - project.yaml lists the modules; every module gets a Gradle project named after its folder.
+//  - Each module's build.gradle.kts applies `howzapp.module` (ktc-build-logic), which reads module.yaml.
+//  - libs.versions.toml at the repo root is the one version catalog for both tools.
+// Compile with explicit tasks (compileKotlinJvm, compileAndroidMain, ...). iOS targets are declared but not compiled on Linux.
 rootProject.name = "howzapp-frontend"
 
-val sharedVersions = java.util.Properties().apply {
-    file("../gradle/versions-shared.properties").inputStream().use { load(it) }
-}
-
 pluginManagement {
-    includeBuild("build-logic")
-
+    includeBuild("ktc-build-logic")
     repositories {
-        google {
-            mavenContent {
-                includeGroupAndSubgroups("androidx")
-                includeGroupAndSubgroups("com.android")
-                includeGroupAndSubgroups("com.google")
-            }
-        }
+        google()
         mavenCentral()
         gradlePluginPortal()
     }
 }
 
 dependencyResolutionManagement {
-    includeBuild("../howzapp-common") {
-        dependencySubstitution {
-            substitute(module("com.techullurgy.howzapp:howzapp-common"))
-                .using(project(":"))
-        }
-    }
-
-    versionCatalogs {
-        create("app") {
-            from(files("../gradle/app.versions.toml"))
-            version("kotlin", sharedVersions.getProperty("kotlin"))
-            version("serialization", sharedVersions.getProperty("serialization"))
-            version("coroutines", sharedVersions.getProperty("coroutines"))
-            version("datetime", sharedVersions.getProperty("datetime"))
-        }
-        create("projectLibs") {
-            from(files("../gradle/project.versions.toml"))
-        }
-    }
-
     repositories {
-        google {
-            mavenContent {
-                includeGroupAndSubgroups("androidx")
-                includeGroupAndSubgroups("com.android")
-                includeGroupAndSubgroups("com.google")
-            }
-        }
+        google()
         mavenCentral()
     }
+    versionCatalogs {
+        create("libs") {
+            from(files("../libs.versions.toml"))
+        }
+    }
 }
-
-// It enables the way of writing =>
-// implementation(projects.core.preview.commonLibs)
-enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
-//include(":app")
+val repoRoot = settings.settingsDir.parentFile
 
-//include(":shared")
+// Active modules of project.yaml (commented-out entries are skipped, as are iOS-only apps, which have no Gradle project).
+val moduleDirs: List<File> = File(repoRoot, "project.yaml").readLines()
+    .map { it.trim() }
+    .filter { it.startsWith("- ") && !it.startsWith("#") }
+    .map { it.removePrefix("- ").substringBefore('#').trim() }
+    .filter { path ->
+        val moduleYaml = File(repoRoot, "$path/module.yaml")
+        moduleYaml.isFile && moduleYaml.readLines().none { it.trim() == "product: ios/app" }
+    }
+    .map { File(repoRoot, it) }
 
-include(":core:navigation")
-include(":core:qualifiers")
-include(":core:domain")
-include(":core:utils")
-include(":core:network:websockets")
-include(":core:network:http")
-include(":core:network:fileupload")
-include(":core:network:system")
-include(":core:files")
-include(":core:session")
-include(":core:database")
-include(":core:presentation")
-
-//include(":core:ui:filepicker")
-//include(":core:ui:permissions")
-
-include(":base:network")
-include(":base:session")
-
-include(":root:database")
-include(":root:navigation")
-
-include(":infra:sync:api")
-include(":infra:sync:impl")
-
-include(":feature:users:db")
-include(":feature:users:domain:api")
-
-//include(":feature:chats:di")
-include(":feature:chats:db")
-include(":feature:chats:data")
-include(":feature:chats:domain:api")
-include(":feature:chats:domain:impl")
-include(":feature:chats:presentation:api")
-include(":feature:chats:presentation:impl")
+for (dir in moduleDirs) {
+    include(":${dir.name}")
+    project(":${dir.name}").projectDir = dir
+}

@@ -1,26 +1,5 @@
-@file:OptIn(ExperimentalWasmDsl::class)
-
-import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
-
+// Gradle configuration is derived from this folder's module.yaml (see howzapp-frontend/ktc-build-logic):
+//   src -> commonMain, src@android -> androidMain, src@jvm -> jvmMain, src@ios -> iosMain, test* likewise.
 plugins {
-	alias(app.plugins.kotlinMultiplatform)
-	alias(app.plugins.kotlin.serialization)
-}
-
-group = "com.techullurgy.howzapp"
-version = "0.0.1"
-
-kotlin {
-	jvm()
-	iosArm64()
-	iosSimulatorArm64()
-
-	js()
-	wasmJs()
-
-	sourceSets {
-		commonMain.dependencies {
-			implementation(app.kotlinx.serialization.json)
-		}
-	}
+    id("howzapp.module")
 }

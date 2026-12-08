@@ -36,6 +36,19 @@ awssdk = "2.59.16"
 mockk = "1.14.13"
 archunit = "1.5.1"
 
+# --- Gradle build only (howzapp-frontend/ktc-build-logic); the Kotlin Toolchain ignores what it does not reference ---
+kotlin = "2.4.21" # keep equal to settings.kotlin.version in ktc-templates/base.module-template.yaml
+agp = "9.4.0"
+android-compile-sdk = "37"
+android-min-sdk = "24"
+android-target-sdk = "37"
+compose-multiplatform = "1.12.0" # keep equal to the Compose version the Kotlin Toolchain uses for $compose.*
+compose-material3 = "1.11.0-alpha07" # material3 release published alongside Compose Multiplatform 1.12.x
+compose-hot-reload = "1.2.0"
+ksp = "2.3.15"
+ktor = "3.6.2"
+mokkery = "3.6.0"
+
 [libraries]
 camerax-core = { module = "androidx.camera:camera-core", version.ref = "camerax" }
 camerax-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
@@ -100,6 +113,31 @@ spring-cloud-bom = { module = "org.springframework.cloud:spring-cloud-dependenci
 awssdk-bom = { module = "software.amazon.awssdk:bom", version.ref = "awssdk" }
 mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
 archunit-junit5 = { module = "com.tngtech.archunit:archunit-junit5", version.ref = "archunit" }
+
+# Compose Multiplatform: what the Kotlin Toolchain exposes as $compose.<name> (the Gradle build resolves them from here)
+compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose-multiplatform" }
+compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose-multiplatform" }
+compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose-multiplatform" }
+compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "compose-material3" }
+compose-preview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "compose-multiplatform" }
+compose-ui-tooling = { module = "org.jetbrains.compose.ui:ui-tooling", version.ref = "compose-multiplatform" }
+compose-ui-test = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "compose-multiplatform" }
+compose-hot-reload-runtime-api = { module = "org.jetbrains.compose.hot-reload:hot-reload-runtime-api", version.ref = "compose-hot-reload" }
+
+# Mokkery (compiler plugin + runtime for the Toolchain, Gradle plugin for the Gradle build)
+mokkery-plugin = { module = "dev.mokkery:mokkery-plugin", version.ref = "mokkery" }
+mokkery-runtime = { module = "dev.mokkery:mokkery-runtime", version.ref = "mokkery" }
+
+# Gradle plugins used by howzapp-frontend/ktc-build-logic
+gradle-plugin-kotlin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+gradle-plugin-kotlin-serialization = { module = "org.jetbrains.kotlin:kotlin-serialization", version.ref = "kotlin" }
+gradle-plugin-compose-compiler = { module = "org.jetbrains.kotlin:compose-compiler-gradle-plugin", version.ref = "kotlin" }
+gradle-plugin-compose = { module = "org.jetbrains.compose:org.jetbrains.compose.gradle.plugin", version.ref = "compose-multiplatform" }
+gradle-plugin-android = { module = "com.android.tools.build:gradle", version.ref = "agp" }
+gradle-plugin-ksp = { module = "com.google.devtools.ksp:com.google.devtools.ksp.gradle.plugin", version.ref = "ksp" }
+gradle-plugin-room3 = { module = "androidx.room3:androidx.room3.gradle.plugin", version.ref = "androidx-room3" }
+gradle-plugin-koin-compiler = { module = "io.insert-koin:koin-compiler-gradle-plugin", version.ref = "koin-compiler-plugin" }
+gradle-plugin-mokkery = { module = "dev.mokkery:mokkery-gradle", version.ref = "mokkery" }
 
 [plugins]
 koin-compiler-plugin = { id = "io.insert-koin.compiler.plugin", version.ref = "koin-compiler-plugin" }

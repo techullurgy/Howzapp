@@ -1,21 +1,5 @@
+// Gradle configuration is derived from this folder's module.yaml (see howzapp-frontend/ktc-build-logic):
+//   src -> commonMain, src@android -> androidMain, src@jvm -> jvmMain, src@ios -> iosMain, test* likewise.
 plugins {
-    alias(projectLibs.plugins.conventions.kmp.library)
-}
-
-kmpConvention {
-    android {
-        localNamespace = "core.network.websockets"
-    }
-    ios {}
-    jvm {}
-    js { enabled = true }
-    wasm { enabled = true }
-}
-
-kotlin {
-    sourceSets {
-        commonMain.dependencies {
-            api(projects.core.network.http)
-        }
-    }
+    id("howzapp.module")
 }

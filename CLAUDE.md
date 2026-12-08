@@ -70,8 +70,22 @@ colour, every arrow coloured like the module it points to, same colours in both 
 count every link in order, invisible `~~~` ones included), the module/dependency counts in the text, and the contents
 table of the trees file. Check that the Mermaid still renders.
 
+### Gradle build (frontend, compat layer)
+`howzapp-frontend/settings.gradle.kts` also builds the project with Gradle, derived from the YAML (YAML stays the source of truth):
+- Modules come from `project.yaml` (project name = folder name; `howzapp-common` and `howzapp-fake-server` included); every active
+  module has a tiny `build.gradle.kts` applying `howzapp.module` from `howzapp-frontend/ktc-build-logic`, which reads `module.yaml` and the applied templates.
+- Source sets are mapped, no folders moved: `src`→commonMain, `src@android`→androidMain, `src@jvm`→jvmMain, `src@ios`→iosMain,
+  `test`→commonTest, `test@android`→androidHostTest, `test@jvm`→jvmTest, `test@ios`→iosTest.
+- The root `libs.versions.toml` is the one catalog for both tools (it also holds Gradle-only entries: plugins, `compose-*`, `ktor`, ...).
+  A new `$libs.*`/`$compose.*`/`$ktor.*` reference needs a matching catalog entry (and a case in `HowzappModulePlugin` for new `$compose.*` names).
+- iOS targets are declared but never compiled here (Kotlin/Native iOS is disabled on Linux). Use explicit tasks, not `build`/`check`:
+  `cd howzapp-frontend && JAVA_HOME=<jdk25> ./gradlew compileKotlinJvm compileAndroidMain :androidApp:assembleDebug :desktopApp:compileKotlin`
+  (tests: `compileTestKotlinJvm compileAndroidHostTest`). Needs Gradle 9.6 (wrapper config in `howzapp-frontend/gradle/wrapper`); if downloads
+  hit proxy 429s, use `--max-workers=1`. Main dependencies map to `api` (the Toolchain also exposes transitive deps to compilation).
+- Module dependency changes still go through `module.yaml`/`project.yaml` and the diagrams, not into the Gradle files.
+
 ### Legacy Gradle files
-Gradle files (`settings.gradle.kts`, `build.gradle.kts`, `gradlew`, `howzapp-frontend/build-logic`, `gradle/*.versions.toml`, `gradle-wrapper-setup.sh`, `howzapp-frontend/module.sh`) are left over from before the migration. Don't use them as the reference for module setup, and don't add new modules to the Gradle settings unless asked.
+Gradle files (`settings.gradle.kts`, `build.gradle.kts`, `gradlew`, `howzapp-frontend/build-logic` (superseded by `ktc-build-logic`), `gradle/*.versions.toml` (superseded by the root `libs.versions.toml`), `gradle-wrapper-setup.sh`, `howzapp-frontend/module.sh`) are left over from before the migration. Don't use them as the reference for module setup, and don't add new modules to the Gradle settings unless asked.
 
 ### Current state
 - Active in `project.yaml`: `howzapp-common`, `howzapp-fake-server`, the `howzapp-frontend` modules and the
@@ -98,6 +112,15 @@ The design system (theme presets, mesh, glass, motion helpers, adaptive widths) 
 - Backend work for any feature is also listed, by service, in `todos/todo-backend.md`; update it when a backend contract
   item is added, changed or done.
 - A new feature gets a new `knowledge-base/frontend/feature-<name>.md` following the same structure.
+
+## How-to-run docs (keep them current)
+
+`how-to-run/*.md` are the tester guides for checking the app against the fake server (setup, one guide per feature area, reference).
+**Whenever app behaviour changes, a feature is added or updated, or the fake server changes** (a route, DTO, websocket event, seed
+data, simulation rule, limit, setting or dev route), update the affected guide(s) in the same change: steps, expected results,
+verification checklists, negative cases, and the cheat sheets in `how-to-run/11-reference-and-troubleshooting.md`. Add a new numbered
+guide (and a row in `how-to-run/README.md`) for a new feature area. Keep them consistent with `knowledge-base/fake-server.md` and the
+feature's knowledge-base file.
 
 ## UI previews
 
