@@ -475,7 +475,7 @@ Versions: `libs.versions.toml` (repo root); references `$libs.<alias>`.
 |---|---|---|
 | Kotlin 2.5.0, Gradle (`./gradlew :<module>:jvmTest`) | build | all modules |
 | Compose Multiplatform + Material3 | UI | presentation-impl (`cmp` template) |
-| Koin 4.2.2 + koin-compiler-plugin 1.2.4 (`@Factory`, `@Singleton`, `@Scoped`, `@KoinViewModel`, `@InjectedParam`, `@Provided`, `@ComponentScan`) | DI; `koin-compose`, `-viewmodel`, `-navigation3` | all layers |
+| Koin 4.2.2 + koin-compiler-plugin 1.3.0-Beta1 (`@Factory`, `@Singleton`, `@Scoped`, `@KoinViewModel`, `@InjectedParam`, `@Provided`, `@ComponentScan`) | DI; `koin-compose`, `-viewmodel`, `-navigation3` | all layers |
 | Room3 3.0.3 + KSP, `room3-paging`, `sqlite-bundled` | local DB, PagingSource | chats-db, root-database |
 | AndroidX Paging 3.5.3 (`paging-common`, `paging-compose`) | message paging + RemoteMediator | domain, data, presentation |
 | Navigation3 (JetBrains 1.2.0) | routes (`AppNavKey`) | presentation-api/impl |
