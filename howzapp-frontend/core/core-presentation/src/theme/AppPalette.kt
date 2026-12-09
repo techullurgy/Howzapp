@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -23,10 +24,14 @@ import com.techullurgy.howzapp.core.presentation.components.AppText
  * new look is one new [AppPalette]: change a seed and the bubbles, buttons, chips, badges and mesh follow.
  *
  * @param primary the brand colour: your bubbles, buttons, the selected tab.
+ * @param darkPrimary [primary] as used in the dark theme; defaults to [primary]. A very dark brand colour (Plum) needs a
+ *   lighter tint here to stay visible on the dark canvas.
  * @param secondary the counterpart: other people's bubbles, links, secondary highlights.
  * @param tertiary a third hue for gradients, separators and avatars.
  * @param accent the "pop" colour: online dots, unread badges, the new-message glow.
  * @param lightBase / [darkBase] the canvas under everything in the light and dark theme.
+ * @param messageYouLight the fill of your own message bubbles in the light theme; defaults to a tint of [primary]. A very
+ *   dark brand colour (Plum) mixes to a muddy grey there, so it sets a hand-picked tint.
  * @param meshLight / [meshDark] the colours the animated mesh gradient behind every screen is woven from (any count
  *   from 2 up; they are spread over the mesh's vertices).
  */
@@ -34,6 +39,7 @@ import com.techullurgy.howzapp.core.presentation.components.AppText
 data class AppPalette(
     val name: String,
     val primary: Color,
+    val darkPrimary: Color = primary,
     val secondary: Color,
     val tertiary: Color,
     val accent: Color,
@@ -41,6 +47,7 @@ data class AppPalette(
     val readTick: Color,
     val lightBase: Color,
     val darkBase: Color,
+    val messageYouLight: Color = lerp(lightBase, primary, 0.30f),
     val meshLight: List<Color>,
     val meshDark: List<Color>,
 ) {
@@ -49,7 +56,34 @@ data class AppPalette(
     }
 
     companion object {
-        /** Electric violet, cyan and hot pink on a midnight (or lilac) canvas. The default. */
+        /**
+         * The brand palette, from the app icon: deep plum `#3D0B37` as the primary, with the icon's pink, gold and coral.
+         * Light theme: plum buttons and bubbles on a blush canvas. Dark theme: a lighter plum for controls on a
+         * near-black plum canvas, with the brand colour itself as the first mesh colour. The default.
+         */
+        val Plum = AppPalette(
+            name = "Plum",
+            primary = Color(0xFF3D0B37),
+            darkPrimary = Color(0xFFA64D9B),
+            secondary = Color(0xFFE23E7A),
+            tertiary = Color(0xFFFFB703),
+            accent = Color(0xFFFF7A59),
+            error = Color(0xFFD7263D),
+            readTick = Color(0xFF3AA6E0),
+            lightBase = Color(0xFFFBF3F8),
+            darkBase = Color(0xFF1A0518),
+            messageYouLight = Color(0xFFEBCDE5),
+            meshLight = listOf(
+                Color(0xFFF1D9EE), Color(0xFFFFD9E6), Color(0xFFFFEBC9),
+                Color(0xFFFBF3F8), Color(0xFFE8DAF8), Color(0xFFFFDFD4),
+            ),
+            meshDark = listOf(
+                Color(0xFF3D0B37), Color(0xFF2B0F4F), Color(0xFF4A0F2E),
+                Color(0xFF1A0518), Color(0xFF3A1245), Color(0xFF45170F),
+            ),
+        )
+
+        /** Electric violet, cyan and hot pink on a midnight (or lilac) canvas. */
         val Aurora = AppPalette(
             name = "Aurora",
             primary = Color(0xFF7C4DFF),
@@ -112,7 +146,7 @@ data class AppPalette(
             ),
         )
 
-        val All: List<AppPalette> = listOf(Aurora, Sunset, Lagoon)
+        val All: List<AppPalette> = listOf(Plum, Aurora, Sunset, Lagoon)
     }
 }
 

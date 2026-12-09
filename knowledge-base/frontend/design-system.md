@@ -6,8 +6,8 @@ the whole app.
 ## 1. Configuring the look
 
 ```kotlin
-App(design = AppDesigns.Sunset)                       // a preset: Aurora (default), Sunset, Lagoon
-App(design = AppDesigns.Aurora.copy(                  // or mix and match
+App(design = AppDesigns.Sunset)                       // a preset: Plum (default), Aurora, Sunset, Lagoon
+App(design = AppDesigns.Plum.copy(                    // or mix and match
     palette = AppPalette.Lagoon,
     shapes = AppShapes.Geometric,
     motion = AppMotion.Calm,
@@ -19,7 +19,7 @@ App(design = AppDesigns.Aurora.copy(                  // or mix and match
 
 | Piece | File (`theme/`) | What it holds | Presets |
 |---|---|---|---|
-| `AppPalette` | `AppPalette.kt` | brand colours (primary, secondary, tertiary, accent, error, read tick), light/dark canvas, mesh colours for light and dark | `Aurora`, `Sunset`, `Lagoon` |
+| `AppPalette` | `AppPalette.kt` | brand colours (primary, optional `darkPrimary`, secondary, tertiary, accent, error, read tick), light/dark canvas, optional `messageYouLight`, mesh colours for light and dark | `Plum` (default), `Aurora`, `Sunset`, `Lagoon` |
 | `AppShapes` | `AppShapes.kt` | avatar, card, button, chip, field, fab shapes; bubble corners (`bubble(mine, tail)`), `cutCorners` | `Organic` (leaf avatars), `Rounded`, `Geometric` |
 | `AppMotion` | `AppMotion.kt` | `enabled`, spring bounciness/stiffness (`spatial()`, `effects()`), entrance duration and stagger (`entrance(index)`), press scale, mesh cycle and drift | `Playful`, `Calm`, `Reduced` (no motion) |
 | `AppTypography` | `AppTypography.kt` | `display`, `headline`, `title`, `body`, `label`, `caption`, font family | — |
@@ -28,6 +28,31 @@ App(design = AppDesigns.Aurora.copy(                  // or mix and match
 Read them in composables through `AppThemeProvider` (`colors`, `design`, `shapes`, `motion`, `typography`, `mesh`).
 `AppThemeColors` keeps the old tokens and adds `isDark`, `primaryColor`…`accentColor`, `onPrimaryColor`, `surfaceColor`,
 `surfaceBorderColor`, `mutedContentColor`, `meshColors`.
+
+## 1a. The brand palette (`Plum`)
+
+Derived from the app icon (`#3D0B37` plum background, pink/gold gradient mark, coral badge):
+
+| Seed | Light | Dark |
+|---|---|---|
+| `primary` | `#3D0B37` (brand plum: buttons, selected chip, links) | `darkPrimary` `#A64D9B` (a lighter plum; the brand colour itself is too dark to read on the canvas) |
+| `secondary` | `#E23E7A` pink (other people's bubbles, status ring) | same |
+| `tertiary` | `#FFB703` gold (separators, placeholders, gradient end) | same |
+| `accent` | `#FF7A59` coral (online dot, unread badge, system messages) | same |
+| canvas | `#FBF3F8` blush | `#1A0518` near-black plum; the first mesh colour is the brand `#3D0B37` |
+| your bubble | `messageYouLight` `#EBCDE5` (a tint of plum mixed with the default formula gave a muddy grey) | derived from `darkPrimary` |
+
+`AppPalette.darkPrimary` (default = `primary`) and `AppPalette.messageYouLight` (default = a 30 % tint of `primary`) exist so a
+very dark brand colour stays readable in both themes; the other presets do not set them. The no-picture avatar fallback and the
+status ring (`ProfileMarkerItem`) use `tertiaryColor` / `primaryColor` / `secondaryColor`, not fixed colours. White/black over
+photos, video and the camera is intentional and stays fixed.
+
+## 1b. App icon
+
+The launcher icons come from the design hand-off (`HowzappAssets`): Android adaptive icon (`androidApp/res/mipmap-*`,
+`mipmap-anydpi-v26`, background colour `@color/ic_launcher_background` = `#3D0B37`), the Play Store icon
+(`androidApp/playstore/ic_launcher-512.png`) and the iOS App Store icon (`iosApp/src/Assets.xcassets/AppIcon.appiconset`,
+used for the light and dark slots). If the badge colour or mark changes, regenerate them from the design source.
 
 ## 2. Building blocks
 

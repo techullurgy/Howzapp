@@ -31,7 +31,7 @@ data class AppMeshStyle(
  */
 @Immutable
 data class AppDesign(
-    val palette: AppPalette = AppPalette.Aurora,
+    val palette: AppPalette = AppPalette.Plum,
     val shapes: AppShapes = AppShapes.Organic,
     val motion: AppMotion = AppMotion.Playful,
     val typography: AppTypography = AppTypography(),
@@ -40,8 +40,11 @@ data class AppDesign(
 
 /** Ready-made designs. [Default] is what `AppTheme` uses unless told otherwise. */
 object AppDesigns {
+    /** The brand design from the app icon: plum, pink, gold and coral, organic shapes, playful motion. */
+    val Plum = AppDesign()
+
     /** Violet/cyan/pink aurora, organic shapes, playful motion. */
-    val Aurora = AppDesign()
+    val Aurora = AppDesign(palette = AppPalette.Aurora)
 
     /** Warm sunset colours with geometric cut corners. */
     val Sunset = AppDesign(palette = AppPalette.Sunset, shapes = AppShapes.Geometric)
@@ -55,7 +58,7 @@ object AppDesigns {
     )
 
     /** The design the app starts with: change this line to restyle the whole app. */
-    val Default: AppDesign = Aurora
+    val Default: AppDesign = Plum
 
-    val All: List<AppDesign> = listOf(Aurora, Sunset, Lagoon)
+    val All: List<AppDesign> = listOf(Plum, Aurora, Sunset, Lagoon)
 }

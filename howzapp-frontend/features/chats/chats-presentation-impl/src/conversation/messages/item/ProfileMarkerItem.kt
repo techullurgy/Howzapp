@@ -8,12 +8,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import com.techullurgy.howzapp.core.presentation.components.AppAsyncImage
+import com.techullurgy.howzapp.core.presentation.theme.AppThemeProvider
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -29,12 +29,14 @@ internal fun ProfileMarkerItem(
     modifier: Modifier = Modifier,
     hasStatusUpdates: Boolean = false
 ) {
+    val colors = AppThemeProvider.colors
+    val statusRingColor = colors.secondaryColor
     Box(
         modifier = modifier
             .drawBehind {
                 if(hasStatusUpdates) {
                     drawCircle(
-                        brush = SolidColor(Color.Blue),
+                        brush = SolidColor(statusRingColor),
                         style = Stroke(width = 3.dp.toPx())
                     )
                 }
@@ -50,17 +52,15 @@ internal fun ProfileMarkerItem(
                 modifier = Modifier.fillMaxSize()
             )
         } ?: run {
+            // No picture: a circle in the theme's colours stands in for it.
+            val placeholderColor = when (profile) {
+                is OwnerMetadata.Person.Other -> colors.tertiaryColor
+                is OwnerMetadata.Person.You -> colors.primaryColor
+            }
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .drawBehind {
-                        val color = when(profile) {
-                            is OwnerMetadata.Person.Other -> Color.Magenta
-                            is OwnerMetadata.Person.You -> Color.Cyan
-                        }
-
-                        drawCircle(color)
-                    }
+                    .drawBehind { drawCircle(placeholderColor) }
             )
         }
     }
