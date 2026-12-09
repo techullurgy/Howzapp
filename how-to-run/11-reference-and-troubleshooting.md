@@ -88,6 +88,7 @@ the owner) · 404 unknown id/phone/media · 410 expired code · 413 upload too l
 |---|---|
 | `curl localhost:8080/dev` refuses the connection | Server not running or another port (`FAKE_SERVER_PORT`). Start with the command in [01](01-setup-and-tools.md) |
 | `./gradlew` fails on the JDK version | `JAVA_HOME` must point to a JDK 25 (see `CLAUDE.md`) |
+| `Cannot locate tasks that match ':howzapp-fake-server:run' as project 'howzapp-fake-server' not found` | A `settings.local.properties` / `.yaml` loads only part of the build; add the module, turn the frontend group on, or delete the file ([`knowledge-base/build.md`](../knowledge-base/build.md)) |
 | App cannot reach the server | Emulator: use `10.0.2.2`, not `localhost`; phones: LAN IP and the same Wi-Fi; check the firewall for port 8080 |
 | App signs in but lists are empty | Server was restarted/reset after sign-in; sign in again or pull to refresh |
 | REST call → 401 | Missing `Authorization: Bearer dev-u-<name>` (check `FAKE_SERVER_DEV_TOKENS` is not `false`), or an expired real token |

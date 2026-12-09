@@ -24,11 +24,15 @@ dependencyResolutionManagement {
 }
 
 // Project name = folder name, so `:chats-data` is howzapp-frontend/features/chats/chats-data.
-val modules = mapOf(
-    // Common (shared by the frontend and the backends)
-    "howzapp-common" to "howzapp-common",
+// Modules are grouped so a local settings file can load only part of the repo (see "Module selection" below).
 
-    // Dev backend (in-memory Ktor server for local runs)
+// Common (shared by the frontend and the backends): always included
+val commonModules = mapOf(
+    "howzapp-common" to "howzapp-common",
+)
+
+val frontendModules = mapOf(
+    // Dev backend (in-memory Ktor server for local runs of the app)
     "howzapp-fake-server" to "howzapp-fake-server",
 
     // Frontend
@@ -94,8 +98,10 @@ val modules = mapOf(
     "root-di" to "howzapp-frontend/root/root-di",
     "root-navigation" to "howzapp-frontend/root/root-navigation",
     "shared" to "howzapp-frontend/shared",
+)
 
-    // New backend (Spring Boot WebFlux + coroutines)
+// New backend (Spring Boot WebFlux + coroutines)
+val backendModules = mapOf(
     "platform-domain" to "howzapp-new-backend/platform/platform-domain",
     "platform-web" to "howzapp-new-backend/platform/platform-web",
     "platform-security" to "howzapp-new-backend/platform/platform-security",
@@ -129,7 +135,153 @@ val modules = mapOf(
     "status-service-app" to "howzapp-new-backend/status/status-service-app",
 )
 
-modules.forEach { (name, dir) ->
+val allModules = commonModules + frontendModules + backendModules
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Module selection
+//
+// A gitignored settings.local.properties or settings.local.yaml at the repo root (see settings.local.properties.example)
+// can narrow the build:
+//   1. `modules` (non-empty list)   -> only those modules plus every module they depend on (read from their
+//                                      build.gradle.kts: `project(":name")` and typesafe `projects.camelName`).
+//   2. `frontend` / `backend` flags -> howzapp-common plus the enabled groups. Each flag can be overridden with
+//                                      -Phowzapp.frontend=… / -Phowzapp.backend=… (CLI or gradle.properties); unset = true.
+//   3. nothing                      -> every module (CI and fresh clones).
+// ---------------------------------------------------------------------------------------------------------------------
+
+class LocalSettings(val fileName: String, val modules: List<String>, val frontend: Boolean?, val backend: Boolean?)
+
+fun readRootFile(name: String): String? =
+    providers.fileContents(layout.rootDirectory.file(name)).asText.orNull
+
+fun parseFlag(fileName: String, key: String, value: String): Boolean =
+    value.trim().removeSurrounding("\"").removeSurrounding("'").lowercase().toBooleanStrictOrNull()
+        ?: error("$fileName: `$key` must be true or false, was `$value`")
+
+fun splitModuleList(value: String): List<String> =
+    value.split(',', ' ', '\t').map { it.trim().removeSurrounding("\"").removeSurrounding("'") }.filter { it.isNotEmpty() }
+
+fun parseLocalProperties(fileName: String, text: String): LocalSettings {
+    val props = java.util.Properties().apply { load(java.io.StringReader(text)) }
+    val unknown = props.stringPropertyNames() - setOf("modules", "frontend", "backend")
+    require(unknown.isEmpty()) { "$fileName: unknown keys $unknown (allowed: modules, frontend, backend)" }
+    return LocalSettings(
+        fileName = fileName,
+        modules = props.getProperty("modules")?.let(::splitModuleList).orEmpty(),
+        frontend = props.getProperty("frontend")?.let { parseFlag(fileName, "frontend", it) },
+        backend = props.getProperty("backend")?.let { parseFlag(fileName, "backend", it) },
+    )
+}
+
+// A deliberately tiny YAML subset: `key: value`, `modules:` followed by `- name` items, or `modules: [a, b]`.
+fun parseLocalYaml(fileName: String, text: String): LocalSettings {
+    val modules = mutableListOf<String>()
+    var frontend: Boolean? = null
+    var backend: Boolean? = null
+    var inModulesList = false
+    text.lines().forEachIndexed { index, raw ->
+        val line = raw.substringBefore('#').trim()
+        if (line.isEmpty()) return@forEachIndexed
+        fun fail(reason: String): Nothing = error("$fileName:${index + 1}: $reason: `${raw.trim()}`")
+        if (line == "-" || line.startsWith("- ")) {
+            if (!inModulesList) fail("list item outside `modules:`")
+            modules += splitModuleList(line.removePrefix("-")).ifEmpty { fail("empty list item") }
+            return@forEachIndexed
+        }
+        inModulesList = false
+        if (':' !in line) fail("expected `key: value`")
+        val key = line.substringBefore(':').trim()
+        val value = line.substringAfter(':').trim()
+        when (key) {
+            "modules" -> when {
+                value.isEmpty() -> inModulesList = true
+                value.startsWith("[") && value.endsWith("]") -> modules += splitModuleList(value.removeSurrounding("[", "]"))
+                else -> fail("`modules` must be a list")
+            }
+            "frontend" -> frontend = parseFlag(fileName, key, value)
+            "backend" -> backend = parseFlag(fileName, key, value)
+            else -> fail("unknown key `$key` (allowed: modules, frontend, backend)")
+        }
+    }
+    return LocalSettings(fileName, modules, frontend, backend)
+}
+
+fun readLocalSettings(): LocalSettings? {
+    val properties = readRootFile("settings.local.properties")
+    val yaml = readRootFile("settings.local.yaml")
+    require(properties == null || yaml == null) {
+        "Both settings.local.properties and settings.local.yaml exist: keep only one"
+    }
+    return when {
+        properties != null -> parseLocalProperties("settings.local.properties", properties)
+        yaml != null -> parseLocalYaml("settings.local.yaml", yaml)
+        else -> null
+    }
+}
+
+// Typesafe project accessor name, as Gradle generates it: `chats-data` -> `chatsData`.
+fun accessorName(module: String): String =
+    module.split('-', '_').filter { it.isNotEmpty() }
+        .mapIndexed { i, part -> if (i == 0) part else part.replaceFirstChar { it.uppercaseChar() } }
+        .joinToString("")
+
+val moduleByAccessor = allModules.keys.associateBy(::accessorName)
+val projectPathRef = Regex("""project\(\s*"\s*:([^"]+?)\s*"\s*\)""")
+val projectAccessorRef = Regex("""\bprojects\.([A-Za-z][A-Za-z0-9]*)""")
+
+fun projectDependencies(module: String): Set<String> {
+    val script = readRootFile("${allModules.getValue(module)}/build.gradle.kts") ?: return emptySet()
+    val byPath = projectPathRef.findAll(script).map { it.groupValues[1] }.onEach { dep ->
+        require(dep in allModules) { "$module depends on :$dep, which is not registered in settings.gradle.kts" }
+    }
+    val byAccessor = projectAccessorRef.findAll(script).mapNotNull { moduleByAccessor[it.groupValues[1]] }
+    return (byPath + byAccessor).toSet()
+}
+
+fun withDependencies(requested: List<String>, fileName: String): Set<String> {
+    val unknown = requested.filter { it !in allModules }
+    require(unknown.isEmpty()) {
+        unknown.joinToString(separator = "\n", prefix = "$fileName: unknown modules:\n") { name ->
+            val prefix = name.substringBefore('-')
+            val similar = allModules.keys.filter { it.startsWith(prefix) }
+            "  $name" + if (similar.isEmpty()) "" else " (did you mean one of: ${similar.joinToString()})"
+        }
+    }
+    val selected = linkedSetOf<String>()
+    val queue = ArrayDeque(requested)
+    while (queue.isNotEmpty()) {
+        val module = queue.removeFirst()
+        if (selected.add(module)) queue += projectDependencies(module) - selected
+    }
+    return selected
+}
+
+val localSettings = readLocalSettings()
+fun flag(key: String, fromFile: Boolean?): Boolean =
+    providers.gradleProperty("howzapp.$key").orNull?.let { parseFlag("-Phowzapp.$key", key, it) } ?: fromFile ?: true
+
+val (selectionMode, selectedNames) = when {
+    localSettings != null && localSettings.modules.isNotEmpty() ->
+        "${localSettings.fileName} modules" to withDependencies(localSettings.modules, localSettings.fileName)
+
+    else -> {
+        val frontend = flag("frontend", localSettings?.frontend)
+        val backend = flag("backend", localSettings?.backend)
+        require(frontend || backend) { "Both frontend and backend are disabled: enable at least one" }
+        val groups = listOfNotNull("frontend".takeIf { frontend }, "backend".takeIf { backend })
+        "flags (${groups.joinToString(" + ")})" to buildSet {
+            addAll(commonModules.keys)
+            if (frontend) addAll(frontendModules.keys)
+            if (backend) addAll(backendModules.keys)
+        }
+    }
+}
+
+if (selectedNames.size < allModules.size) {
+    logger.lifecycle("Howzapp settings: $selectionMode -> ${selectedNames.size} of ${allModules.size} modules")
+}
+
+allModules.filterKeys { it in selectedNames }.forEach { (name, dir) ->
     include(name)
     project(":$name").projectDir = file(dir)
 }

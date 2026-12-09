@@ -7,6 +7,9 @@ xcuserdata
 # The convention plugins live in the package com.techullurgy.howzapp.build
 !**/build-logic/src/**/build/
 local.properties
+# Personal module selection for settings.gradle.kts (see settings.local.properties.example)
+*.local.properties
+*.local.yaml
 .idea
 .DS_Store
 captures

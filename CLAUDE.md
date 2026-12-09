@@ -7,8 +7,16 @@ One root build (`settings.gradle.kts`) holds every active module: the frontend (
 Multiplatform), `howzapp-common`, `howzapp-fake-server` and the new Spring Boot backend (`howzapp-new-backend`).
 The Kotlin Toolchain (Amper) is no longer used: there is no `project.yaml`, no `module.yaml`, no `ktc-templates/` and no `./kotlin`.
 
-- `settings.gradle.kts` (repo root) lists the modules in a `modules` map: name → folder. Project name = folder name, so
-  `:chats-data` is `howzapp-frontend/features/chats/chats-data`. Commented-out or unregistered folders are not in the map.
+- `settings.gradle.kts` (repo root) lists the modules in three maps, name → folder: `commonModules` (`howzapp-common`),
+  `frontendModules` (frontend + `howzapp-fake-server`) and `backendModules` (`howzapp-new-backend`). Project name = folder name, so
+  `:chats-data` is `howzapp-frontend/features/chats/chats-data`. Commented-out or unregistered folders are not in the maps.
+- Partial builds: a gitignored `settings.local.properties` **or** `settings.local.yaml` (not both; see
+  `settings.local.properties.example`) narrows what is included. A non-empty `modules` list → only those modules plus their
+  dependency closure (found from `project(":…")` and typesafe `projects.…` references in each `build.gradle.kts`); otherwise
+  `frontend` / `backend` flags (unset = true, overridable with `-Phowzapp.frontend=…` / `-Phowzapp.backend=…`) → `howzapp-common`
+  plus the enabled groups; otherwise everything. A partial build logs `Howzapp settings: … -> N of M modules`. Tasks of modules
+  left out don't exist, so `./gradlew build` only covers what is loaded. Full guide: `knowledge-base/build.md` (keep it current
+  when the selection logic or the module groups change).
 - `libs.versions.toml` (repo root) is the one version catalog (`libs.<alias>`, `libs.versions.<alias>`). Compose
   libraries are `libs.compose.<name>`, Ktor artifacts are `io.ktor:ktor-…:${libs.versions.ktor.get()}`.
 - `build-logic/` is an included build with the convention plugins (below). Shared Gradle settings are in `gradle.properties`.
@@ -114,7 +122,7 @@ under its group folder and carries the group (or feature) as a prefix, with no d
 ### When adding a new module
 1. Create the folder (named as above) with `src/` (and `test/` if needed). Kotlin sources go directly in `src`, not `src/commonMain/kotlin`.
 2. Add a `build.gradle.kts` with the convention plugins it needs (table above), its namespace, and its dependencies.
-3. Register the module in the `modules` map in `settings.gradle.kts`.
+3. Register the module in the matching group map (`frontendModules` / `backendModules`) in `settings.gradle.kts`.
 4. Update the module diagrams (see above).
 
 ## Knowledge base (keep it current)
@@ -122,6 +130,7 @@ under its group folder and carries the group (or feature) as a prefix, with no d
 Per-feature documentation lives in `knowledge-base/frontend/feature-<name>.md` (layers: ui / domain / data, API design,
 external dependencies, tests); the new backend is described in `knowledge-base/backend.md`. Existing: `feature-conversation.md`, `feature-status.md`, `feature-users.md`, `feature-profile.md`, `feature-auth.md`.
 The design system (theme presets, mesh, glass, motion helpers, adaptive widths) is in `knowledge-base/frontend/design-system.md`.
+Loading only part of the build (`settings.local.properties` / `.yaml`, frontend/backend flags) is in `knowledge-base/build.md`.
 
 - **Whenever you work on a feature, update its knowledge-base file in the same change if anything it describes changes**
   (modules, use cases/tasks/observers, DB entities, API routes/DTOs, websocket events, dependencies, tests, behaviour rules).

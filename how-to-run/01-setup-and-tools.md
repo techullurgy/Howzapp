@@ -8,6 +8,10 @@ From the repository root (needs JDK 25 in `JAVA_HOME`, see `CLAUDE.md`):
 ./gradlew :howzapp-fake-server:run
 ```
 
+If you keep a `settings.local.properties` / `settings.local.yaml` to load only part of the build, `howzapp-fake-server` must be
+in it: it belongs to the frontend group (`backend=false` keeps it, `frontend=false` drops it), or list it under `modules`.
+See [`knowledge-base/build.md`](../knowledge-base/build.md).
+
 Expected console output ends with `Responding at http://0.0.0.0:8080`. Quick check:
 
 ```bash
