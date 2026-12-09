@@ -54,6 +54,18 @@ The launcher icons come from the design hand-off (`HowzappAssets`): Android adap
 (`androidApp/playstore/ic_launcher-512.png`) and the iOS App Store icon (`iosApp/src/Assets.xcassets/AppIcon.appiconset`,
 used for the light and dark slots). If the badge colour or mark changes, regenerate them from the design source.
 
+## 1c. Splash screens
+
+All three show the icon's mark on the brand colour `#3D0B37`:
+
+| Platform | How | Files |
+|---|---|---|
+| Android | AndroidX SplashScreen (`core-splashscreen`): theme `Theme.Howzapp.Splash` (background `@color/ic_launcher_background`, icon `@mipmap/ic_launcher_foreground`, `postSplashScreenTheme` = `Theme.Howzapp`); `MainActivity` calls `installSplashScreen()` first. On Android 12+ it is the system splash; older versions get the backport. | `androidApp/res/values/themes.xml`, `AndroidManifest.xml`, `MainActivity.kt` |
+| iOS | `UILaunchScreen` in `Info.plist` with `UIColorName` `LaunchBackground` and `UIImageName` `LaunchLogo` (144 pt mark at 1x/2x/3x). | `iosApp/src/Info.plist`, `Assets.xcassets/LaunchBackground.colorset`, `LaunchLogo.imageset` |
+| Desktop | `SplashWindow`: an undecorated, centred 420 dp window with the mark on the brand colour, shown for at least 1.4 s while the main window is composed (hidden) and then replaced by it. The main window also gets the app icon. | `desktopApp/src/SplashWindow.kt`, `main.kt`, `resources/splash_logo.png`, `app_icon.png` |
+
+If the icon changes, replace the mark (`mipmap-*/ic_launcher_foreground.png`, `LaunchLogo.imageset`, `desktopApp/resources`).
+
 ## 2. Building blocks
 
 - `effects/AppMeshBackground` — the mesh gradient (`MeshGradientPainter`) whose inner vertices drift on an infinite

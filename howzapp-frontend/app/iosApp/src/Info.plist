@@ -19,7 +19,14 @@
         <key>CFBundleVersion</key>
         <string>$(CURRENT_PROJECT_VERSION)</string>
         <key>UILaunchScreen</key>
-        <dict/>
+        <dict>
+            <key>UIColorName</key>
+            <string>LaunchBackground</string>
+            <key>UIImageName</key>
+            <string>LaunchLogo</string>
+            <key>UIImageRespectsSafeAreaInsets</key>
+            <false/>
+        </dict>
         <key>UIApplicationSupportsIndirectInputEvents</key>
         <true/>
         <key>UISupportedInterfaceOrientations</key>

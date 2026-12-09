@@ -180,6 +180,7 @@ If the app looks stale afterwards, pull-to-refresh or reopen it.
 | 1 | Server | Start it | Log: `Responding at http://0.0.0.0:8080` |
 | 2 | REST | `GET {{host}}/dev` | JSON overview, 7 users, 7 conversations |
 | 3 | WS | Connect as Maya | `chat.sync_trigger` and `status.sync_trigger` arrive |
+| 3a | App | Cold-start it (Android, iOS or desktop) | A plum (`#3D0B37`) splash with the icon's mark shows first (desktop: a small centred window for ~1.4 s), then the app; no white flash |
 | 4 | App | Sign in `+15550000000` / `123456` | Chat list shows 7 chats (5 direct, 2 groups); Maya shows online |
 | 5 | REST | Send a text as Maya to `c-alex-maya` | App shows the message within ~1 s; WS shows `chat.sync_trigger` |
 

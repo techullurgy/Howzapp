@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Launch theme: the brand-coloured splash (Android 12+ system splash, backported by androidx.core:core-splashscreen)
+        with the app icon's mark. MainActivity calls installSplashScreen(), which swaps to postSplashScreenTheme.
+    -->
+    <style name="Theme.Howzapp.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/ic_launcher_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.Howzapp</item>
+    </style>
+
+    <style name="Theme.Howzapp" parent="@android:style/Theme.Material.Light.NoActionBar" />
+</resources>

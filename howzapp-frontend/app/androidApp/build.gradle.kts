@@ -14,6 +14,7 @@ dependencies {
     implementation(libs.compose.runtime)
     implementation(libs.compose.ui.tooling)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.core.splashscreen)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.koin.android)
 }
