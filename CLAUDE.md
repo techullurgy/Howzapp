@@ -51,7 +51,7 @@ and its dependencies per source set. The shared configuration lives in `build-lo
 | `howzapp.room` | Room 3 modules | KSP + Room 3 (schema folder `schemas`) |
 | `howzapp.compose-uitest` | Compose UI tests | desktop runtime for `jvmTest`, JVM `--add-opens` for test tasks |
 | `howzapp.android-app` | Android application | application config, SDK levels, manifest and `res` folders |
-| `howzapp.ios-app` | iOS application | Kotlin/Native framework `iosApp`, embedded by the Xcode project |
+| `howzapp.ios-app` | iOS application | Kotlin/Native framework `KotlinModules` (imported by `iosApp.swift`), embedded by the Xcode project |
 | `howzapp.jvm-app` | Plain JVM application | Kotlin JVM + `application` (main class from `extra["howzapp.mainClass"]`) |
 | `howzapp.jvm-desktop-app` | Compose desktop application | Kotlin JVM without `application` (Compose Gradle plugin provides `run` and installers) |
 | `howzapp.spring-library` | Spring Boot libraries | Kotlin JVM, Spring all-open, serialization, `-parameters`, JUnit 5, Spring Boot 4.2.0 + Spring Cloud BOMs |
