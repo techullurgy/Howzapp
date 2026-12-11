@@ -2,7 +2,7 @@
 
 ## Build tool: Gradle
 
-The whole repository is built with **Gradle** (Kotlin DSL, wrapper `./gradlew`, Gradle 9.6, JDK 25 in `JAVA_HOME`).
+The whole repository is built with **Gradle** (Kotlin DSL, wrapper `./gradlew`, Gradle 9.9.4, JDK 25 in `JAVA_HOME`).
 One root build (`settings.gradle.kts`) holds every active module: the frontend (Kotlin Multiplatform + Compose
 Multiplatform), `howzapp-common`, `howzapp-fake-server` and the new Spring Boot backend (`howzapp-new-backend`).
 The Kotlin Toolchain (Amper) is no longer used: there is no `project.yaml`, no `module.yaml`, no `ktc-templates/` and no `./kotlin`.
