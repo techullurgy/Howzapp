@@ -11,7 +11,7 @@ compose.desktop {
         nativeDistributions {
             // packageMsi (Windows), packageDmg (macOS), packageDeb (Linux): each only runs on its own OS.
             targetFormats(TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Deb)
-            includeAllModules = true // full JDK runtime image: no missing-module surprises at startup
+            modules("java.sql", "java.naming", "java.management", "jdk.unsupported", "jdk.crypto.ec") // beyond what jdeps finds (Ktor/Netty, logback, SQLite)
             packageName = "Howzapp"
             packageVersion = "1.0.0"
             vendor = "Techullurgy"
