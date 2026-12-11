@@ -1,0 +1,289 @@
+name: Draft release
+
+# Every push to a branch other than `main`: build every deliverable of the app and keep ONE draft release per branch,
+# "howzapp-<branch>", holding all of them:
+#   howzapp-debug.apk                   Android debug app                         (ubuntu)
+#   Howzapp-previews.zip                every Compose @Preview as PNG (Android CLI) (ubuntu)
+#   howzapp-fake-server.jar             fake / in-memory server, runnable fat jar (ubuntu)
+#   Howzapp-desktop-linux.deb           desktop app installer                      (ubuntu)
+#   Howzapp-desktop-windows.msi         desktop app installer                      (windows)
+#   Howzapp-desktop-macos.dmg           desktop app installer                      (macos)
+#   Howzapp-ios-simulator-debug.zip     iOS debug .app for the simulator           (macos)
+# Jobs build in parallel and upload workflow artifacts; the last job recreates the draft with everything that was built.
+on:
+  push:
+    branches-ignore:
+      - main
+
+# One run per branch; a newer push to the same branch replaces the running one.
+concurrency:
+  group: draft-release-${{ github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write # create / delete draft releases
+
+env:
+  # Preview file names contain non-ASCII characters (e.g. "Loading · Dark"); the CLI needs a UTF-8 locale for them.
+  LC_ALL: C.UTF-8
+  LANG: C.UTF-8
+  ANDROID_CLI_URL: https://dl.google.com/android/cli/latest/linux_x86_64/android
+  BUILD_TOOLS: build-tools/36.0.0
+
+jobs:
+  android:
+    name: Android app and previews
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # The runner image presets ANDROID_SDK_ROOT to its own SDK; AGP rejects two different locations, so set both.
+      ANDROID_HOME: /home/runner/android-sdk
+      ANDROID_SDK_ROOT: /home/runner/android-sdk
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Set up Gradle (with caches)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Read the compile SDK from the version catalog
+        id: sdk
+        run: |
+          compile_sdk=$(sed -n 's/^android-compile-sdk *= *"\(.*\)"/\1/p' libs.versions.toml)
+          test -n "$compile_sdk"
+          echo "compile=$compile_sdk" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Android CLI and SDK
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.ANDROID_HOME }}
+            ~/.android/cli
+            ~/.local/bin/android
+          key: android-cli-sdk-${{ runner.os }}-${{ steps.sdk.outputs.compile }}-${{ env.BUILD_TOOLS }}
+
+      - name: Set up Android CLI
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          if [ ! -x "$HOME/.local/bin/android" ]; then
+            curl -fsSL "$ANDROID_CLI_URL" -o "$HOME/.local/bin/android"
+            chmod +x "$HOME/.local/bin/android"
+          fi
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Download Android SDK (Android CLI)
+        run: |
+          android --sdk "$ANDROID_HOME" sdk install \
+            platform-tools \
+            "platforms/android-${{ steps.sdk.outputs.compile }}" \
+            "$BUILD_TOOLS"
+
+      - name: Build Android app (debug)
+        run: ./gradlew :androidApp:assembleDebug --stacktrace
+
+      - name: Render all @Preview functions to PNG (Android CLI)
+        run: |
+          # `render` needs explicit --fqn values, so list the previews of the app and its dependent modules first.
+          android --sdk "$ANDROID_HOME" preview list --all -f json :androidApp > preview-list.json
+          jq -e '.success' preview-list.json > /dev/null
+          mapfile -t fqns < <(jq -r '.previews[].methodFqn' preview-list.json)
+          echo "Found ${#fqns[@]} previews"
+          args=()
+          for fqn in "${fqns[@]}"; do args+=(--fqn "$fqn"); done
+          android --sdk "$ANDROID_HOME" preview render :androidApp -o build/previews "${args[@]}"
+          echo "Rendered $(find build/previews -name '*.png' | wc -l) PNG files"
+
+      - name: Collect assets
+        run: |
+          mkdir -p dist
+          apk=$(find howzapp-frontend/app/androidApp/build/outputs/apk/debug -name '*.apk' | head -n 1)
+          test -n "$apk"
+          cp "$apk" dist/howzapp-debug.apk
+          (cd build/previews && zip -qr "$GITHUB_WORKSPACE/dist/Howzapp-previews.zip" .)
+          ls -lh dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: assets-android
+          path: dist/*
+          if-no-files-found: error
+
+  server-and-linux-desktop:
+    name: Fake server jar and Linux desktop installer
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install jpackage prerequisites (.deb)
+        run: sudo apt-get update && sudo apt-get install -y fakeroot
+      - name: Load only the modules this job needs
+        run: echo "modules=howzapp-fake-server, desktopApp" > settings.local.properties
+      - name: Build
+        run: ./gradlew :howzapp-fake-server:shadowJar :desktopApp:packageDeb --stacktrace
+      - name: Collect assets
+        run: |
+          mkdir -p dist
+          cp howzapp-fake-server/build/libs/howzapp-fake-server-all.jar dist/howzapp-fake-server.jar
+          deb=$(find howzapp-frontend/app/desktopApp/build/compose/binaries -name '*.deb' | head -n 1)
+          test -n "$deb"
+          cp "$deb" dist/Howzapp-desktop-linux.deb
+          ls -lh dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: assets-linux
+          path: dist/*
+          if-no-files-found: error
+
+  desktop-windows:
+    name: Windows desktop installer (MSI)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Load only the modules this job needs
+        shell: bash
+        run: echo "modules=desktopApp" > settings.local.properties
+      - name: Build
+        shell: bash
+        run: ./gradlew :desktopApp:packageMsi --stacktrace
+      - name: Collect assets
+        shell: bash
+        run: |
+          mkdir -p dist
+          msi=$(find howzapp-frontend/app/desktopApp/build/compose/binaries -name '*.msi' | head -n 1)
+          test -n "$msi"
+          cp "$msi" dist/Howzapp-desktop-windows.msi
+          ls -lh dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: assets-windows
+          path: dist/*
+          if-no-files-found: error
+
+  desktop-macos:
+    name: macOS desktop installer (DMG)
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Load only the modules this job needs
+        run: echo "modules=desktopApp" > settings.local.properties
+      - name: Build
+        run: ./gradlew :desktopApp:packageDmg --stacktrace
+      - name: Collect assets
+        run: |
+          mkdir -p dist
+          dmg=$(find howzapp-frontend/app/desktopApp/build/compose/binaries -name '*.dmg' | head -n 1)
+          test -n "$dmg"
+          cp "$dmg" dist/Howzapp-desktop-macos.dmg
+          ls -lh dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: assets-macos-desktop
+          path: dist/*
+          if-no-files-found: error
+
+  ios-simulator:
+    name: iOS simulator debug app
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Load only the modules this job needs
+        run: echo "modules=iosApp" > settings.local.properties
+      - name: Build the simulator app (Xcode runs the Gradle framework phase)
+        run: |
+          xcodebuild \
+            -project howzapp-frontend/app/iosApp/module.xcodeproj \
+            -scheme iosApp \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            build
+      - name: Collect assets
+        run: |
+          mkdir -p dist
+          app=$(find build/ios/Build/Products -maxdepth 2 -name '*.app' | head -n 1)
+          test -n "$app"
+          ditto -c -k --sequesterRsrc --keepParent "$app" dist/Howzapp-ios-simulator-debug.zip
+          ls -lh dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: assets-ios
+          path: dist/*
+          if-no-files-found: error
+
+  draft-release:
+    name: Create or update the draft release
+    needs: [android, server-and-linux-desktop, desktop-windows, desktop-macos, ios-simulator]
+    # Also runs when a build job failed: whatever was built still goes into the draft; the last step then fails the run.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: assets-*
+          path: dist
+          merge-multiple: true
+
+      - name: Create or update the draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ github.ref_name }}
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          ls -lh dist || true
+          name="howzapp-${BRANCH}"
+          tag="${name//[^A-Za-z0-9._-]/-}" # git tag; only created when the draft is published
+
+          # `gh release view <tag>` does not see drafts, so find them by name through the API. Exactly one draft per
+          # branch: drop the current one and the former "howzapp-android-<branch>" one.
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate \
+            | jq -r --arg a "$name" --arg b "howzapp-android-${BRANCH}" \
+                '.[] | select(.draft and (.name == $a or .name == $b)) | .id' \
+            | while read -r id; do
+                echo "Removing previous draft release $id"
+                gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+              done
+
+          notes="Debug builds of branch \`${BRANCH}\` at ${GITHUB_SHA}: Android APK, Compose previews, fake server jar, desktop installers (Windows MSI, macOS DMG, Linux DEB) and the iOS simulator app.
+          Workflow run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+
+          shopt -s nullglob
+          assets=(dist/*)
+          gh release create "$tag" --draft --target "$GITHUB_SHA" --title "$name" --notes "$notes" "${assets[@]}"
+
+          failed=$(jq -r 'to_entries[] | select(.value.result != "success") | .key' <<<"$NEEDS")
+          if [ -n "$failed" ]; then
+            echo "::error::These jobs did not succeed, so their assets are missing from the draft: $failed"
+            exit 1
+          fi

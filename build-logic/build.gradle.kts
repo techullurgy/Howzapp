@@ -17,6 +17,7 @@ dependencies {
     implementation(libs.gradle.plugin.koin.compiler)
     implementation(libs.gradle.plugin.mokkery)
     implementation(libs.gradle.plugin.spring.boot)
+    implementation(libs.gradle.plugin.shadow)
 }
 
 gradlePlugin {
@@ -60,6 +61,10 @@ gradlePlugin {
         register("jvmApp") {
             id = "howzapp.jvm-app"
             implementationClass = "com.techullurgy.howzapp.build.JvmAppPlugin"
+        }
+        register("jvmDesktopApp") {
+            id = "howzapp.jvm-desktop-app"
+            implementationClass = "com.techullurgy.howzapp.build.JvmDesktopAppPlugin"
         }
         register("springLibrary") {
             id = "howzapp.spring-library"

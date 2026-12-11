@@ -58,27 +58,44 @@ class AndroidAppPlugin : Plugin<Project> {
  */
 class JvmAppPlugin : Plugin<Project> {
     override fun apply(project: Project) {
-        project.pluginManager.apply("org.jetbrains.kotlin.jvm")
         project.pluginManager.apply("application")
+        project.configureJvmApp(withApplicationPlugin = true)
+    }
+}
 
-        val kotlin = project.extensions.getByType<KotlinJvmProjectExtension>()
-        kotlin.compilerOptions.jvmTarget.set(jvmTargetOf())
+/**
+ * Desktop (Compose) application: the Compose Gradle plugin brings its own `run` task and packaging, which clash with the
+ * plain `application` plugin, so this variant leaves `application` out.
+ */
+class JvmDesktopAppPlugin : Plugin<Project> {
+    override fun apply(project: Project) {
+        project.configureJvmApp(withApplicationPlugin = false)
+    }
+}
 
-        val javaSets = project.extensions.getByType<SourceSetContainer>()
-        javaSets.getByName("main").java.setSrcDirs(emptyList<String>())
-        javaSets.getByName("main").resources.setSrcDirs(listOf("resources"))
-        kotlin.sourceSets.getByName("main").kotlin.setSrcDirs(listOf("src"))
-        javaSets.getByName("test").java.setSrcDirs(emptyList<String>())
-        javaSets.getByName("test").resources.setSrcDirs(emptyList<String>())
-        kotlin.sourceSets.getByName("test").kotlin.setSrcDirs(listOf("test"))
+private fun Project.configureJvmApp(withApplicationPlugin: Boolean) {
+    val project = this
+    project.pluginManager.apply("org.jetbrains.kotlin.jvm")
 
+    val kotlin = project.extensions.getByType<KotlinJvmProjectExtension>()
+    kotlin.compilerOptions.jvmTarget.set(jvmTargetOf())
+
+    val javaSets = project.extensions.getByType<SourceSetContainer>()
+    javaSets.getByName("main").java.setSrcDirs(emptyList<String>())
+    javaSets.getByName("main").resources.setSrcDirs(listOf("resources"))
+    kotlin.sourceSets.getByName("main").kotlin.setSrcDirs(listOf("src"))
+    javaSets.getByName("test").java.setSrcDirs(emptyList<String>())
+    javaSets.getByName("test").resources.setSrcDirs(emptyList<String>())
+    kotlin.sourceSets.getByName("test").kotlin.setSrcDirs(listOf("test"))
+
+    if (withApplicationPlugin) {
         project.afterEvaluate {
             moduleSetting("howzapp.mainClass")?.let { mainClass ->
                 extensions.configure<JavaApplication> { this.mainClass.set(mainClass) }
             }
         }
-
-        project.dependencies.add("testImplementation", "org.jetbrains.kotlin:kotlin-test-junit:${project.catalogVersion("kotlin")}")
-        project.dependencies.add("testImplementation", project.catalogLibrary("junit"))
     }
+
+    project.dependencies.add("testImplementation", "org.jetbrains.kotlin:kotlin-test-junit:${project.catalogVersion("kotlin")}")
+    project.dependencies.add("testImplementation", project.catalogLibrary("junit"))
 }

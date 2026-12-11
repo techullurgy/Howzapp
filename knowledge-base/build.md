@@ -125,4 +125,4 @@ Anything else fails with the file name, line number and the line itself.
 
 - Tasks of modules that aren't loaded don't exist. `./gradlew build`, `compileKotlinJvm` and so on cover only the modules that are loaded.
 - The module diagrams (`diagrams/`) always describe the full build, whatever your local selection is.
-- CI (`.github/workflows/android-draft-release.yml`) never has the local file, so it always builds everything.
+- CI (`.github/workflows/draft-release.yml`): the Android job builds everything (no local file); the desktop, iOS and server jobs write a `settings.local.properties` with just the module they need (`desktopApp`, `iosApp`, `howzapp-fake-server`) so they need no Android SDK.

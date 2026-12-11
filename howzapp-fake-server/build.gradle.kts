@@ -3,7 +3,16 @@ plugins {
     id("howzapp.kotlin-serialization")
 }
 
+apply(plugin = "com.gradleup.shadow")
 extra["howzapp.mainClass"] = "com.techullurgy.howzapp.fakeserver.MainKt"
+
+// `./gradlew :howzapp-fake-server:shadowJar` -> build/libs/howzapp-fake-server-all.jar, runnable with `java -jar` (CI release asset).
+tasks.named<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>("shadowJar") {
+    archiveBaseName.set("howzapp-fake-server")
+    archiveClassifier.set("all")
+    mergeServiceFiles()
+    manifest { attributes["Main-Class"] = "com.techullurgy.howzapp.fakeserver.MainKt" }
+}
 
 dependencies {
     implementation(project(":howzapp-common"))

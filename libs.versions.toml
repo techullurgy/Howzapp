@@ -41,6 +41,7 @@ archunit = "1.5.1"
 # Build tooling (Gradle plugins used by build-logic)
 kotlin = "2.5.0"
 agp = "9.5.3"
+shadow = "9.6.1" # fat jar of the fake server (draft release asset)
 android-compile-sdk = "37.1"
 android-min-sdk = "24"
 android-target-sdk = "37"
@@ -177,5 +178,6 @@ gradle-plugin-room3 = { module = "androidx.room3:androidx.room3.gradle.plugin", 
 gradle-plugin-koin-compiler = { module = "io.insert-koin:koin-compiler-gradle-plugin", version.ref = "koin-compiler-plugin" }
 gradle-plugin-mokkery = { module = "dev.mokkery:mokkery-gradle", version.ref = "mokkery" }
 gradle-plugin-kotlin-allopen = { module = "org.jetbrains.kotlin:kotlin-allopen", version.ref = "kotlin" }
+gradle-plugin-shadow = { module = "com.gradleup.shadow:com.gradleup.shadow.gradle.plugin", version.ref = "shadow" }
 gradle-plugin-spring-boot = { module = "org.springframework.boot:spring-boot-gradle-plugin", version.ref = "spring-boot" }
 

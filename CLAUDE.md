@@ -52,7 +52,8 @@ and its dependencies per source set. The shared configuration lives in `build-lo
 | `howzapp.compose-uitest` | Compose UI tests | desktop runtime for `jvmTest`, JVM `--add-opens` for test tasks |
 | `howzapp.android-app` | Android application | application config, SDK levels, manifest and `res` folders |
 | `howzapp.ios-app` | iOS application | Kotlin/Native framework `iosApp`, embedded by the Xcode project |
-| `howzapp.jvm-app` | Desktop / plain JVM application | Kotlin JVM + `application` (main class from `extra["howzapp.mainClass"]`) |
+| `howzapp.jvm-app` | Plain JVM application | Kotlin JVM + `application` (main class from `extra["howzapp.mainClass"]`) |
+| `howzapp.jvm-desktop-app` | Compose desktop application | Kotlin JVM without `application` (Compose Gradle plugin provides `run` and installers) |
 | `howzapp.spring-library` | Spring Boot libraries | Kotlin JVM, Spring all-open, serialization, `-parameters`, JUnit 5, Spring Boot 4.2.0 + Spring Cloud BOMs |
 | `howzapp.spring-app` | Spring Boot applications | `spring-library` + the Spring Boot plugin |
 
@@ -85,12 +86,19 @@ Verify changes with builds and JVM tests (`jvmTest`, `compileKotlinJvm`); don't 
 Gradle with the configuration cache is on (`gradle.properties`); if a task reports a configuration-cache problem, run it once with `--no-configuration-cache`.
 
 ### CI (GitHub Actions)
-`.github/workflows/android-draft-release.yml` runs on every push to a branch other than `main` (one run per branch, a newer push
-cancels the older one). It sets up Java 25, Gradle and the Android SDK (downloaded with the Android CLI), builds
-`:androidApp:assembleDebug`, renders every `@Preview` to PNG with `android preview list --all :androidApp` + `android preview render`
-(`LC_ALL=C.UTF-8` is required: preview file names contain `·`), and recreates the draft release `howzapp-android-<branch>` with
-`howzapp-debug.apk` and `Howzapp-previews.zip`. `android-compile-sdk` in `libs.versions.toml` may be `"37.1"` (API level + minor
-level); the workflow installs the matching `platforms/android-<value>` package.
+`.github/workflows/draft-release.yml` runs on every push to a branch other than `main` (one run per branch, a newer push
+cancels the older one) and keeps **exactly one draft release per branch**, `howzapp-<branch>` (a legacy `howzapp-android-<branch>`
+draft is removed too), with every deliverable: `howzapp-debug.apk` and `Howzapp-previews.zip` (job `android`: Java 25, Gradle, Android
+SDK via the Android CLI, `:androidApp:assembleDebug`, every `@Preview` rendered with `android preview list --all :androidApp` +
+`android preview render`; `LC_ALL=C.UTF-8` is required: preview file names contain `·`), `howzapp-fake-server.jar`
+(`:howzapp-fake-server:shadowJar`, runnable fat jar) and `Howzapp-desktop-linux.deb` (job `server-and-linux-desktop`),
+`Howzapp-desktop-windows.msi` (`:desktopApp:packageMsi`, windows runner), `Howzapp-desktop-macos.dmg` (`:desktopApp:packageDmg`) and
+`Howzapp-ios-simulator-debug.zip` (xcodebuild of `iosApp/module.xcodeproj`, scheme `iosApp`, iphonesimulator, unsigned; macOS runner).
+Jobs upload workflow artifacts; the last job `draft-release` recreates the draft with whatever was built and then fails the run if a
+build job failed. **When an app or deliverable is added or removed, update the workflow and this list.** The desktop installers are
+configured in `desktopApp/build.gradle.kts` (`compose.desktop.application.nativeDistributions`, plugin `howzapp.jvm-desktop-app`, which
+leaves out the `application` plugin because Compose brings its own `run`). `android-compile-sdk` in `libs.versions.toml` may be `"37.1"`
+(API level + minor level); the workflow installs the matching `platforms/android-<value>` package.
 
 ### Module diagrams (keep them current)
 `diagrams/` holds Mermaid drawings of the module structure, built from the `include`d modules in `settings.gradle.kts` and
