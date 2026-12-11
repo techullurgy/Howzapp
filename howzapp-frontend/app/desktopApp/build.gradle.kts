@@ -18,7 +18,7 @@ compose.desktop {
             description = "Howzapp desktop app"
             windows { menuGroup = "Howzapp"; iconFile.set(project.file("packaging/app_icon.ico")) }
             linux { iconFile.set(project.file("packaging/app_icon.png")) }
-            macOS { iconFile.set(project.file("packaging/app_icon.png")) }
+            macOS { iconFile.set(project.file("packaging/app_icon.icns")) }
         }
     }
 }
