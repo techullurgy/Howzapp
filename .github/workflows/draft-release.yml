@@ -257,6 +257,7 @@ jobs:
 
       - name: Create or update the draft release
         env:
+          GH_REPO: ${{ github.repository }} # this job has no checkout, so gh cannot infer it from git
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BRANCH: ${{ github.ref_name }}
           NEEDS: ${{ toJSON(needs) }}
