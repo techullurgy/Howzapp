@@ -1,0 +1,21 @@
+# Copy to settings.local.properties (or write settings.local.yaml, see below) to load only part of the repository.
+# Both names are gitignored; without such a file every module is included. Use only one of the two files.
+#
+# 1. A module list wins: only these modules are included, plus every module they depend on
+#    (project(":…") and typesafe projects.… references in their build.gradle.kts). Flags are then ignored.
+#    Separate names with commas and/or spaces; a trailing "\" continues the list on the next line.
+modules=chats-presentation-impl, androidApp
+#
+# 2. Without a module list: howzapp-common plus the enabled groups (unset = true).
+#    frontend = howzapp-frontend/* and howzapp-fake-server; backend = howzapp-new-backend/*.
+#    Overridable per run: ./gradlew -Phowzapp.backend=true …
+# frontend=true
+# backend=false
+#
+# The same as settings.local.yaml (a small YAML subset):
+#   modules:
+#     - chats-presentation-impl
+#     - androidApp
+#   # or: modules: [chats-presentation-impl, androidApp]
+#   frontend: true
+#   backend: false

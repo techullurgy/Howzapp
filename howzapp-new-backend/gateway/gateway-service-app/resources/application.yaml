@@ -1,0 +1,36 @@
+spring:
+  config:
+    import: classpath:howzapp-platform.yaml
+  application:
+    name: gateway-service
+  data:
+    redis:
+      url: ${REDIS_URL:redis://localhost:6379}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Keys and issuer of the auth service's access tokens (the issuer is only compared, never fetched).
+          jwk-set-uri: ${AUTH_JWKS_URI:http://localhost:8081/.well-known/jwks.json}
+          issuer-uri: ${AUTH_JWT_ISSUER:https://auth.howzapp}
+
+server:
+  port: ${PORT:8080}
+  # Trust X-Forwarded-* from the load balancer in front (client IP for rate limits, scheme for redirects).
+  forward-headers-strategy: native
+
+howzapp:
+  security:
+    public-paths:
+      - /auth/**
+      - /.well-known/jwks.json
+  gateway:
+    services:
+      auth: ${AUTH_SERVICE_URI:http://localhost:8081}
+      user: ${USER_SERVICE_URI:http://localhost:8082}
+      conversation: ${CONVERSATION_SERVICE_URI:http://localhost:8083}
+      status: ${STATUS_SERVICE_URI:http://localhost:8084}
+      media: ${MEDIA_SERVICE_URI:http://localhost:8085}
+      realtime: ${REALTIME_SERVICE_URI:ws://localhost:8086}
+    sign-in-rate-limit:
+      enabled: ${SIGN_IN_RATE_LIMIT_ENABLED:true}

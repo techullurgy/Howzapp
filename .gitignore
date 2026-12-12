@@ -4,7 +4,12 @@
 **/build/
 xcuserdata
 !src/**/build/
+# The convention plugins live in the package com.techullurgy.howzapp.build
+!**/build-logic/src/**/build/
 local.properties
+# Personal module selection for settings.gradle.kts (see settings.local.properties.example)
+*.local.properties
+*.local.yaml
 .idea
 .DS_Store
 captures
@@ -18,7 +23,6 @@ captures
 **/xcshareddata/WorkspaceSettings.xcsettings
 node_modules/
 
-gradle/wrapper/gradle-wrapper.properties
 androidApp/release
 desktopApp/bin
 
@@ -28,3 +32,10 @@ keystore/
 
 # Antigravity | Gemini AI
 .artifacts/
+
+# Claude Code personal & temporary files
+.claude/settings.local.json
+CLAUDE.local.md
+.claude/worktrees/
+.claude/tmp/
+.claude/cache/

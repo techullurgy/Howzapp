@@ -1,0 +1,48 @@
+spring:
+  config:
+    import: classpath:howzapp-platform.yaml
+  application:
+    name: status-service
+  r2dbc:
+    url: ${STATUS_DB_R2DBC_URL:r2dbc:postgresql://localhost:5432/howzapp_status}
+    username: ${STATUS_DB_USER:howzapp}
+    password: ${STATUS_DB_PASSWORD:}
+  flyway:
+    # Flyway migrates over JDBC; the service itself only uses R2DBC.
+    url: ${STATUS_DB_JDBC_URL:jdbc:postgresql://localhost:5432/howzapp_status}
+    user: ${STATUS_DB_USER:howzapp}
+    password: ${STATUS_DB_PASSWORD:}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Keys and issuer of the auth service's access tokens (the issuer is only compared, never fetched).
+          jwk-set-uri: ${AUTH_JWKS_URI:http://localhost:8081/.well-known/jwks.json}
+          issuer-uri: ${AUTH_JWT_ISSUER:https://auth.howzapp}
+  cloud:
+    function:
+      definition: contactEvents
+    stream:
+      bindings:
+        contactEvents-in-0:
+          destination: user.events
+          group: status-service
+          consumer:
+            # The contact projection is built from the whole topic: a new consumer group starts at the beginning.
+            start-offset: earliest
+        realtimeOutbound:
+          destination: realtime.outbound
+      kafka:
+        binder:
+          brokers: ${KAFKA_BROKERS:localhost:9092}
+        bindings:
+          realtimeOutbound:
+            producer:
+              message-key-expression: headers['eventKey'].bytes
+          contactEvents-in-0:
+            consumer:
+              enable-dlq: true
+              start-offset: earliest
+
+server:
+  port: ${PORT:8084}
