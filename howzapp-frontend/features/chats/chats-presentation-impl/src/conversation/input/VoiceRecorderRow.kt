@@ -50,7 +50,7 @@ internal fun VoiceRecorderRow(
         onDispose { recorder.dispatch(RecorderCommand.Release) }
     }
 
-    val recording = recorder.recordingState.value
+    (val status, val elapsedMs, val path = cachedFilePath, val error) = recorder.recordingState.value
     val amplitudes = remember { mutableStateListOf<Int>() }
     var sendWhenStopped by remember { mutableStateOf(false) }
 
@@ -70,29 +70,44 @@ internal fun VoiceRecorderRow(
             .collect { amplitudes += (it.amplitude.coerceIn(0f, 1f) * 100).toInt() }
     }
 
-    LaunchedEffect(recording.status, recording.cachedFilePath, sendWhenStopped) {
-        val path = recording.cachedFilePath
-        if (sendWhenStopped && recording.status == RecorderStatus.STOPPED && path != null) {
+    LaunchedEffect(status, path, sendWhenStopped) {
+        if (sendWhenStopped && status == RecorderStatus.STOPPED && path != null) {
             sendWhenStopped = false
-            onVoiceRecorded(path, recording.elapsedMs, amplitudes.toList().downsample(MAX_WAVEFORM_BARS))
+            onVoiceRecorded(path, elapsedMs, amplitudes.toList().downsample(MAX_WAVEFORM_BARS))
         }
     }
 
-    LaunchedEffect(recording.error) {
-        recording.error?.let { onRecordingFailed(it.message) }
+    LaunchedEffect(error) {
+        error?.let { onRecordingFailed(it.message) }
     }
 
-    val isRecording = recording.status == RecorderStatus.RECORDING || recording.status == RecorderStatus.PAUSED
+    val isRecording = status == RecorderStatus.RECORDING || status == RecorderStatus.PAUSED
     if (!isRecording) {
         composer { if (!canSendText) permission.launch() }
         return
     }
 
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        IconAction(close, "Discard voice note") {
+    VoiceRecorderRow(
+        elapsedMs = elapsedMs,
+        onDiscard = {
             sendWhenStopped = false
             recorder.dispatch(RecorderCommand.Cancel)
+        },
+        onSend = {
+            sendWhenStopped = true
+            recorder.dispatch(RecorderCommand.Stop)
         }
+    )
+}
+
+@Composable
+private fun VoiceRecorderRow(
+    elapsedMs: Long,
+    onDiscard: () -> Unit,
+    onSend: () -> Unit
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        IconAction(close, "Discard voice note", onDiscard)
         Box(
             modifier = Modifier
                 .padding(horizontal = 8.dp)
@@ -101,14 +116,11 @@ internal fun VoiceRecorderRow(
                 .background(AppThemeProvider.colors.onlineIndicatorColor)
         )
         AppText(
-            text = formatDuration(recording.elapsedMs),
+            text = formatDuration(elapsedMs),
             style = TextStyle(color = AppThemeProvider.colors.contentColor, fontSize = 16.sp),
             modifier = Modifier.weight(1f)
         )
-        RoundAction(send, "Send voice note") {
-            sendWhenStopped = true
-            recorder.dispatch(RecorderCommand.Stop)
-        }
+        RoundAction(send, "Send voice note", onSend)
     }
 }
 
@@ -145,5 +157,17 @@ private fun VoiceRecorderRowPreview(@PreviewParameter(VoiceRecorderRowPreviewPro
         ) { startRecording ->
             IconAction(if (canSendText) send else mic, if (canSendText) "Send" else "Record", startRecording)
         }
+    }
+}
+
+@Preview
+@Composable
+private fun VoiceRecorderRowPreview() {
+    AppPreview {
+        VoiceRecorderRow(
+            elapsedMs = 3000,
+            onDiscard = {},
+            onSend = {}
+        )
     }
 }

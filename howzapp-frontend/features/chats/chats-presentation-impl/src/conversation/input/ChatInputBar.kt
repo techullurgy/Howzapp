@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -149,7 +150,7 @@ internal fun ChatInputBar(
 
                 BasicTextField(
                     state = draft,
-                    textStyle = TextStyle(color = colors.contentColor, fontSize = 16.sp),
+                    textStyle = LocalTextStyle.current.merge(TextStyle(color = colors.contentColor, fontSize = 16.sp)),
                     cursorBrush = SolidColor(colors.contentColor),
                     lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 5),
                     decorator = { inner ->

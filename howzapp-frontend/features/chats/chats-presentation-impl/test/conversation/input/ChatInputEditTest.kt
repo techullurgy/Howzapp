@@ -41,7 +41,7 @@ class ChatInputEditTest {
     }
 
     @Test
-    fun `editing fills the draft, saving edits instead of sending and ends editing`() = runTest {
+    fun `editing fills the draft- saving edits instead of sending and ends editing`() = runTest {
         val mediator = ConversationMediator()
         val actions = FakeMessageActions()
         val vm = ChatInputViewModel(send, actions.edit, mediator, "c1", SavedStateHandle())
@@ -65,7 +65,7 @@ class ChatInputEditTest {
     }
 
     @Test
-    fun `an unchanged edit just stops editing, a failed one keeps the text and says why`() = runTest {
+    fun `an unchanged edit just stops editing- a failed one keeps the text and says why`() = runTest {
         val mediator = ConversationMediator()
         val actions = FakeMessageActions(MessageActionResult.Failed(MessageActionError.NotAllowed))
         val vm = ChatInputViewModel(send, actions.edit, mediator, "c1", SavedStateHandle())
